@@ -28,7 +28,7 @@ export default function SettingsManager() {
  const [maintenanceMessage, setMaintenanceMessage] = useState('')
  const [maintenanceLoading, setMaintenanceLoading] = useState(false)
  const [maintenanceError, setMaintenanceError] = useState('')
- const [maintenanceSuccess, setMaintenanceSuccess] = useState('')
+ const [confirmMaintOpen, setConfirmMaintOpen] = useState(false)
  const canUpdateSettings = hasPermission('settings', 'update')
 
  useEffect(() => {
@@ -51,19 +51,14 @@ export default function SettingsManager() {
    return () => { cancelled = true }
  }, [])
 
- const handleSaveMaintenance = async () => {
+ const applyMaintenance = async (enabled: boolean) => {
    setMaintenanceLoading(true)
    setMaintenanceError('')
-   setMaintenanceSuccess('')
    try {
      const { setMaintenanceSetting } = await import('@/app/actions/settings')
-     const res = await setMaintenanceSetting({ enabled: maintenanceMode, message: maintenanceMessage })
+     const res = await setMaintenanceSetting({ enabled, message: maintenanceMessage })
      if (res.success) {
-       setMaintenanceSuccess(
-         maintenanceMode
-           ? 'وضع الصيانة مفعّل — الزوار يشوفون صفحة الصيانة الآن (خلال ~15 ثانية)'
-           : 'وضع الصيانة متوقف — الموقع مفتوح للجميع',
-       )
+       setMaintenanceMode(enabled)
      } else {
        setMaintenanceError(res.error || 'تعذر حفظ الإعداد')
      }
@@ -71,6 +66,19 @@ export default function SettingsManager() {
      setMaintenanceError('حدث خطأ غير متوقع')
    } finally {
      setMaintenanceLoading(false)
+     setConfirmMaintOpen(false)
+   }
+ }
+
+ // The message has no save button: persist it when the field loses focus.
+ const saveMessageOnly = async () => {
+   if (maintenanceLoading || !maintenanceMessage.trim()) return
+   try {
+     const { setMaintenanceSetting } = await import('@/app/actions/settings')
+     const res = await setMaintenanceSetting({ enabled: maintenanceMode, message: maintenanceMessage })
+     if (!res.success) setMaintenanceError(res.error || 'تعذر حفظ الرسالة')
+   } catch {
+     setMaintenanceError('تعذر حفظ الرسالة')
    }
  }
 
@@ -168,7 +176,7 @@ export default function SettingsManager() {
        <input
          type="checkbox"
          checked={maintenanceMode}
-         onChange={e => { setMaintenanceMode(e.target.checked); setMaintenanceSuccess(''); setMaintenanceError('') }}
+         onChange={e => { setMaintenanceError(''); if (e.target.checked) setConfirmMaintOpen(true); else void applyMaintenance(false) }}
          className="peer sr-only"
        />
        <span className="relative block w-12 h-7 rounded-full bg-[#E7E8EA] peer-checked:bg-[#DC2626] transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:-translate-x-5" />
@@ -179,34 +187,57 @@ export default function SettingsManager() {
      <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الرسالة المعروضة للزوار</label>
      <textarea
        value={maintenanceMessage}
-       onChange={e => { setMaintenanceMessage(e.target.value); setMaintenanceSuccess(''); setMaintenanceError('') }}
+       onChange={e => { setMaintenanceMessage(e.target.value); setMaintenanceError('') }} onBlur={saveMessageOnly}
        rows={3}
        maxLength={500}
        placeholder="نعمل حاليًا على تطوير الموقع — سنعود قريبًا جدًا."
        className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm resize-none"
      />
    </div>
-
-   {maintenanceSuccess && (
-     <div className="mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl text-xs text-[#059669] font-bold">{maintenanceSuccess}</div>
-   )}
    {maintenanceError && (
      <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{maintenanceError}</div>
    )}
-
-   <div className="mt-4 flex items-center gap-3 flex-wrap">
-     <button
-       onClick={handleSaveMaintenance}
-       disabled={maintenanceLoading}
-       className="px-5 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center gap-2"
-     >
-       {maintenanceLoading ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ الإعداد'}
-     </button>
-   </div>
  </div>
  )}
 
- {isSuperAdmin && (
+ {confirmMaintOpen && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!maintenanceLoading) setConfirmMaintOpen(false) }}>
+    <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] flex items-center justify-center text-[#DC2626]">
+          <FaTools className="text-sm" />
+        </div>
+        <div>
+          <h3 className="text-[#111214] font-black">تفعيل وضع الصيانة</h3>
+          <p className="text-[#62666D] text-xs mt-0.5">هل أنت متأكد؟</p>
+        </div>
+      </div>
+
+      {maintenanceError && (
+        <div className="mb-4 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{maintenanceError}</div>
+      )}
+
+      <div className="flex gap-3">
+        <button
+          onClick={() => applyMaintenance(true)}
+          disabled={maintenanceLoading}
+          className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {maintenanceLoading ? <><FaSpinner className="animate-spin" /> جاري التفعيل...</> : 'تفعيل'}
+        </button>
+        <button
+          onClick={() => setConfirmMaintOpen(false)}
+          disabled={maintenanceLoading}
+          className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all"
+        >
+          إلغاء
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
+{isSuperAdmin && (
  <div className="mt-4 bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-6">
  <div className="flex items-center justify-between gap-3">
  <div className="flex items-center gap-3">
