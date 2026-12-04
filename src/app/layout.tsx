@@ -3,6 +3,8 @@ import { Cairo } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ContactProvider from "@/components/ContactProvider";
+import { getContactInfo } from "@/lib/contact-info";
 
 const cairo = Cairo({
   variable: "--font-cairo",
@@ -107,13 +109,20 @@ function isPublicPath(pathname: string) {
   return false;
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const contact = await getContactInfo();
+  const businessJsonLd = { ...localBusinessJsonLd, telephone: contact.phone };
+  const organizationJsonLd = {
+    ...jsonLd,
+    contactPoint: { ...jsonLd.contactPoint, telephone: contact.phone },
+  };
+
   return (
     <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`}>
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <script
           type="application/ld+json"
@@ -121,13 +130,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd) }}
         />
       </head>
       <body className={`${cairo.className} min-h-full flex flex-col bg-[#0A0A0B] text-white`}>
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <ContactProvider value={contact}>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </ContactProvider>
       </body>
     </html>
   );

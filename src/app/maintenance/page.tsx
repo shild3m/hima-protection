@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { FaTools, FaWhatsapp, FaPhoneAlt, FaUserShield } from 'react-icons/fa'
+import { FaTools, FaWhatsapp, FaPhoneAlt } from 'react-icons/fa'
 import { getSiteStatus } from '@/lib/site-status'
+import { getContactInfo, toTelHref, toWaHref } from '@/lib/contact-info'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +18,7 @@ export const metadata: Metadata = {
  */
 export default async function MaintenancePage() {
   const { maintenanceMessage } = await getSiteStatus()
+  const { phone, whatsapp } = await getContactInfo()
 
   return (
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-[#0A0A0B]">
@@ -43,7 +44,7 @@ export default async function MaintenancePage() {
             <p className="text-xs text-[#6B6B80] mb-4 font-bold">للاستفسار أو الحجز الهاتفي</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <a
-                href="https://wa.me/966500000000"
+                href={toWaHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-[#10B981] text-sm font-bold hover:bg-[#10B981]/20 transition-colors"
@@ -52,26 +53,19 @@ export default async function MaintenancePage() {
                 واتساب
               </a>
               <a
-                href="tel:+966500000000"
+                href={toTelHref(phone)}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm font-bold hover:bg-white/[0.08] transition-colors"
                 dir="ltr"
               >
                 <FaPhoneAlt className="text-sm" />
-                +966 50 000 0000
+                {phone}
               </a>
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-6 text-[11px] text-[#3A3A44]">
-            <span>© {new Date().getFullYear()} عنوان الحماية</span>
-            <Link
-              href="/staff-login"
-              className="inline-flex items-center gap-1.5 text-[#6B6B80] hover:text-[#A0A0B8] transition-colors"
-            >
-              <FaUserShield className="text-[10px]" />
-              دخول الإدارة
-            </Link>
-          </div>
+          <p className="text-[11px] text-[#3A3A44]">
+            © {new Date().getFullYear()} عنوان الحماية
+          </p>
         </div>
       </div>
     </div>

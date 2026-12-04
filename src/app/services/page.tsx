@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getContactInfo, toWaHref } from "@/lib/contact-info";
 import { getPublicServices } from "@/lib/services";
 import { ServiceCard } from "@/components/ServiceCard";
 import {
@@ -54,6 +55,7 @@ function ServicesSkeleton() {
 }
 
 async function ServicesContent() {
+  const { whatsapp } = await getContactInfo();
   const services = await getPublicServices();
 
   return (
@@ -107,7 +109,7 @@ async function ServicesContent() {
                   <FaCalendarCheck className="text-sm" />
                   احجز موعدك
                 </Link>
-                <a href="https://wa.me/966500000000" target="_blank" rel="noopener noreferrer" className="btn-secondary btn-lg inline-flex items-center gap-2.5">
+                <a href={toWaHref(whatsapp)} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-lg inline-flex items-center gap-2.5">
                   تواصل عبر واتساب
                 </a>
               </div>

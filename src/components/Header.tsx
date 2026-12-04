@@ -11,6 +11,8 @@ import {
   FaBars,
   FaCalendarCheck,
 } from 'react-icons/fa';
+import { useContact } from '@/components/ContactProvider';
+import { toTelHref, toWaHref } from '@/lib/contact-info';
 
 const navLinks = [
   { href: '/', label: 'الرئيسية' },
@@ -22,6 +24,7 @@ const navLinks = [
 
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
+  const { phone, whatsapp } = useContact();
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
 
@@ -96,7 +99,7 @@ export default function Header() {
             {/* Desktop CTA */}
             <div className="hidden lg:flex items-center gap-3">
               <a
-                href="https://wa.me/966500000000"
+                href={toWaHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-9 h-9 rounded-lg bg-white/[0.05] hover:bg-[#25D366]/10 flex items-center justify-center text-[#A0A0B8] hover:text-[#25D366] transition-all duration-200"
@@ -105,7 +108,7 @@ export default function Header() {
                 <FaWhatsapp className="text-sm" />
               </a>
               <a
-                href="tel:+966500000000"
+                href={toTelHref(phone)}
                 className="w-9 h-9 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] flex items-center justify-center text-[#A0A0B8] hover:text-white transition-all duration-200"
                 aria-label="الهاتف"
               >
@@ -120,7 +123,7 @@ export default function Header() {
             {/* Mobile Right */}
             <div className="flex items-center gap-2 lg:hidden">
               <a
-                href="https://wa.me/966500000000"
+                href={toWaHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-10 h-10 rounded-lg bg-white/[0.05] flex items-center justify-center text-[#A0A0B8]"
@@ -219,7 +222,7 @@ export default function Header() {
             </Link>
             <div className="flex items-center gap-2">
               <a
-                href="https://wa.me/966500000000"
+                href={toWaHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition-colors text-sm font-semibold"
@@ -228,7 +231,7 @@ export default function Header() {
                 واتساب
               </a>
               <a
-                href="tel:+966500000000"
+                href={toTelHref(phone)}
                 className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-white/[0.05] text-[#A0A0B8] hover:bg-white/[0.10] hover:text-white transition-colors text-sm font-semibold"
               >
                 <FaPhone />

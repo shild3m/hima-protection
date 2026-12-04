@@ -10,8 +10,10 @@ import {
  FaSpinner,
  FaTimes,
  FaTools,
+ FaPhone,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
+import { useContact } from '@/components/ContactProvider'
 
 export default function SettingsManager() {
  const { staffInfo, hasPermission } = useAuth()
@@ -29,6 +31,11 @@ export default function SettingsManager() {
  const [maintenanceLoading, setMaintenanceLoading] = useState(false)
  const [maintenanceError, setMaintenanceError] = useState('')
  const [confirmMaintOpen, setConfirmMaintOpen] = useState(false)
+ const contact = useContact()
+ const [contactPhone, setContactPhone] = useState(contact.phone)
+ const [contactWaCustom, setContactWaCustom] = useState(contact.whatsappCustom)
+ const [contactWa, setContactWa] = useState(contact.whatsappCustom ? contact.whatsapp : '')
+ const [contactError, setContactError] = useState('')
  const canUpdateSettings = hasPermission('settings', 'update')
 
  useEffect(() => {
@@ -79,6 +86,28 @@ export default function SettingsManager() {
      if (!res.success) setMaintenanceError(res.error || 'تعذر حفظ الرسالة')
    } catch {
      setMaintenanceError('تعذر حفظ الرسالة')
+   }
+ }
+
+ // Contact numbers persist on blur / on toggling the WhatsApp switch.
+ const saveContact = async (patch?: { phone?: string; whatsappCustom?: boolean; whatsapp?: string }) => {
+   const next = {
+     phone: contactPhone,
+     whatsappCustom: contactWaCustom,
+     whatsapp: contactWa,
+     ...patch,
+   }
+   if (!next.phone.trim()) {
+     setContactError('رقم الاتصال مطلوب')
+     return
+   }
+   setContactError('')
+   try {
+     const { setContactSetting } = await import('@/app/actions/settings')
+     const res = await setContactSetting(next)
+     if (!res.success) setContactError(res.error || 'تعذر حفظ أرقام التواصل')
+   } catch {
+     setContactError('تعذر حفظ أرقام التواصل')
    }
  }
 
@@ -200,7 +229,69 @@ export default function SettingsManager() {
  </div>
  )}
 
- {confirmMaintOpen && (
+ {canUpdateSettings && (
+  <div className="mt-4 bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-6">
+    <div className="flex items-center gap-3 mb-4">
+      <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] flex items-center justify-center text-[#059669]">
+        <FaPhone className="text-sm" />
+      </div>
+      <h3 className="text-[#111214] font-black">أرقام التواصل</h3>
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الاتصال الشخصي *</label>
+        <input
+          type="tel"
+          dir="ltr"
+          value={contactPhone}
+          onChange={e => { setContactPhone(e.target.value); setContactError('') }}
+          onBlur={() => saveContact()}
+          placeholder="05XXXXXXXX"
+          className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
+        />
+      </div>
+
+      <div className="flex items-end pb-2">
+        <label className="flex items-center gap-2.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={contactWaCustom}
+            onChange={e => {
+              const checked = e.target.checked
+              setContactWaCustom(checked)
+              void saveContact({ whatsappCustom: checked })
+            }}
+            className="peer sr-only"
+          />
+          <span className="relative block w-11 h-6 rounded-full bg-[#E7E8EA] peer-checked:bg-[#059669] transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:-translate-x-5" />
+          <span className="text-xs font-bold text-[#4B4F55]">استخدام واتس برقم آخر</span>
+        </label>
+      </div>
+    </div>
+
+    {contactWaCustom && (
+      <div className="mt-4">
+        <label className="text-xs font-bold text-[#62666D] mb-1.5 block">رقم الواتساب</label>
+        <input
+          type="tel"
+          dir="ltr"
+          value={contactWa}
+          onChange={e => { setContactWa(e.target.value); setContactError('') }}
+          onBlur={() => saveContact()}
+          placeholder="9665XXXXXXXX"
+          className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
+        />
+      </div>
+    )}
+
+    {contactError && (
+      <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{contactError}</div>
+    )}
+  </div>
+)}
+
+{confirmMaintOpen && (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!maintenanceLoading) setConfirmMaintOpen(false) }}>
     <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
       <div className="flex items-center gap-3 mb-4">

@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import {
   FaShieldAlt,
@@ -11,6 +13,8 @@ import {
   FaClock,
   FaArrowLeft,
 } from 'react-icons/fa';
+import { useContact } from '@/components/ContactProvider';
+import { toTelHref, toWaHref } from '@/lib/contact-info';
 
 const quickLinks = [
   { href: '/', label: 'الرئيسية' },
@@ -31,11 +35,12 @@ const serviceLinks = [
 const socialLinks = [
   { href: 'https://instagram.com/', icon: FaInstagram, label: 'Instagram' },
   { href: 'https://tiktok.com/', icon: FaTiktok, label: 'TikTok' },
-  { href: 'https://wa.me/966500000000', icon: FaWhatsapp, label: 'WhatsApp' },
+  { href: '', icon: FaWhatsapp, label: 'WhatsApp' },
   { href: 'https://snapchat.com/', icon: FaSnapchatGhost, label: 'Snapchat' },
 ];
 
 export default function Footer() {
+  const { phone, whatsapp } = useContact();
   const year = new Date().getFullYear();
 
   return (
@@ -63,7 +68,7 @@ export default function Footer() {
                 return (
                   <a
                     key={social.label}
-                    href={social.href}
+                    href={social.href || toWaHref(whatsapp)}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.label}
@@ -117,13 +122,13 @@ export default function Footer() {
             <h3 className="text-white font-bold text-base mb-5">تواصل معنا</h3>
             <ul className="space-y-4">
               <li>
-                <a href="tel:+966500000000" className="flex items-start gap-3 text-[#A0A0B8] hover:text-white transition-colors group">
+                <a href={toTelHref(phone)} className="flex items-start gap-3 text-[#A0A0B8] hover:text-white transition-colors group">
                   <div className="w-9 h-9 rounded-xl bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 group-hover:bg-[#C4121A]/20 transition-colors">
                     <FaPhone className="text-[#C4121A] text-xs" />
                   </div>
                   <div>
                     <p className="text-xs text-[#6B6B80] mb-0.5">الهاتف</p>
-                    <p className="text-sm font-semibold" dir="ltr">+966 50 000 0000</p>
+                    <p className="text-sm font-semibold" dir="ltr">{phone}</p>
                   </div>
                 </a>
               </li>

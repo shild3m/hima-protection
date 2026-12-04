@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import { FaPhone, FaEnvelope, FaWhatsapp, FaClock, FaMapMarkerAlt, FaInstagram, FaSnapchatGhost, FaCheckCircle } from 'react-icons/fa';
+import { useContact } from '@/components/ContactProvider';
+import { toTelHref, toWaHref } from '@/lib/contact-info';
 
 export default function ContactPage() {
+  const { phone, whatsapp } = useContact();
   const [formData, setFormData] = useState({ name: '', phone: '', email: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
 
@@ -71,24 +74,24 @@ export default function ContactPage() {
                 <div className="card p-8">
                   <h2 className="text-xl font-bold mb-6">قنوات التواصل</h2>
                   <div className="space-y-4">
-                    <a href="https://wa.me/966500000000" target="_blank" rel="noopener noreferrer"
+                    <a href={toWaHref(whatsapp)} target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-4 bg-[#1A1B1E] rounded-xl p-4 hover:bg-[#252629] transition-colors">
                       <div className="w-12 h-12 bg-[#25D366]/10 rounded-lg flex items-center justify-center shrink-0">
                         <FaWhatsapp className="text-[#25D366] text-xl" />
                       </div>
                       <div>
                         <p className="font-bold text-sm">واتساب</p>
-                        <p className="text-[#A0A0B8] text-sm" dir="ltr">+966 50 000 0000</p>
+                        <p className="text-[#A0A0B8] text-sm" dir="ltr">{phone}</p>
                       </div>
                     </a>
-                    <a href="tel:+966500000000"
+                    <a href={toTelHref(phone)}
                       className="flex items-center gap-4 bg-[#1A1B1E] rounded-xl p-4 hover:bg-[#252629] transition-colors">
                       <div className="w-12 h-12 bg-[#C4121A]/10 rounded-lg flex items-center justify-center shrink-0">
                         <FaPhone className="text-[#C4121A] text-xl" />
                       </div>
                       <div>
                         <p className="font-bold text-sm">الهاتف</p>
-                        <p className="text-[#A0A0B8] text-sm" dir="ltr">+966 50 000 0000</p>
+                        <p className="text-[#A0A0B8] text-sm" dir="ltr">{phone}</p>
                       </div>
                     </a>
                     <a href="mailto:info@himaprotection.com"

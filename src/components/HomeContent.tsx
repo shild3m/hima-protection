@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useContact } from '@/components/ContactProvider'
+import { toWaHref } from '@/lib/contact-info'
 import {
   FaShieldAlt,
   FaStar,
@@ -119,6 +121,7 @@ function useInView(threshold = 0.15) {
 }
 
 export default function HomePage() {
+  const { whatsapp } = useContact()
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const hero = useInView(0.1)
   const trustBar = useInView(0.2)
@@ -499,7 +502,7 @@ export default function HomePage() {
                 <FaCalendarCheck className="text-sm relative z-10" />
                 <span className="relative z-10">احجز موعدك</span>
               </Link>
-              <a href="https://wa.me/966500000000" target="_blank" rel="noopener noreferrer" className="btn-secondary btn-lg inline-flex items-center gap-3">
+              <a href={toWaHref(whatsapp)} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-lg inline-flex items-center gap-3">
                 <FaWhatsapp className="text-sm" />
                 تواصل عبر واتساب
               </a>

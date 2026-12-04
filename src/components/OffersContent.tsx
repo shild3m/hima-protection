@@ -1,6 +1,8 @@
 'use client'
 
 import { FaWhatsapp, FaTag } from "react-icons/fa";
+import { useContact } from "@/components/ContactProvider";
+import { toWaHref } from "@/lib/contact-info";
 import type { OfferWithService } from "@/lib/types";
 
 const OFFER_TYPE_LABELS: Record<string, string> = {
@@ -29,6 +31,7 @@ function getOfferTag(offer: OfferWithService): string {
 }
 
 export default function OffersContent({ offers }: { offers: OfferWithService[] }) {
+  const { whatsapp } = useContact();
   return (
     <div className="min-h-screen bg-[#0A0A0B] text-white">
       <main className="pt-24 pb-16">
@@ -109,7 +112,7 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
                       </div>
                     )}
                     <a
-                      href="https://wa.me/966500000000"
+                      href={toWaHref(whatsapp)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold py-3 rounded-xl transition-colors"
@@ -133,7 +136,7 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
                 تواصل معنا عبر واتساب وسنقدم لك عرضاً مخصصاً يناسب احتياجاتك وميزانيتك
               </p>
               <a
-                href="https://wa.me/966500000000"
+                href={toWaHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold py-4 px-8 rounded-xl transition-colors"

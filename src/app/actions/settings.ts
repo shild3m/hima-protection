@@ -8,6 +8,7 @@ import {
   getSiteStatus,
   invalidateSiteStatus,
 } from '@/lib/site-status'
+import { invalidateContactInfo } from '@/lib/contact-info'
 
 const SETTING_KEY = 'site_status'
 
@@ -92,3 +93,66 @@ export async function setMaintenanceSetting(input: z.infer<typeof MaintenanceSch
     return { success: false as const, error: sanitizeError(err) }
   }
 }
+
+const ContactSchema = z.object({
+  phone: z.string().trim().min(1, 'رقم الاتصال مطلوب').max(25, 'رقم الاتصال طويل (25 حرفًا كحد أقصى)'),
+  whatsappCustom: z.boolean().default(false),
+  whatsapp: z.string().trim().max(25, 'رقم الواتساب طويل (25 حرفًا كحد أقصى)').optional().default(''),
+})
+
+/**
+ * Save the site's contact numbers.
+ * When `whatsappCustom` is false the WhatsApp number is simply `phone`, so the
+ * whole site has one number unless the owner opts into a second one.
+ */
+export async function setContactSetting(input: z.infer<typeof ContactSchema>) {
+  const user = await requireAuth()
+  if (!user.permissions.includes('settings:update')) {
+    return { success: false as const, error: 'غير مصرح' }
+  }
+
+  try {
+    const validated = ContactSchema.parse(input)
+
+    if (validated.whatsappCustom && validated.whatsapp.length < 5) {
+      return { success: false as const, error: 'أدخل رقم الواتساب أو ألغِ خيار «استخدام واتس برقم آخر»' }
+    }
+
+    const value = {
+      phone: validated.phone,
+      whatsapp_custom: validated.whatsappCustom,
+      whatsapp: validated.whatsappCustom ? validated.whatsapp : '',
+      updated_at: new Date().toISOString(),
+    }
+
+    const admin = getSupabaseAdmin()
+    const { error } = await admin
+      .from('system_settings')
+      .upsert({
+        key: 'contact_numbers',
+        value: JSON.stringify(value),
+        updated_at: new Date().toISOString(),
+        updated_by: user.auth_user_id,
+      })
+
+    if (error) {
+      console.error('Save contact setting error:', error)
+      return { success: false as const, error: 'تعذر حفظ أرقام التواصل' }
+    }
+
+    invalidateContactInfo()
+
+    await logAudit({
+      userId: user.auth_user_id,
+      action: 'contact_numbers_updated',
+      resourceType: 'settings',
+      resourceId: 'contact_numbers',
+      newValues: { phone: value.phone, whatsapp_custom: value.whatsapp_custom },
+    })
+
+    return { success: true as const, data: value }
+  } catch (err) {
+    return { success: false as const, error: sanitizeError(err) }
+  }
+}
+
