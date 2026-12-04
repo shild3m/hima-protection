@@ -37,6 +37,7 @@ export default function SettingsManager() {
  const [contactWa, setContactWa] = useState(contact.whatsappCustom ? contact.whatsapp : '')
  const [contactError, setContactError] = useState('')
  const [contactSaving, setContactSaving] = useState(false)
+ const [contactSuccess, setContactSuccess] = useState('')
  const canUpdateSettings = hasPermission('settings', 'update')
 
  useEffect(() => {
@@ -90,27 +91,29 @@ export default function SettingsManager() {
    }
  }
 
- const saveContact = async () => {
-   if (!contactPhone.trim()) {
-     setContactError('رقم الاتصال مطلوب')
-     return
-   }
-   setContactSaving(true)
-   setContactError('')
-   try {
-     const { setContactSetting } = await import('@/app/actions/settings')
-     const res = await setContactSetting({
-       phone: contactPhone,
-       whatsappCustom: contactWaCustom,
-       whatsapp: contactWa,
-     })
-     if (!res.success) setContactError(res.error || 'تعذر حفظ أرقام التواصل')
-   } catch {
-     setContactError('تعذر حفظ أرقام التواصل')
-   } finally {
-     setContactSaving(false)
-   }
- }
+  const saveContact = async () => {
+    if (!contactPhone.trim()) {
+      setContactError('رقم الاتصال مطلوب')
+      return
+    }
+    setContactSaving(true)
+    setContactError('')
+    setContactSuccess('')
+    try {
+      const { setContactSetting } = await import('@/app/actions/settings')
+      const res = await setContactSetting({
+        phone: contactPhone,
+        whatsappCustom: contactWaCustom,
+        whatsapp: contactWa,
+      })
+      if (res.success) setContactSuccess('تم الحفظ بنجاح')
+      else setContactError(res.error || 'تعذر حفظ أرقام التواصل')
+    } catch {
+      setContactError('تعذر حفظ أرقام التواصل')
+    } finally {
+      setContactSaving(false)
+    }
+  }
 
  const handleSaveToken = async () => {
    if (!currentToken.trim() || !newToken.trim()) return
@@ -246,7 +249,7 @@ export default function SettingsManager() {
           type="tel"
           dir="ltr"
           value={contactPhone}
-          onChange={e => { setContactPhone(e.target.value); setContactError('') }}
+          onChange={e => { setContactPhone(e.target.value); setContactError(''); setContactSuccess('') }}
          
           placeholder="05XXXXXXXX"
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
@@ -278,7 +281,7 @@ export default function SettingsManager() {
           type="tel"
           dir="ltr"
           value={contactWa}
-          onChange={e => { setContactWa(e.target.value); setContactError('') }}
+          onChange={e => { setContactWa(e.target.value); setContactError(''); setContactSuccess('') }}
          
           placeholder="9665XXXXXXXX"
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
@@ -296,7 +299,11 @@ export default function SettingsManager() {
       </button>
     </div>
 
-    {contactError && (
+    {contactSuccess && (
+  <div className="mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl text-xs text-[#059669] font-bold">{contactSuccess}</div>
+)}
+
+{contactError && (
       <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{contactError}</div>
     )}
   </div>

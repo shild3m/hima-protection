@@ -114,6 +114,19 @@ export async function setContactSetting(input: z.infer<typeof ContactSchema>) {
   try {
     const validated = ContactSchema.parse(input)
 
+    // A phone field must hold a phone: reject names/punctuation.
+    const phoneDigits = validated.phone.replace(/[\s()+\-.]/g, '')
+    if (!/^\d{5,15}$/.test(phoneDigits)) {
+      return { success: false as const, error: 'أدخل رقمًا صحيحًا (أرقام فقط، من 5 إلى 15 رقمًا)' }
+    }
+
+    if (validated.whatsappCustom) {
+      const waDigits = validated.whatsapp.replace(/[\s()+\-.]/g, '')
+      if (!/^\d{5,15}$/.test(waDigits)) {
+        return { success: false as const, error: 'أدخل رقم واتساب صحيح (أرقام فقط)' }
+      }
+    }
+
     if (validated.whatsappCustom && validated.whatsapp.length < 5) {
       return { success: false as const, error: 'أدخل رقم الواتساب أو ألغِ خيار «استخدام واتس برقم آخر»' }
     }
