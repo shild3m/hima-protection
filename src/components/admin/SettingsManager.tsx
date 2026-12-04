@@ -36,6 +36,7 @@ export default function SettingsManager() {
  const [contactWaCustom, setContactWaCustom] = useState(contact.whatsappCustom)
  const [contactWa, setContactWa] = useState(contact.whatsappCustom ? contact.whatsapp : '')
  const [contactError, setContactError] = useState('')
+ const [contactSaving, setContactSaving] = useState(false)
  const canUpdateSettings = hasPermission('settings', 'update')
 
  useEffect(() => {
@@ -89,25 +90,25 @@ export default function SettingsManager() {
    }
  }
 
- // Contact numbers persist on blur / on toggling the WhatsApp switch.
- const saveContact = async (patch?: { phone?: string; whatsappCustom?: boolean; whatsapp?: string }) => {
-   const next = {
-     phone: contactPhone,
-     whatsappCustom: contactWaCustom,
-     whatsapp: contactWa,
-     ...patch,
-   }
-   if (!next.phone.trim()) {
+ const saveContact = async () => {
+   if (!contactPhone.trim()) {
      setContactError('رقم الاتصال مطلوب')
      return
    }
+   setContactSaving(true)
    setContactError('')
    try {
      const { setContactSetting } = await import('@/app/actions/settings')
-     const res = await setContactSetting(next)
+     const res = await setContactSetting({
+       phone: contactPhone,
+       whatsappCustom: contactWaCustom,
+       whatsapp: contactWa,
+     })
      if (!res.success) setContactError(res.error || 'تعذر حفظ أرقام التواصل')
    } catch {
      setContactError('تعذر حفظ أرقام التواصل')
+   } finally {
+     setContactSaving(false)
    }
  }
 
@@ -246,7 +247,7 @@ export default function SettingsManager() {
           dir="ltr"
           value={contactPhone}
           onChange={e => { setContactPhone(e.target.value); setContactError('') }}
-          onBlur={() => saveContact()}
+         
           placeholder="05XXXXXXXX"
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
         />
@@ -260,7 +261,7 @@ export default function SettingsManager() {
             onChange={e => {
               const checked = e.target.checked
               setContactWaCustom(checked)
-              void saveContact({ whatsappCustom: checked })
+
             }}
             className="peer sr-only"
           />
@@ -278,12 +279,22 @@ export default function SettingsManager() {
           dir="ltr"
           value={contactWa}
           onChange={e => { setContactWa(e.target.value); setContactError('') }}
-          onBlur={() => saveContact()}
+         
           placeholder="9665XXXXXXXX"
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
         />
       </div>
     )}
+
+    <div className="mt-4">
+      <button
+        onClick={() => saveContact()}
+        disabled={contactSaving}
+        className="px-5 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center gap-2"
+      >
+        {contactSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ التعديل'}
+      </button>
+    </div>
 
     {contactError && (
       <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{contactError}</div>
