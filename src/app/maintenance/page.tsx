@@ -57,8 +57,8 @@ export default async function MaintenancePage() {
           </div>
 
           <h1
-            className="animate-fade-in-up text-4xl sm:text-5xl font-black tracking-tight mb-5 bg-gradient-to-b from-white via-white to-[#7E838D] bg-clip-text text-transparent"
-            style={{ animationDelay: '80ms' }}
+            className="animate-fade-in-up text-4xl sm:text-5xl font-black mb-5 bg-gradient-to-b from-white via-white to-[#7E838D] bg-clip-text text-transparent"
+            style={{ animationDelay: '80ms', lineHeight: 1.45 }}
           >
             الموقع تحت الصيانة
           </h1>
