@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/utils/supabase/middleware'
 
-export async function middleware(request: NextRequest) {
+// Next.js 16: the middleware convention was renamed to Proxy (same behaviour).
+// This file must sit next to `src/app` (inside `src/`).
+export async function proxy(request: NextRequest) {
     // ─── BLOCK test endpoints in production ──────────────────────────
     if (process.env.NODE_ENV === 'production' && request.nextUrl.pathname.startsWith('/api/test/')) {
         return NextResponse.json({ error: 'Not Found' }, { status: 404 })

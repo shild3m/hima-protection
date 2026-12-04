@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
  FaCog,
  FaShieldAlt,
@@ -9,11 +9,12 @@ import {
  FaTrash,
  FaSpinner,
  FaTimes,
+ FaTools,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 
 export default function SettingsManager() {
- const { staffInfo } = useAuth()
+ const { staffInfo, hasPermission } = useAuth()
  const isSuperAdmin = staffInfo?.role === 'super_admin'
 
  const [showTokenSettings, setShowTokenSettings] = useState(false)
@@ -22,6 +23,56 @@ export default function SettingsManager() {
  const [tokenSettingsLoading, setTokenSettingsLoading] = useState(false)
  const [tokenSettingsError, setTokenSettingsError] = useState('')
  const [tokenSettingsSuccess, setTokenSettingsSuccess] = useState('')
+
+ const [maintenanceMode, setMaintenanceMode] = useState(false)
+ const [maintenanceMessage, setMaintenanceMessage] = useState('')
+ const [maintenanceLoading, setMaintenanceLoading] = useState(false)
+ const [maintenanceError, setMaintenanceError] = useState('')
+ const [maintenanceSuccess, setMaintenanceSuccess] = useState('')
+ const canUpdateSettings = hasPermission('settings', 'update')
+
+ useEffect(() => {
+   let cancelled = false
+   ;(async () => {
+     try {
+       const { getMaintenanceSetting } = await import('@/app/actions/settings')
+       const res = await getMaintenanceSetting()
+       if (cancelled) return
+       if (res.success) {
+         setMaintenanceMode(res.data.maintenanceMode)
+         setMaintenanceMessage(res.data.maintenanceMessage)
+       } else {
+         setMaintenanceError(res.error || 'تعذر جلب إعداد الصيانة')
+       }
+     } catch {
+       if (!cancelled) setMaintenanceError('تعذر جلب إعداد الصيانة')
+     }
+   })()
+   return () => { cancelled = true }
+ }, [])
+
+ const handleSaveMaintenance = async () => {
+   setMaintenanceLoading(true)
+   setMaintenanceError('')
+   setMaintenanceSuccess('')
+   try {
+     const { setMaintenanceSetting } = await import('@/app/actions/settings')
+     const res = await setMaintenanceSetting({ enabled: maintenanceMode, message: maintenanceMessage })
+     if (res.success) {
+       setMaintenanceSuccess(
+         maintenanceMode
+           ? 'وضع الصيانة مفعّل — الزوار يشوفون صفحة الصيانة الآن (خلال ~15 ثانية)'
+           : 'وضع الصيانة متوقف — الموقع مفتوح للجميع',
+       )
+     } else {
+       setMaintenanceError(res.error || 'تعذر حفظ الإعداد')
+     }
+   } catch {
+     setMaintenanceError('حدث خطأ غير متوقع')
+   } finally {
+     setMaintenanceLoading(false)
+   }
+ }
 
  const handleSaveToken = async () => {
    if (!currentToken.trim() || !newToken.trim()) return
@@ -94,6 +145,69 @@ export default function SettingsManager() {
  <p className="text-[#62666D] text-xs">معلومات الخادم والأداء</p>
  </div>
  </div>
+
+ {canUpdateSettings && (
+ <div className="mt-4 bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-6">
+   <div className="flex items-start justify-between gap-4 flex-wrap">
+     <div className="flex items-center gap-3">
+       <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${maintenanceMode ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#F7F7F5] text-[#62666D]'}`}>
+         <FaTools className="text-sm" />
+       </div>
+       <div>
+         <h3 className="text-[#111214] font-black flex items-center gap-2">
+           وضع الصيانة
+           <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${maintenanceMode ? 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]' : 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]'}`}>
+             {maintenanceMode ? 'مفعّل' : 'معطّل'}
+           </span>
+         </h3>
+         <p className="text-[#62666D] text-xs mt-0.5">يُغلق الموقع على الزوار وتظهر صفحة الصيانة</p>
+       </div>
+     </div>
+
+     <label className="flex items-center gap-2.5 cursor-pointer select-none">
+       <span className="text-xs font-bold text-[#62666D]">{maintenanceMode ? 'مفعّل' : 'معطّل'}</span>
+       <input
+         type="checkbox"
+         checked={maintenanceMode}
+         onChange={e => { setMaintenanceMode(e.target.checked); setMaintenanceSuccess(''); setMaintenanceError('') }}
+         className="peer sr-only"
+       />
+       <span className="relative block w-12 h-7 rounded-full bg-[#E7E8EA] peer-checked:bg-[#DC2626] transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:-translate-x-5" />
+     </label>
+   </div>
+
+   <div className="mt-4">
+     <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الرسالة المعروضة للزوار</label>
+     <textarea
+       value={maintenanceMessage}
+       onChange={e => { setMaintenanceMessage(e.target.value); setMaintenanceSuccess(''); setMaintenanceError('') }}
+       rows={3}
+       maxLength={500}
+       placeholder="نعمل حاليًا على تطوير الموقع — سنعود قريبًا جدًا."
+       className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm resize-none"
+     />
+     <p className="text-[10px] text-[#9A9DA3] mt-1.5">تظهر في صفحة الصيانة · يتطبّق التغيير خلال ~15 ثانية</p>
+   </div>
+
+   {maintenanceSuccess && (
+     <div className="mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl text-xs text-[#059669] font-bold">{maintenanceSuccess}</div>
+   )}
+   {maintenanceError && (
+     <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{maintenanceError}</div>
+   )}
+
+   <div className="mt-4 flex items-center gap-3 flex-wrap">
+     <button
+       onClick={handleSaveMaintenance}
+       disabled={maintenanceLoading}
+       className="px-5 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center gap-2"
+     >
+       {maintenanceLoading ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ الإعداد'}
+     </button>
+     <p className="text-[11px] text-[#9A9DA3]">أنت والموظفون المسجّلون تدخلون عاديًا مهما كانت الحالة.</p>
+   </div>
+ </div>
+ )}
 
  {isSuperAdmin && (
  <div className="mt-4 bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-6">

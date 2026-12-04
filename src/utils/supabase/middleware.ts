@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { readSessionCookie, isSessionCookieFresh } from '@/lib/session-cookie'
+import { getSiteStatus } from '@/lib/site-status'
 
 // Sync check: is there a session cookie whose JWT is present and not expired?
 // This avoids a network round-trip to Supabase on every request. The layout's
@@ -7,6 +8,21 @@ import { readSessionCookie, isSessionCookieFresh } from '@/lib/session-cookie'
 function hasFreshSessionCookie(request: NextRequest): boolean {
   const cookies = request.cookies.getAll()
   return isSessionCookieFresh(readSessionCookie(cookies))
+}
+
+/**
+ * Maintenance mode: every visitor is sent to /maintenance. Exceptions:
+ *  - the maintenance page itself and the staff login (so you can get in)
+ *  - /api/* (webhooks/callbacks must keep working)
+ *  - anyone with a fresh session cookie (staff are already authenticated)
+ * The flag lives in `settings.site_status` with a short module cache, so the
+ * change takes up to ~15s to reach every instance.
+ */
+function isExemptFromMaintenance(pathname: string): boolean {
+  if (pathname === '/maintenance' || pathname.startsWith('/maintenance/')) return true
+  if (pathname === '/staff-login' || pathname.startsWith('/staff-login/')) return true
+  if (pathname.startsWith('/api/')) return true
+  return false
 }
 
 export async function updateSession(request: NextRequest) {
@@ -17,6 +33,18 @@ export async function updateSession(request: NextRequest) {
         pathname.startsWith('/static') ||
         pathname.match(/\.(ico|png|jpg|jpeg|svg|css|js)$/)) {
       return NextResponse.next({ request })
+    }
+
+    if (!isExemptFromMaintenance(pathname)) {
+      try {
+        const site = await getSiteStatus()
+        if (site.maintenanceMode && !hasFreshSessionCookie(request)) {
+          return NextResponse.redirect(new URL('/maintenance', request.url))
+        }
+      } catch (e) {
+        // Fail open: a settings read error must never lock the site down.
+        console.error('Maintenance check error for', pathname, e)
+      }
     }
 
     const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
