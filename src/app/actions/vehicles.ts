@@ -47,7 +47,7 @@ const VehicleSchema = z.object({
   color: z.string().max(50).optional().nullable(),
   plate_number: z.string().max(20).optional().nullable(),
   // The serial number is the vehicle identity: mandatory, never duplicated.
-  vin: z.string().trim().min(3, 'الرقم التسلسلي مطلوب').max(32, 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)'),
+  vin: z.string().trim().min(3, 'الرقم التسلسلي مطلوب').max(32, 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)').regex(/^[A-Za-z0-9]+$/, 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط'),
   notes: z.string().max(1000).optional().nullable(),
   is_active: z.boolean().default(true),
   status: z.enum(['tentative', 'confirmed']).optional(),

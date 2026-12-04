@@ -474,6 +474,12 @@ export async function updateBookingStatus(
           }
         }
 
+        // English letters and digits only — same rule as the vehicle forms.
+        if (!/^[A-Za-z0-9]+$/.test(serial)) {
+          await releaseOwnReservation()
+          return { success: false as const, error: 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط' }
+        }
+
         const match = await findBySerial(serial)
         const admin = getAdmin()
 

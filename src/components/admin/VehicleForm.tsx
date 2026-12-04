@@ -125,6 +125,8 @@ const [make, setMake] = useState(initialData?.make || '')
  newErrors.vin = 'الرقم التسلسلي مطلوب'
  } else if (vin.trim().length > 32) {
  newErrors.vin = 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)'
+ } else if (!/^[A-Za-z0-9]+$/.test(vin.trim())) {
+ newErrors.vin = 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط'
  }
 
  if (plateNumber.trim() && plateNumber.trim().length > 20) {
@@ -330,7 +332,7 @@ customer_id: customerId,
  onChange={(e) => setVin(e.target.value)}
  maxLength={32}
  className="input-light"
- placeholder="رقم الهيكل / التسلسلي"
+ placeholder="حروف إنجليزية وأرقام فقط"
  />
  {errors.vin && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.vin}</p>}
  </div>

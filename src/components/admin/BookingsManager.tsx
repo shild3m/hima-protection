@@ -35,9 +35,6 @@ FaUserTag,
 FaShieldAlt,
   FaEdit,
   FaCheck,
-  FaCarSide,
-  FaCarAlt,
-  FaTruckPickup,
 } from 'react-icons/fa'
 
 interface Booking {
@@ -518,6 +515,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
 
     if (!vin) errs.vin = 'الرقم التسلسلي مطلوب'
     else if (vin.length > 32) errs.vin = 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)'
+    else if (!/^[A-Za-z0-9]+$/.test(vin)) errs.vin = 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط'
     if (!make) errs.make = 'الماركة مطلوبة'
     if (!model) errs.model = 'الموديل مطلوبة'
     const yearNum = yearRaw ? parseInt(yearRaw, 10) : null
@@ -2166,7 +2164,7 @@ type="password"
             value={vehicleForm.vin}
             onChange={e => { setVehicleForm(p => ({ ...p, vin: e.target.value })); setVehicleFormErrors(err => ({ ...err, vin: '' })) }}
             className={`w-full bg-white border ${vehicleFormErrors.vin ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-            placeholder="رقم الهيكل / التسلسلي"
+            placeholder="حروف إنجليزية وأرقام فقط"
           />
           {vehicleFormErrors.vin && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.vin}</p>}
         </div>

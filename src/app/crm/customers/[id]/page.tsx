@@ -602,7 +602,7 @@ export default function CustomerDetailPage() {
                     setNewVehicle({ ...newVehicle, vin: e.target.value })
                   }
                   className="input-light w-full"
-                  placeholder="رقم الهيكل / التسلسلي"
+                  placeholder="حروف إنجليزية وأرقام فقط"
                   dir="ltr"
                   maxLength={32}
                 />
