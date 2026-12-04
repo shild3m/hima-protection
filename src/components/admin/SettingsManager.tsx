@@ -160,7 +160,6 @@ export default function SettingsManager() {
              {maintenanceMode ? 'مفعّل' : 'معطّل'}
            </span>
          </h3>
-         <p className="text-[#62666D] text-xs mt-0.5">يُغلق الموقع على الزوار وتظهر صفحة الصيانة</p>
        </div>
      </div>
 
@@ -186,7 +185,6 @@ export default function SettingsManager() {
        placeholder="نعمل حاليًا على تطوير الموقع — سنعود قريبًا جدًا."
        className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm resize-none"
      />
-     <p className="text-[10px] text-[#9A9DA3] mt-1.5">تظهر في صفحة الصيانة · يتطبّق التغيير خلال ~15 ثانية</p>
    </div>
 
    {maintenanceSuccess && (
@@ -204,7 +202,6 @@ export default function SettingsManager() {
      >
        {maintenanceLoading ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ الإعداد'}
      </button>
-     <p className="text-[11px] text-[#9A9DA3]">أنت والموظفون المسجّلون تدخلون عاديًا مهما كانت الحالة.</p>
    </div>
  </div>
  )}
