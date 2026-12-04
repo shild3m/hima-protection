@@ -8,7 +8,7 @@ import {
   getSiteStatus,
   invalidateSiteStatus,
 } from '@/lib/site-status'
-import { invalidateContactInfo } from '@/lib/contact-info'
+import { invalidateContactInfo, getContactInfo } from '@/lib/contact-info'
 
 const SETTING_KEY = 'site_status'
 
@@ -154,5 +154,17 @@ export async function setContactSetting(input: z.infer<typeof ContactSchema>) {
   } catch (err) {
     return { success: false as const, error: sanitizeError(err) }
   }
+}
+
+/**
+ * Public (no auth): the contact numbers shown across the site.
+ *
+ * They are public anyway (header/footer links), and static pages are rendered
+ * at build time — the client provider refreshes with this so the numbers a
+ * visitor sees are always the saved ones, not the build-time ones.
+ */
+export async function getPublicContactInfo() {
+  invalidateContactInfo()
+  return { success: true as const, data: await getContactInfo() }
 }
 

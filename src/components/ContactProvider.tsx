@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { ContactInfo } from '@/lib/contact-info'
 
 const DEFAULT_CONTACT: ContactInfo = {
@@ -14,14 +14,30 @@ const ContactContext = createContext<ContactInfo>(DEFAULT_CONTACT)
 /**
  * The root layout reads the contact numbers on the server and passes them down
  * here, so every client component (header, footer, home, offers, contact page)
- * reads them through `useContact()` without an extra request.
+ * reads them through `useContact()` without waiting for a request.
  *
- * The provider is stateless: the server value is the truth, and navigating to
- * another page re-renders the layout with fresh data (Next re-renders layouts
- * on navigation). The settings screen keeps its own local state while editing.
+ * Public pages are static (rendered at build time), so that first value can be
+ * stale — on mount we refresh through a public action, which also picks up any
+ * edit made in the settings screen within seconds.
  */
 export default function ContactProvider({ value, children }: { value: ContactInfo; children: ReactNode }) {
-  return <ContactContext.Provider value={value}>{children}</ContactContext.Provider>
+  const [contact, setContact] = useState<ContactInfo>(value)
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const { getPublicContactInfo } = await import('@/app/actions/settings')
+        const res = await getPublicContactInfo()
+        if (!cancelled && res.success) setContact(res.data)
+      } catch {
+        /* keep the server-provided value */
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
+
+  return <ContactContext.Provider value={contact}>{children}</ContactContext.Provider>
 }
 
 export function useContact(): ContactInfo {
