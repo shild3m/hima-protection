@@ -43,7 +43,7 @@ const LATIN_TO_ARABIC: Record<string, string> = {
   L: 'ل',
   M: 'م',
   N: 'ن',
-  H: 'ه',
+  H: 'هـ',
   U: 'و',
   V: 'ى',
 }
@@ -66,7 +66,7 @@ function parsePlate(raw: string) {
 
   const hasArabicLetters = arabicLetters.length > 0
   const topLetters = hasArabicLetters
-    ? arabicLetters.join('')
+    ? arabicLetters.map((l) => (l === 'ه' ? 'هـ' : l)).join('')
     : latinLetters.map((letter) => LATIN_TO_ARABIC[letter] || '').join('')
   const bottomLetters = hasArabicLetters
     ? arabicLetters.map((letter) => ARABIC_TO_LATIN[letter] || '').join('')
@@ -82,6 +82,7 @@ function parsePlate(raw: string) {
 
 // Each character is its own element so the visual order never depends on
 // the document's bidi settings (Arabic-Indic digits stay ١ ٢ ٣ ٤, not ٤ ٣ ٢ ١).
+// Tatweel (ـ U+0640) is kept attached to its preceding letter (e.g. هـ).
 function CharRow({
   value,
   reverse = false,
@@ -93,12 +94,21 @@ function CharRow({
 }) {
   if (!value) return <span>—</span>
 
+  const chars: string[] = []
+  for (const ch of [...value]) {
+    if (ch === '\u0640' && chars.length > 0) {
+      chars[chars.length - 1] += ch
+    } else {
+      chars.push(ch)
+    }
+  }
+
   return (
     <span
       className="inline-flex items-center justify-center"
       style={{ flexDirection: reverse ? 'row-reverse' : 'row', gap }}
     >
-      {[...value].map((char, index) => (
+      {chars.map((char, index) => (
         <span key={`${char}-${index}`} className="inline-block">
           {char}
         </span>

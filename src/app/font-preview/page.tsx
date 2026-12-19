@@ -1,6 +1,6 @@
 import SaudiPlate from '@/components/ui/SaudiPlate'
 
-const SAMPLE_PLATE = 'س ط ه 1234'
+const SAMPLE_PLATE = 'س ط هـ 1234'
 
 const FONTS: { name: string; label: string; family: string; url?: string; note?: string }[] = [
   {
@@ -87,7 +87,7 @@ export default function FontPreviewPage() {
               </div>
 
               <p className="mt-3 text-center text-[11px] text-[#9A9DA3]" style={{ fontFamily: f.family }} dir="ltr">
-                س ط ه &nbsp;|&nbsp; S T H &nbsp;|&nbsp; 1 2 3 4
+                س ط هـ &nbsp;|&nbsp; S T H &nbsp;|&nbsp; 1 2 3 4
               </p>
             </div>
           ))}
