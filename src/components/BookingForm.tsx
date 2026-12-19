@@ -196,14 +196,36 @@ function BookingFormContent({ services }: { services: Service[] }) {
         {/* Service Selection */}
         <section className="section-sm">
           <div className="container">
-            <div className="flex items-center justify-between gap-3 mb-6">
-              <h2 className="text-2xl font-black">اختر الخدمة</h2>
+            <div className="flex items-end justify-between gap-4 mb-2">
+              <div>
+                <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 1 من 2</p>
+                <h2 className="text-2xl font-black">اختر الخدمة</h2>
+              </div>
               {selectedServiceIds.length > 0 && (
-                <span className="text-sm text-[#A0A0B8]">
-                  تم اختيار <span className="text-white font-bold">{selectedServiceIds.length}</span> {selectedServiceIds.length === 1 ? 'خدمة' : 'خدمات'}
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#C4121A]/10 border border-[#C4121A]/20 text-sm text-[#F3F4F6]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#C4121A]" />
+                  تم اختيار <span className="font-bold">{selectedServiceIds.length}</span> {selectedServiceIds.length === 1 ? 'خدمة' : 'خدمات'}
                 </span>
               )}
             </div>
+            <p className="text-[#A0A0B8] text-sm mb-6">يمكنك اختيار أكثر من خدمة.</p>
+
+            {selectedServices.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-5">
+                {selectedServices.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => toggleService(s.id)}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.08] text-sm text-white hover:border-[#C4121A]/40 hover:bg-[#C4121A]/[0.06] transition-colors"
+                    title="إزالة الخدمة"
+                  >
+                    <span>{s.name}</span>
+                    <FaTimes className="text-[10px] text-[#A0A0B8]" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             {services.length === 0 ? (
               <div className="empty-state">
@@ -225,39 +247,50 @@ function BookingFormContent({ services }: { services: Service[] }) {
                       key={service.id}
                       type="button"
                       onClick={() => toggleService(service.id)}
-                      className={`text-right border rounded-xl p-5 transition-all ${
+                      className={`group text-right border rounded-2xl p-5 transition-all duration-200 ${
                         isSelected
-                          ? "bg-[#111214] border-[#C4121A] shadow-[0_0_20px_rgba(196,18,26,0.15)]"
-                          : "bg-[#111214] border-white/[0.06] hover:border-white/[0.12]"
+                          ? "bg-[#141518] border-[#C4121A]/70 shadow-[0_0_0_1px_rgba(196,18,26,0.25),0_12px_30px_rgba(0,0,0,0.25)]"
+                          : "bg-[#111214] border-white/[0.06] hover:border-white/[0.14] hover:bg-[#141518]"
                       }`}
                     >
-                      <div className="flex items-center gap-3 mb-3">
+                      <div className="flex items-start gap-3 mb-4">
                         <div
-                          className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                            isSelected ? "bg-[#C4121A]/20" : "bg-white/[0.04]"
+                          className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected ? "bg-[#C4121A]/15" : "bg-white/[0.04] group-hover:bg-white/[0.07]"
                           }`}
                         >
                           <Icon
-                            className={isSelected ? "text-[#C4121A]" : "text-[#6B6B80]"}
+                            className={isSelected ? "text-[#C4121A]" : "text-[#8A8A98] group-hover:text-[#B0B0BE]"}
                           />
                         </div>
-                        <span className="font-bold flex-1">{service.name}</span>
-                        {isSelected && (
-                          <span className="w-5 h-5 rounded-full bg-[#C4121A] flex items-center justify-center text-white text-[10px] font-bold">✓</span>
-                        )}
+                        <div className="flex-1 min-w-0">
+                          <span className="font-bold block leading-6">{service.name}</span>
+                          {service.description && (
+                            <span className="text-[#7A7A88] text-xs mt-1 block line-clamp-2 leading-5">{service.description}</span>
+                          )}
+                        </div>
+                        <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+                          isSelected
+                            ? "bg-[#C4121A] border-[#C4121A] text-white"
+                            : "border-white/[0.18] text-transparent group-hover:border-white/[0.3]"
+                        }`}>
+                          <svg viewBox="0 0 12 12" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <path d="M2.2 6.2 4.8 8.7 9.8 3.4" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </span>
                       </div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between pt-3 border-t border-white/[0.05]">
                         {price ? (
-                          <span className="text-[#C4121A] font-bold">{price}</span>
+                          <span className="text-[#E7E7EA] font-bold text-sm">{price}</span>
                         ) : (
-                          <span className="text-[#6B6B80] text-sm">حسب المقاس</span>
+                          <span className="text-[#7A7A88] text-sm">حسب المقاس</span>
                         )}
-                        {duration && (
-                          <span className="text-[#6B6B80] text-xs flex items-center gap-1">
+                        {duration ? (
+                          <span className="text-[#7A7A88] text-xs flex items-center gap-1.5">
                             <FaClock className="text-[10px]" />
                             {duration}
                           </span>
-                        )}
+                        ) : <span />}
                       </div>
                     </button>
                   );
@@ -266,7 +299,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
             )}
 
             {errors.service && (
-              <p className="text-[#EF4444] text-sm mt-2 flex items-center gap-1">
+              <p className="text-[#EF4444] text-sm mt-3 flex items-center gap-1.5">
                 <FaExclamationTriangle className="text-xs" />
                 {errors.service}
               </p>
@@ -278,7 +311,9 @@ function BookingFormContent({ services }: { services: Service[] }) {
         {selectedServiceIds.length > 0 && (
           <section className="section-sm">
             <div className="container max-w-3xl">
-              <h2 className="text-2xl font-black mb-6">بيانات الحجز</h2>
+              <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 2 من 2</p>
+              <h2 className="text-2xl font-black mb-2">بيانات التواصل</h2>
+              <p className="text-[#A0A0B8] text-sm mb-6">أدخل بياناتك وسنتواصل معك لتأكيد الموعد.</p>
 
               {error && (
                 <div className="flex items-center gap-3 p-4 bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl mb-6">
@@ -287,72 +322,79 @@ function BookingFormContent({ services }: { services: Service[] }) {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="card p-8 space-y-5">
-                <div className="border-b border-white/[0.06] pb-5 mb-5">
-                  <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                    <span className="text-[#C4121A]">01</span> معلومات التواصل
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="label">
-                        <FaUser className="inline ml-1 text-xs" />
-                        الاسم الكامل *
-                      </label>
-                      <input
-                        type="text"
-                        name="customerName"
-                        value={formData.customerName}
-                        onChange={handleChange}
-                        className={`input ${errors.customerName ? '!border-[#EF4444]/50' : ''}`}
-                        placeholder="الاسم الكامل"
-                        maxLength={60}
-                        autoComplete="name"
-                      />
-                      {errors.customerName && (
-                        <p className="error-text">{errors.customerName}</p>
-                      )}
-                    </div>
-                    <div>
-                      <label className="label">
-                        <FaPhone className="inline ml-1 text-xs" />
-                        رقم الجوال *
-                      </label>
-                      <input
-                        type="tel"
-                        name="customerPhone"
-                        value={formData.customerPhone}
-                        onChange={handleChange}
-                        className={`input ${errors.customerPhone ? '!border-[#EF4444]/50' : ''}`}
-                        placeholder="05XXXXXXXX"
-                        inputMode="numeric"
-                        maxLength={10}
-                        autoComplete="tel"
-                        dir="ltr"
-                      />
-                      {errors.customerPhone && (
-                        <p className="error-text">{errors.customerPhone}</p>
-                      )}
-                    </div>
+              <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div>
+                    <label className="label">
+                      <FaUser className="inline ml-1 text-xs" />
+                      الاسم الكامل <span className="text-[#C4121A]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      name="customerName"
+                      value={formData.customerName}
+                      onChange={handleChange}
+                      className={`input ${errors.customerName ? '!border-[#EF4444]/50' : ''}`}
+                      placeholder="مثال: محمد أحمد"
+                      maxLength={60}
+                      autoComplete="name"
+                    />
+                    {errors.customerName ? (
+                      <p className="error-text">{errors.customerName}</p>
+                    ) : (
+                      <p className="text-[#6B6B80] text-xs mt-1.5">حروف عربية فقط</p>
+                    )}
                   </div>
-                  <p className="text-[#6B6B80] text-xs mt-4">
-                    * سيتم إكمال تفاصيل السيارة والموعد من قبل الفريق عند التواصل معك.
+                  <div>
+                    <label className="label">
+                      <FaPhone className="inline ml-1 text-xs" />
+                      رقم الجوال <span className="text-[#C4121A]">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      name="customerPhone"
+                      value={formData.customerPhone}
+                      onChange={handleChange}
+                      className={`input ${errors.customerPhone ? '!border-[#EF4444]/50' : ''}`}
+                      placeholder="05XXXXXXXX"
+                      inputMode="numeric"
+                      maxLength={10}
+                      autoComplete="tel"
+                      dir="ltr"
+                    />
+                    {errors.customerPhone ? (
+                      <p className="error-text">{errors.customerPhone}</p>
+                    ) : (
+                      <p className="text-[#6B6B80] text-xs mt-1.5">10 أرقام ويبدأ بـ 05</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] px-4 py-3">
+                  <p className="text-[#A0A0B8] text-xs leading-6">
+                    سيتم إكمال تفاصيل السيارة والموعد من قبل الفريق عند التواصل معك.
                   </p>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="btn-primary btn-lg w-full flex items-center justify-center gap-2"
-                >
-                  {submitting ? (
-                    <>
-                      <FaSpinner className="animate-spin" />
-                      جاري الإرسال...
-                    </>
-                  ) : (
-                    "تأكيد الحجز"
-                  )}
-                </button>
+                <div className="flex flex-col sm:flex-row items-center gap-4 pt-1">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-primary btn-lg w-full sm:w-auto sm:min-w-[220px] flex items-center justify-center gap-2"
+                  >
+                    {submitting ? (
+                      <>
+                        <FaSpinner className="animate-spin" />
+                        جاري الإرسال...
+                      </>
+                    ) : (
+                      "متابعة وتأكيد الحجز"
+                    )}
+                  </button>
+                  <p className="text-[#6B6B80] text-xs text-center sm:text-right">
+                    ستراجع بياناتك قبل الإرسال النهائي.
+                  </p>
+                </div>
               </form>
             </div>
           </section>
