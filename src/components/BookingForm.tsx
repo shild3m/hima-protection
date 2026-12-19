@@ -159,7 +159,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                 <p className="text-sm text-[#6B6B80] mb-1">الخدمات المختارة</p>
                 <p className="font-bold">
                   {selectedServices.length > 0
-                    ? selectedServices.map((s) => s.name).join('، ')
+                    ? selectedServices.map((s) => s.name).join(' + ')
                     : '—'}
                 </p>
                 {bookingRef && (
@@ -397,7 +397,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
               <div className="flex items-start justify-between gap-4">
                 <span className="text-[#6B6B80] shrink-0">الخدمات</span>
                 <span className="font-bold text-white text-left">
-                  {selectedServices.map((s) => s.name).join('، ')}
+                  {selectedServices.map((s) => s.name).join(' + ')}
                 </span>
               </div>
             </div>
