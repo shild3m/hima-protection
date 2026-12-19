@@ -136,7 +136,7 @@ export default function SaudiPlate({ plate, className = '' }: SaudiPlateProps) {
       dir="ltr"
       aria-label={`لوحة السيارة ${plate}`}
       className={`relative inline-block w-[250px] max-w-full shrink-0 select-none overflow-hidden rounded-[4px] border border-[#0A0A0A] bg-[#E6E6E3] [container-type:inline-size] ${className}`}
-      style={{ aspectRatio: '1629 / 345' }}
+      style={{ aspectRatio: '1629 / 345', fontFamily: "var(--font-noto-arabic), var(--font-cairo), 'Noto Sans Arabic', Cairo, sans-serif" }}
     >
       {/* Central emblem */}
       <div
@@ -160,12 +160,12 @@ export default function SaudiPlate({ plate, className = '' }: SaudiPlateProps) {
         <CharRow value={latinDigits} gap="0.3em" />
       </span>
 
-      {/* Letters — right side, Arabic above and English below */}
+      {/* Letters — right side, Arabic above and English below (same LTR order so each Arabic letter sits above its matching Latin letter) */}
       <span
         className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-black text-[#0A0A0A]"
         style={{ left: '75cqi', top: '6cqi', fontSize: '7cqi', lineHeight: 1.45 }}
       >
-        <CharRow value={arabicLetters} reverse gap="0.42em" />
+        <CharRow value={arabicLetters} gap="0.42em" />
       </span>
       <span
         className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-bold text-[#0A0A0A]"
