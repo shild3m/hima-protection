@@ -169,9 +169,9 @@ export default function Footer() {
                   <div className="w-9 h-9 rounded-xl bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 mt-0.5">
                     <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
                   </div>
-                  <div>
-                    <p className="text-xs text-[#6B6B80] mb-1">الموقع</p>
-                    <div className="space-y-1.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-[#6B6B80] mb-2">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
+                    <div className="flex flex-col gap-2">
                       {siteInfo.branches.map((b, i) => (
                         b.mapsUrl ? (
                           <a
@@ -179,12 +179,17 @@ export default function Footer() {
                             href={b.mapsUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block text-sm font-semibold hover:text-white transition-colors"
+                            className="group flex items-center gap-2 text-sm font-semibold hover:text-white transition-colors"
                           >
-                            {b.name}
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#C4121A]/70 shrink-0" />
+                            <span className="truncate">{b.name}</span>
+                            <FaArrowLeft className="text-[9px] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#C4121A] shrink-0" />
                           </a>
                         ) : (
-                          <p key={`${b.name}-${i}`} className="text-sm font-semibold">{b.name}</p>
+                          <p key={`${b.name}-${i}`} className="flex items-center gap-2 text-sm font-semibold">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white/20 shrink-0" />
+                            <span>{b.name}</span>
+                          </p>
                         )
                       ))}
                     </div>

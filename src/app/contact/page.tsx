@@ -96,9 +96,9 @@ export default function ContactPage() {
                       <div className="w-10 h-10 bg-[#1A1B1E] rounded-lg flex items-center justify-center shrink-0 mt-0.5">
                         <FaMapMarkerAlt className="text-[#6B6B80]" />
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-[#6B6B80] text-sm mb-2">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
-                        <div className="space-y-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[#6B6B80] text-sm mb-3">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
+                        <div className="flex flex-col gap-2.5">
                           {siteInfo.branches.map((b, i) => (
                             b.mapsUrl ? (
                               <a
@@ -106,19 +106,29 @@ export default function ContactPage() {
                                 href={b.mapsUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 font-bold text-sm text-white hover:text-[#C4121A] transition-colors group"
+                                className="group flex items-center justify-between gap-3 rounded-xl bg-[#1A1B1E] border border-white/[0.05] px-4 py-3 hover:border-[#C4121A]/30 hover:bg-[#1F2023] transition-all"
                               >
-                                <span>{b.name}</span>
-                                <FaExternalLinkAlt className="text-[10px] text-[#6B6B80] group-hover:text-[#C4121A]" />
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span className="w-8 h-8 rounded-lg bg-[#C4121A]/10 flex items-center justify-center shrink-0">
+                                    <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
+                                  </span>
+                                  <span className="font-bold text-sm text-white truncate">{b.name}</span>
+                                </div>
+                                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#A0A0B8] group-hover:text-white shrink-0">
+                                  <span>فتح الخريطة</span>
+                                  <FaExternalLinkAlt className="text-[10px]" />
+                                </span>
                               </a>
                             ) : (
-                              <p key={`${b.name}-${i}`} className="font-bold text-sm">{b.name}</p>
+                              <div key={`${b.name}-${i}`} className="flex items-center gap-3 rounded-xl bg-[#1A1B1E] border border-white/[0.05] px-4 py-3">
+                                <span className="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center shrink-0">
+                                  <FaMapMarkerAlt className="text-[#6B6B80] text-xs" />
+                                </span>
+                                <span className="font-bold text-sm text-white">{b.name}</span>
+                              </div>
                             )
                           ))}
                         </div>
-                        {siteInfo.branches.some((b) => b.mapsUrl) && (
-                          <p className="text-[#6B6B80] text-xs mt-2">اضغط على اسم الفرع لفتح الموقع على Google Maps.</p>
-                        )}
                       </div>
                     </div>
                   </div>
