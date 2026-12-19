@@ -6,7 +6,6 @@ import { useContact } from '@/components/ContactProvider'
 import { toWaHref } from '@/lib/contact-info'
 import {
   FaShieldAlt,
-  FaStar,
   FaClock,
   FaWhatsapp,
   FaUsers,
@@ -23,7 +22,6 @@ import {
   FaCar,
   FaGem,
   FaPhoneAlt,
-  FaQuoteRight,
   FaCrown,
   FaRocket,
   FaCheckCircle,
@@ -56,12 +54,6 @@ const steps = [
   { num: '02', title: 'اختر الخدمة', desc: 'نقدم لك استشارة مجانية لاختيار أفضل حماية تناسب سيارتك.', icon: FaCar },
   { num: '03', title: 'احجز موعدك', desc: 'حدد الوقت المناسب لك وسنعد كل شيء مسبقاً.', icon: FaCalendarCheck },
   { num: '04', title: 'استلم سيارتك', desc: 'نسلّمك سيارتك بحالة ممتازة مع ضمان كتابي.', icon: FaCheckCircle },
-]
-
-const testimonials = [
-  { name: 'أحمد الراشد', role: 'مالك مرسيدس', rating: 5, text: 'خدمة ممتازة ونتائج تفوق التوقعات. سيارتي تبدو كأنها جديدة بعد الحماية.', avatar: 'ع' },
-  { name: 'محمد العتيبي', role: 'مالك بي إم دبليو', rating: 5, text: 'فريق محترف جداً وخامات عالمية. أنصح بالحماية الشاملة لجميع أصحاب السيارات.', avatar: 'م' },
-  { name: 'خالد الشمري', role: 'مالك أودي', rating: 5, text: 'أفضل مكان لحماية السيارات في المنطقة. الضمان الحقيقي يعطي ثقة كبيرة.', avatar: 'خ' },
 ]
 
 const faqItems = [
@@ -129,7 +121,6 @@ export default function HomePage() {
   const whyUs = useInView(0.1)
   const packagesSection = useInView(0.1)
   const stepsSection = useInView(0.1)
-  const testimonialsSection = useInView(0.1)
   const faqSection = useInView(0.1)
   const ctaSection = useInView(0.1)
 
@@ -390,43 +381,6 @@ export default function HomePage() {
                 </div>
                 <h3 className="font-bold mb-2">{step.title}</h3>
                 <p className="text-white/40 text-sm leading-relaxed">{step.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════ TESTIMONIALS ═══════════ */}
-      <section ref={testimonialsSection.ref} className="section relative">
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'radial-gradient(circle, rgba(196,18,26,0.5) 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
-        <div className="absolute inset-0 opacity-[0.02]" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.4) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
-        <div className="container relative z-10">
-          <div className="section-header">
-            <p className={`section-label transition-all duration-600 ${testimonialsSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>آراء عملائنا</p>
-            <h2 className={`section-title transition-all duration-600 delay-100 ${testimonialsSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
-              ثقة عملائنا <span className="text-[#C4121A]">أكبر دليل</span>
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {testimonials.map((t, i) => (
-              <div key={i} className={`card p-7 relative overflow-hidden transition-all duration-700 ${testimonialsSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 120 + 100}ms` }}>
-                <FaQuoteRight className="absolute top-5 left-5 text-white/[0.03] text-5xl" />
-                <div className="flex gap-1 mb-4">
-                  {Array.from({ length: t.rating }).map((_, j) => (
-                    <FaStar key={j} className="text-amber-400 text-sm" />
-                  ))}
-                </div>
-                <p className="text-white/50 leading-relaxed mb-6 text-sm relative z-10">&ldquo;{t.text}&rdquo;</p>
-                <div className="flex items-center gap-3 pt-5 border-t border-white/[0.06]">
-                  <div className="w-11 h-11 bg-white/[0.04] rounded-full flex items-center justify-center text-[#C4121A] font-bold text-sm border border-white/[0.06]">
-                    {t.avatar}
-                  </div>
-                  <div>
-                    <span className="font-bold text-sm block">{t.name}</span>
-                    <span className="text-white/30 text-xs">{t.role}</span>
-                  </div>
-                </div>
               </div>
             ))}
           </div>
