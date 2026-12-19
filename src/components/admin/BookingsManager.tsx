@@ -217,6 +217,8 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
   const [deleteToken, setDeleteToken] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [paymentPrompt, setPaymentPrompt] = useState<{ bookingId: string; serviceName: string; basePrice: number } | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<string>('cash')
   const [paymentType, setPaymentType] = useState<'full' | 'deposit'>('full')
@@ -931,29 +933,51 @@ const handleWarrantyYearsChange = (y: number) => {
  }
  }
 
- const handleDeleteBooking = async () => {
-   if (!deleteTarget) return
-   setDeleteLoading(true)
-   setDeleteError('')
-   try {
-     const { sha256 } = await import('@/lib/crypto')
-     const { deleteBooking } = await import('@/app/actions/bookings')
-     const tokenHash = await sha256(deleteToken)
-     const result = await deleteBooking(deleteTarget.id, tokenHash)
-     if (result.success) {
-       setNotification({ type: 'success', message: 'تم حذف الحجز بنجاح' })
-       setDeleteTarget(null)
-       setDeleteToken('')
-       fetchBookings()
-       fetchStats()
-     } else {
-       setDeleteError(result.error || 'حدث خطأ')
-     }
-   } catch {
-     setDeleteError('حدث خطأ غير متوقع')
-   } finally {
-     setDeleteLoading(false)
-}
+   const handleDeleteBooking = async () => {
+    const isBulk = bulkDeleteOpen && !deleteTarget
+    if (!deleteTarget && !isBulk) return
+    setDeleteLoading(true)
+    setDeleteError('')
+    try {
+      const { sha256 } = await import('@/lib/crypto')
+      const tokenHash = await sha256(deleteToken)
+      if (isBulk) {
+        const ids = Array.from(selectedIds)
+        const { deleteBookings } = await import('@/app/actions/bookings')
+        const result = await deleteBookings(ids, tokenHash)
+        if (result.success) {
+          setNotification({ type: 'success', message: `?? ??? ${result.deleted ?? ids.length} ??? ?????` })
+          setBulkDeleteOpen(false)
+          setDeleteToken('')
+          setSelectedIds(new Set())
+          fetchBookings()
+          fetchStats()
+        } else {
+          setDeleteError(result.error || '??? ???')
+        }
+      } else {
+        const { deleteBooking } = await import('@/app/actions/bookings')
+        const result = await deleteBooking(deleteTarget!.id, tokenHash)
+        if (result.success) {
+          setNotification({ type: 'success', message: '?? ??? ????? ?????' })
+          setDeleteTarget(null)
+          setDeleteToken('')
+          setSelectedIds((prev) => {
+            const next = new Set(prev)
+            next.delete(deleteTarget!.id)
+            return next
+          })
+          fetchBookings()
+          fetchStats()
+        } else {
+          setDeleteError(result.error || '??? ???')
+        }
+      }
+    } catch {
+      setDeleteError('??? ??? ??? ?????')
+    } finally {
+      setDeleteLoading(false)
+    }
   }
 
 const handleCreateBookingSubmit = async (e: React.FormEvent) => {
@@ -1139,6 +1163,53 @@ return (
   </div>
   )}
 
+  {/* ===== Bulk selection bar (super admin) ===== */}
+  {isSuperAdmin && !loading && bookings.length > 0 && (
+    <div className="flex items-center justify-between gap-3 bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3">
+      <label className="flex items-center gap-2.5 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          className="w-4 h-4 rounded border-[#D1D5DB] text-[#DC2626] focus:ring-[#DC2626]/20"
+          checked={bookings.length > 0 && bookings.every((b) => selectedIds.has(b.id))}
+          onChange={(e) => {
+            const checked = e.target.checked
+            setSelectedIds((prev) => {
+              const next = new Set(prev)
+              for (const b of bookings) {
+                if (checked) next.add(b.id)
+                else next.delete(b.id)
+              }
+              return next
+            })
+          }}
+        />
+        <span className="text-xs font-bold text-[#62666D]">تحديد الكل</span>
+        {selectedIds.size > 0 && (
+          <span className="text-[11px] font-black text-[#DC2626]">({selectedIds.size} محدد)</span>
+        )}
+      </label>
+      {selectedIds.size > 0 && (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedIds(new Set())}
+            className="px-3 py-2 rounded-xl text-xs font-bold text-[#62666D] hover:bg-[#F7F7F5] border border-transparent hover:border-[#E7E8EA] transition-all"
+          >
+            إلغاء التحديد
+          </button>
+          <button
+            type="button"
+            onClick={() => { setDeleteError(''); setDeleteToken(''); setBulkDeleteOpen(true) }}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] hover:bg-[#DC2626] hover:text-white transition-all flex items-center gap-1.5"
+          >
+            <FaTrash className="text-[10px]" />
+            حذف المحدد ({selectedIds.size})
+          </button>
+        </div>
+      )}
+    </div>
+  )}
+
   {/* ===== List ===== */}
  {loading ? (
  <div className="flex items-center justify-center py-24">
@@ -1187,6 +1258,23 @@ return (
  className="group relative bg-white rounded-2xl border border-[#E7E8EA] hover:border-[#D4D6DA] hover:shadow-lg hover:shadow-black/[0.04] p-4 transition-all duration-200"
  >
  <div className="flex items-center gap-4">
+ {isSuperAdmin && (
+   <label className="shrink-0 flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+     <input
+       type="checkbox"
+       className="w-4 h-4 rounded border-[#D1D5DB] text-[#DC2626] focus:ring-[#DC2626]/20 cursor-pointer"
+       checked={selectedIds.has(booking.id)}
+       onChange={() => {
+         setSelectedIds((prev) => {
+           const next = new Set(prev)
+           if (next.has(booking.id)) next.delete(booking.id)
+           else next.add(booking.id)
+           return next
+         })
+       }}
+     />
+   </label>
+ )}
  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-black/[0.04] ${meta.iconBg} ${meta.iconColor} group-hover:scale-105 transition-transform duration-200`}>
  {meta.icon}
  </div>
@@ -1984,8 +2072,8 @@ return (
  )}
 
  {/* ===== Delete Modal ===== */}
- {deleteTarget && (
- <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { setDeleteTarget(null); setDeleteToken(''); setDeleteError('') }}>
+ {(deleteTarget || bulkDeleteOpen) && (
+ <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { setDeleteTarget(null); setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}>
  <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border-t-4 border-t-[#DC2626]" onClick={e => e.stopPropagation()}>
  <div className="px-6 pt-6 pb-4 flex items-center gap-3.5">
  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] flex items-center justify-center shrink-0 shadow-lg shadow-red-500/25">
@@ -2001,8 +2089,17 @@ return (
  <div className="p-3.5 bg-[#FEF2F2] rounded-2xl border border-[#FECACA] flex items-center gap-2.5">
  <FaExclamationTriangle className="text-[#DC2626] shrink-0" />
  <div>
- <p className="text-xs text-[#DC2626] font-bold">العميل: {deleteTarget.customer?.full_name || '---'}</p>
- <p className="text-[10px] text-[#DC2626]/70 mt-0.5">{deleteTarget.vehicle?.make} {deleteTarget.vehicle?.model}</p>
+ {deleteTarget ? (
+   <>
+     <p className="text-xs text-[#DC2626] font-bold">العميل: {deleteTarget.customer?.full_name || '---'}</p>
+     <p className="text-[10px] text-[#DC2626]/70 mt-0.5">{deleteTarget.vehicle?.make} {deleteTarget.vehicle?.model}</p>
+   </>
+ ) : (
+   <>
+     <p className="text-xs text-[#DC2626] font-bold">سيتم حذف {selectedIds.size} حجز محدد</p>
+     <p className="text-[10px] text-[#DC2626]/70 mt-0.5">هذا الإجراء يحذف الحجوزات المحددة نهائيًا</p>
+   </>
+ )}
  </div>
  </div>
  </div>
@@ -2028,10 +2125,10 @@ type="password"
  disabled={!deleteToken.trim() || deleteLoading}
  className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#DC2626] to-[#9B1B30] hover:from-[#9B1B30] hover:to-[#7A1526] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-red-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2"
  >
- {deleteLoading ? <><FaSpinner className="animate-spin" /> جاري الحذف...</> : 'حذف نهائياً'}
+ {deleteLoading ? <><FaSpinner className="animate-spin" /> جاري الحذف...</> : (bulkDeleteOpen && !deleteTarget ? `حذف ${selectedIds.size} حجز نهائياً` : 'حذف نهائياً')}
  </button>
  <button
- onClick={() => { setDeleteTarget(null); setDeleteToken(''); setDeleteError('') }}
+ onClick={() => { setDeleteTarget(null); setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}
  className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200"
  >
  إلغاء

@@ -1108,6 +1108,72 @@ export async function deleteBooking(id: string, tokenHash: string) {
   }
 }
 
+export async function deleteBookings(ids: string[], tokenHash: string) {
+  const user = await requireAuth()
+  if (user.role_name !== 'super_admin') {
+    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+  }
+
+  const uniqueIds = Array.from(new Set((ids || []).filter((id): id is string => typeof id === 'string' && id.length > 0)))
+  if (uniqueIds.length === 0) {
+    return { success: false as const, error: 'لم يتم تحديد أي حجز' }
+  }
+
+  try {
+    const supabase = await createClient()
+
+    const { data: setting } = await supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'booking_delete_secret')
+      .maybeSingle()
+
+    if (!setting?.value || tokenHash !== setting.value) {
+      return { success: false as const, error: 'رمز الحذف غير صحيح' }
+    }
+
+    const rl = await checkRateLimit('bookings:delete')
+    if (!rl.ok) return { success: false as const, error: rl.error }
+
+    const { data: existing } = await supabase
+      .from('bookings')
+      .select('id, status')
+      .in('id', uniqueIds)
+
+    const found = existing || []
+    if (found.length === 0) {
+      return { success: false as const, error: 'الحجوزات المحددة غير موجودة' }
+    }
+
+    const admin = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
+    const foundIds = found.map((b) => b.id)
+    await admin.from('booking_status_history').delete().in('booking_id', foundIds)
+    await admin.from('notifications').delete().in('resource_id', foundIds).eq('resource_type', 'bookings')
+
+    const { error } = await admin.from('bookings').delete().in('id', foundIds)
+    if (error) {
+      console.error('Bulk delete bookings error:', error)
+      return { success: false as const, error: 'تعذر حذف الحجوزات المحددة' }
+    }
+
+    await Promise.all(found.map((b) => logAudit({
+      userId: user.auth_user_id,
+      action: 'admin_booking_deleted',
+      resourceType: 'bookings',
+      resourceId: b.id,
+      oldValues: { status: b.status, bulk: true, bulk_count: found.length },
+    })))
+
+    return { success: true as const, deleted: found.length }
+  } catch {
+    return { success: false as const, error: 'حدث خطأ غير متوقع' }
+  }
+}
+
 export async function getDeleteTokenHash() {
   const user = await requireAuth()
   if (user.role_name !== 'super_admin') {
