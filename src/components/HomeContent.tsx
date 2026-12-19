@@ -3,7 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useContact } from '@/components/ContactProvider'
+import { useSiteInfo } from '@/components/SiteInfoProvider'
 import { toWaHref } from '@/lib/contact-info'
+import { getServiceIcon } from '@/lib/service-icons'
+import type { Service } from '@/lib/service-utils'
 import {
   FaShieldAlt,
   FaClock,
@@ -26,15 +29,9 @@ import {
   FaRocket,
   FaCheckCircle,
   FaHeart,
+  FaMapMarkerAlt,
+  FaTimes,
 } from 'react-icons/fa'
-
-const services = [
-  { icon: FaPaintBrush, title: 'حماية الطلاء (PPF)', desc: 'طبقة شفافة عالية الجودة تمنع الخدوش والبِلى وتحافظ على لمعان سيارتك لسنوات.' },
-  { icon: FaEye, title: 'تظليل السيارات', desc: 'تظليل احترافي يقلل الحرارة ويوفر الخصوصية ويحمي داخلية سيارتك من أشعة الشمس.' },
-  { icon: FaCog, title: 'نانو سيراميك', desc: 'طلاء سيراميك نانوي يوفر حماية فائقة ويعطي لمعان استثنائي ويسهل التنظيف.' },
-  { icon: FaLayerGroup, title: 'حماية الزجاج', desc: 'طبقة حماية تزيد مقاومة الكسر وتحميه من الخدوش والصدمات الصغيرة.' },
-  { icon: FaShieldAlt, title: 'الحماية الشاملة', desc: 'حزمة متكاملة تشمل الطلاء والزجاج والفراغ الداخلي لحماية سيارتك بالكامل.' },
-]
 
 const reasons = [
   { icon: FaGem, title: 'خامات عالمية', desc: 'نستخدم فقط المنتجات المعتمدة عالمياً من أكبر الشركات المتخصصة.', stat: '100%' },
@@ -112,9 +109,11 @@ function useInView(threshold = 0.15) {
   return { ref, isVisible }
 }
 
-export default function HomePage() {
+export default function HomePage({ services }: { services: Service[] }) {
   const { whatsapp } = useContact()
+  const siteInfo = useSiteInfo()
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [bookingService, setBookingService] = useState<Service | null>(null)
   const hero = useInView(0.1)
   const trustBar = useInView(0.2)
   const servicesSection = useInView(0.1)
@@ -123,6 +122,15 @@ export default function HomePage() {
   const stepsSection = useInView(0.1)
   const faqSection = useInView(0.1)
   const ctaSection = useInView(0.1)
+
+  useEffect(() => {
+    if (!bookingService) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setBookingService(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [bookingService])
 
   return (
     <main className="bg-[#0A0A0B] text-white">
@@ -256,24 +264,47 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {services.map((service, i) => (
-              <Link key={i} href="/services" className={`group card-hover p-7 relative overflow-hidden transition-all duration-700 ${servicesSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 80 + 200}ms` }}>
-                <div className="absolute inset-0 bg-gradient-to-br from-[#C4121A]/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                <div className="relative z-10">
-                  <div className="absolute top-0 left-0 text-[10px] font-black text-white/[0.04] select-none">{String(i + 1).padStart(2, '0')}</div>
-                  <div className="w-14 h-14 bg-white/[0.04] rounded-2xl flex items-center justify-center mb-5 group-hover:bg-[#C4121A]/[0.1] group-hover:scale-110 transition-all duration-500 border border-white/[0.06]">
-                    <service.icon className="text-[#C4121A] text-xl" />
+          {services.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-state-icon">
+                <FaPaintBrush className="text-2xl" />
+              </div>
+              <h3 className="empty-state-title">لا توجد خدمات متاحة حالياً</h3>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {services.map((service, i) => {
+                const Icon = getServiceIcon(service.icon_key)
+                return (
+                  <div key={service.id} className={`group card-hover p-7 relative overflow-hidden flex flex-col transition-all duration-700 ${servicesSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 80 + 200}ms` }}>
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#C4121A]/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div className="relative z-10 flex flex-col flex-1">
+                      <div className="absolute top-0 left-0 text-[10px] font-black text-white/[0.04] select-none">{String(i + 1).padStart(2, '0')}</div>
+                      <div className="w-14 h-14 bg-white/[0.04] rounded-2xl flex items-center justify-center mb-5 group-hover:bg-[#C4121A]/[0.1] group-hover:scale-110 transition-all duration-500 border border-white/[0.06]">
+                        <Icon className="text-[#C4121A] text-xl" />
+                      </div>
+                      <h3 className="text-lg font-bold mb-2.5 group-hover:text-[#C4121A] transition-colors duration-300">{service.name}</h3>
+                      <p className="text-white/40 text-sm leading-relaxed mb-5">{service.short_description || service.description || 'تواصل معنا للتفاصيل.'}</p>
+                      <div className="mt-auto flex items-center justify-between gap-3 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setBookingService(service)}
+                          className="btn-primary btn-md inline-flex items-center gap-2"
+                        >
+                          <FaCalendarCheck className="text-xs" />
+                          احجز الآن
+                        </button>
+                        <Link href="/services" className="text-[#C4121A] text-sm font-semibold flex items-center gap-2 group-hover:gap-3 transition-all duration-300">
+                          التفاصيل
+                          <FaArrowLeft className="text-xs group-hover:-translate-x-1 transition-transform duration-300" />
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-bold mb-2.5 group-hover:text-[#C4121A] transition-colors duration-300">{service.title}</h3>
-                  <p className="text-white/40 text-sm leading-relaxed mb-5">{service.desc}</p>
-                  <span className="text-[#C4121A] text-sm font-semibold flex items-center gap-2 group-hover:gap-3 transition-all duration-300">
-                    التفاصيل <FaArrowLeft className="text-xs group-hover:-translate-x-1 transition-transform duration-300" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -481,6 +512,67 @@ export default function HomePage() {
           احجز موعدك
         </Link>
       </div>
+
+      {/* Branch picker for service booking */}
+      {bookingService && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setBookingService(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="اختر الفرع"
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#111214] p-6 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <p className="section-label mb-1">احجز الآن</p>
+                <h3 className="text-xl font-black">اختر الفرع</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBookingService(null)}
+                className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-[#A0A0B8] hover:text-white transition-colors"
+                aria-label="إغلاق"
+              >
+                <FaTimes className="text-sm" />
+              </button>
+            </div>
+
+            <p className="text-[#A0A0B8] text-sm mb-5">
+              خدمة <span className="font-bold text-white">{bookingService.name}</span> — اختر الفرع لإدخال بياناتك.
+            </p>
+
+            <div className="space-y-2.5">
+              {siteInfo.branches.map((branch, i) => (
+                <Link
+                  key={`${branch.name}-${i}`}
+                  href={`/booking?service=${encodeURIComponent(bookingService.id)}&branch=${encodeURIComponent(branch.name)}`}
+                  onClick={() => setBookingService(null)}
+                  className="group flex items-center justify-between gap-3 rounded-xl bg-[#1A1B1E] border border-white/[0.06] px-4 py-3 hover:border-[#C4121A]/40 hover:bg-[#1F2023] transition-all"
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-lg bg-[#C4121A]/10 flex items-center justify-center shrink-0">
+                      <FaMapMarkerAlt className="text-[#C4121A] text-sm" />
+                    </span>
+                    <span className="font-bold text-sm text-white truncate">{branch.name}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] text-[#A0A0B8] group-hover:text-white shrink-0">
+                    إدخال البيانات
+                    <FaArrowLeft className="text-[10px] group-hover:-translate-x-0.5 transition-transform" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+
+            <p className="text-[#6B6B80] text-xs mt-4 text-center">
+              سيتم تحويلك إلى نموذج الحجز مع الخدمة والفرع المحددين.
+            </p>
+          </div>
+        </div>
+      )}
     </main>
   )
 }

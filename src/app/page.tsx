@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import HomeContent from '@/components/HomeContent'
+import { getPublicServices } from '@/lib/services'
 
 export const metadata: Metadata = {
   title: 'عنوان الحماية — حماية سياراتك هي أولويتنا',
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
   },
 }
 
-export default function HomePage() {
-  return <HomeContent />
+export default async function HomePage() {
+  const services = await getPublicServices()
+  return <HomeContent services={services} />
 }

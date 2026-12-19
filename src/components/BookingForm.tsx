@@ -16,6 +16,7 @@ import {
   FaPaintBrush,
   FaTimes,
   FaEdit,
+  FaMapMarkerAlt,
 } from "react-icons/fa";
 import { getServiceIcon } from "@/lib/service-icons";
 
@@ -31,6 +32,7 @@ export default function BookingForm({ services }: { services: Service[] }) {
 function BookingFormContent({ services }: { services: Service[] }) {
   const searchParams = useSearchParams();
   const preselectedServiceId = searchParams.get("service");
+  const branchName = searchParams.get("branch")?.trim() || "";
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(
     preselectedServiceId && services.some((s) => s.id === preselectedServiceId)
       ? [preselectedServiceId]
@@ -124,6 +126,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
         customerName: formData.customerName.trim(),
         customerPhone: formData.customerPhone.trim(),
         serviceIds: selectedServiceIds,
+        notes: branchName ? `الفرع: ${branchName}` : undefined,
         idempotencyKey,
       });
 
@@ -162,6 +165,12 @@ function BookingFormContent({ services }: { services: Service[] }) {
                     ? selectedServices.map((s) => s.name).join(' + ')
                     : '—'}
                 </p>
+                {branchName && (
+                  <>
+                    <p className="text-sm text-[#6B6B80] mt-3 mb-1">الفرع</p>
+                    <p className="font-bold">{branchName}</p>
+                  </>
+                )}
                 {bookingRef && (
                   <>
                     <p className="text-sm text-[#6B6B80] mt-3 mb-1">رقم الطلب</p>
@@ -321,7 +330,15 @@ function BookingFormContent({ services }: { services: Service[] }) {
             <div className="container max-w-3xl">
               <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 2 من 2</p>
               <h2 className="text-2xl font-black mb-2">بيانات التواصل</h2>
-              <p className="text-[#A0A0B8] text-sm mb-6">أدخل بياناتك وسنتواصل معك لتأكيد الموعد.</p>
+              <p className="text-[#A0A0B8] text-sm mb-4">أدخل بياناتك وسنتواصل معك لتأكيد الموعد.</p>
+
+              {branchName && (
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#C4121A]/10 border border-[#C4121A]/20 px-3 py-1.5 text-sm mb-6">
+                  <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
+                  <span className="text-[#A0A0B8]">الفرع المختار:</span>
+                  <span className="font-bold text-white">{branchName}</span>
+                </div>
+              )}
 
               {error && (
                 <div className="flex items-center gap-3 p-4 bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-xl mb-6">
@@ -437,6 +454,12 @@ function BookingFormContent({ services }: { services: Service[] }) {
                 <span className="text-[#6B6B80] shrink-0">رقم الجوال</span>
                 <span className="font-bold text-white" dir="ltr">{formData.customerPhone.trim()}</span>
               </div>
+              {branchName && (
+                <div className="flex items-start justify-between gap-4">
+                  <span className="text-[#6B6B80] shrink-0">الفرع</span>
+                  <span className="font-bold text-white text-left">{branchName}</span>
+                </div>
+              )}
               <div className="flex items-start justify-between gap-4">
                 <span className="text-[#6B6B80] shrink-0">الخدمات</span>
                 <span className="font-bold text-white text-left">
