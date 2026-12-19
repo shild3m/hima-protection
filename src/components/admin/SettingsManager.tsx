@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 import { useContact } from '@/components/ContactProvider'
+import SiteInfoSettingsCard from '@/components/admin/SiteInfoSettingsCard'
 
 export default function SettingsManager() {
  const { staffInfo, hasPermission } = useAuth()
@@ -308,6 +309,8 @@ export default function SettingsManager() {
     )}
   </div>
 )}
+
+{canUpdateSettings && <SiteInfoSettingsCard />}
 
 {confirmMaintOpen && (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!maintenanceLoading) setConfirmMaintOpen(false) }}>

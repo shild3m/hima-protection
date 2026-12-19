@@ -339,10 +339,8 @@ function BookingFormContent({ services }: { services: Service[] }) {
                       maxLength={60}
                       autoComplete="name"
                     />
-                    {errors.customerName ? (
+                    {errors.customerName && (
                       <p className="error-text">{errors.customerName}</p>
-                    ) : (
-                      <p className="text-[#6B6B80] text-xs mt-1.5">حروف عربية فقط</p>
                     )}
                   </div>
                   <div>
@@ -362,10 +360,8 @@ function BookingFormContent({ services }: { services: Service[] }) {
                       autoComplete="tel"
                       dir="ltr"
                     />
-                    {errors.customerPhone ? (
+                    {errors.customerPhone && (
                       <p className="error-text">{errors.customerPhone}</p>
-                    ) : (
-                      <p className="text-[#6B6B80] text-xs mt-1.5">10 أرقام ويبدأ بـ 05</p>
                     )}
                   </div>
                 </div>
@@ -376,7 +372,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-4 pt-1">
+                <div className="pt-1">
                   <button
                     type="submit"
                     disabled={submitting}
@@ -391,9 +387,6 @@ function BookingFormContent({ services }: { services: Service[] }) {
                       "متابعة وتأكيد الحجز"
                     )}
                   </button>
-                  <p className="text-[#6B6B80] text-xs text-center sm:text-right">
-                    ستراجع بياناتك قبل الإرسال النهائي.
-                  </p>
                 </div>
               </form>
             </div>

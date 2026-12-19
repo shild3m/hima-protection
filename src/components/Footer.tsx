@@ -7,14 +7,18 @@ import {
   FaTiktok,
   FaWhatsapp,
   FaSnapchatGhost,
+  FaYoutube,
   FaPhone,
   FaEnvelope,
   FaMapMarkerAlt,
   FaClock,
   FaArrowLeft,
 } from 'react-icons/fa';
+import { FaXTwitter } from 'react-icons/fa6';
 import { useContact } from '@/components/ContactProvider';
+import { useSiteInfo } from '@/components/SiteInfoProvider';
 import { toTelHref, toWaHref } from '@/lib/contact-info';
+import type { SocialKey } from '@/lib/site-info';
 
 const quickLinks = [
   { href: '/', label: 'الرئيسية' },
@@ -32,16 +36,24 @@ const serviceLinks = [
   { href: '/services/full-protection', label: 'الحماية الشاملة' },
 ];
 
-const socialLinks = [
-  { href: 'https://instagram.com/', icon: FaInstagram, label: 'Instagram' },
-  { href: 'https://tiktok.com/', icon: FaTiktok, label: 'TikTok' },
-  { href: '', icon: FaWhatsapp, label: 'WhatsApp' },
-  { href: 'https://snapchat.com/', icon: FaSnapchatGhost, label: 'Snapchat' },
-];
+const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
+  x: FaXTwitter,
+  instagram: FaInstagram,
+  youtube: FaYoutube,
+  snapchat: FaSnapchatGhost,
+  tiktok: FaTiktok,
+};
+
+const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'youtube', 'snapchat', 'tiktok'];
 
 export default function Footer() {
   const { phone, whatsapp } = useContact();
+  const siteInfo = useSiteInfo();
   const year = new Date().getFullYear();
+
+  const enabledSocials = SOCIAL_ORDER
+    .map((key) => ({ key, ...siteInfo.socials[key] }))
+    .filter((s) => s.enabled && s.url);
 
   return (
     <footer className="bg-[#0A0A0B] text-white relative">
@@ -62,22 +74,31 @@ export default function Footer() {
             <p className="text-[#A0A0B8] text-sm leading-relaxed mb-6">
               شركة متخصصة في خدمات حماية السيارات بأعلى معايير الجودة العالمية. نحافظ على قيمة سيارتك ومظهرها.
             </p>
-            <div className="flex items-center gap-3">
-              {socialLinks.map((social) => {
-                const Icon = social.icon;
+            <div className="flex items-center gap-3 flex-wrap">
+              {enabledSocials.map((social) => {
+                const Icon = SOCIAL_ICONS[social.key];
                 return (
                   <a
-                    key={social.label}
-                    href={social.href || toWaHref(whatsapp)}
+                    key={social.key}
+                    href={social.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={social.label}
+                    aria-label={social.key}
                     className="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-[#C4121A]/20 flex items-center justify-center text-[#A0A0B8] hover:text-[#C4121A] transition-all duration-200"
                   >
                     <Icon className="text-sm" />
                   </a>
                 );
               })}
+              <a
+                href={toWaHref(whatsapp)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-[#C4121A]/20 flex items-center justify-center text-[#A0A0B8] hover:text-[#C4121A] transition-all duration-200"
+              >
+                <FaWhatsapp className="text-sm" />
+              </a>
             </div>
           </div>
 
@@ -145,12 +166,28 @@ export default function Footer() {
               </li>
               <li>
                 <div className="flex items-start gap-3 text-[#A0A0B8]">
-                  <div className="w-9 h-9 rounded-xl bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 mt-0.5">
                     <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
                   </div>
                   <div>
-                    <p className="text-xs text-[#6B6B80] mb-0.5">الموقع</p>
-                    <p className="text-sm font-semibold">الرياض، المملكة العربية السعودية</p>
+                    <p className="text-xs text-[#6B6B80] mb-1">الموقع</p>
+                    <div className="space-y-1.5">
+                      {siteInfo.branches.map((b, i) => (
+                        b.mapsUrl ? (
+                          <a
+                            key={`${b.name}-${i}`}
+                            href={b.mapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block text-sm font-semibold hover:text-white transition-colors"
+                          >
+                            {b.name}
+                          </a>
+                        ) : (
+                          <p key={`${b.name}-${i}`} className="text-sm font-semibold">{b.name}</p>
+                        )
+                      ))}
+                    </div>
                   </div>
                 </div>
               </li>
@@ -161,7 +198,7 @@ export default function Footer() {
                   </div>
                   <div>
                     <p className="text-xs text-[#6B6B80] mb-0.5">ساعات العمل</p>
-                    <p className="text-sm font-semibold">السبت - الخميس: 9 ص - 11 م</p>
+                    <p className="text-sm font-semibold">{siteInfo.workingHours}</p>
                   </div>
                 </div>
               </li>

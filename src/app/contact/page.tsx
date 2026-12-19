@@ -1,11 +1,29 @@
 'use client';
 
-import { FaPhone, FaEnvelope, FaWhatsapp, FaClock, FaMapMarkerAlt, FaInstagram, FaSnapchatGhost } from 'react-icons/fa';
+import { FaPhone, FaEnvelope, FaWhatsapp, FaClock, FaMapMarkerAlt, FaInstagram, FaSnapchatGhost, FaTiktok, FaYoutube, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaXTwitter } from 'react-icons/fa6';
 import { useContact } from '@/components/ContactProvider';
+import { useSiteInfo } from '@/components/SiteInfoProvider';
 import { toTelHref, toWaHref } from '@/lib/contact-info';
+import type { SocialKey } from '@/lib/site-info';
+
+const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
+  x: FaXTwitter,
+  instagram: FaInstagram,
+  youtube: FaYoutube,
+  snapchat: FaSnapchatGhost,
+  tiktok: FaTiktok,
+};
+
+const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'youtube', 'snapchat', 'tiktok'];
 
 export default function ContactPage() {
   const { phone, whatsapp } = useContact();
+  const siteInfo = useSiteInfo();
+
+  const enabledSocials = SOCIAL_ORDER
+    .map((key) => ({ key, ...siteInfo.socials[key] }))
+    .filter((s) => s.enabled && s.url);
 
   return (
     <div className="min-h-screen bg-[#0A0A0B]">
@@ -58,23 +76,44 @@ export default function ContactPage() {
               <div className="space-y-5">
                 <div className="card p-8">
                   <h2 className="text-xl font-bold mb-6">معلومات أخرى</h2>
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-[#1A1B1E] rounded-lg flex items-center justify-center shrink-0">
+                  <div className="space-y-5">
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 bg-[#1A1B1E] rounded-lg flex items-center justify-center shrink-0 mt-0.5">
                         <FaClock className="text-[#6B6B80]" />
                       </div>
                       <div>
                         <p className="text-[#6B6B80] text-sm">ساعات العمل</p>
-                        <p className="font-bold text-sm">9 صباحاً — 11 مساءً</p>
+                        <p className="font-bold text-sm mt-0.5">{siteInfo.workingHours}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-[#1A1B1E] rounded-lg flex items-center justify-center shrink-0">
+
+                    <div className="flex items-start gap-4">
+                      <div className="w-10 h-10 bg-[#1A1B1E] rounded-lg flex items-center justify-center shrink-0 mt-0.5">
                         <FaMapMarkerAlt className="text-[#6B6B80]" />
                       </div>
-                      <div>
-                        <p className="text-[#6B6B80] text-sm">الموقع</p>
-                        <p className="font-bold text-sm">الرياض، المملكة العربية السعودية</p>
+                      <div className="min-w-0">
+                        <p className="text-[#6B6B80] text-sm mb-2">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
+                        <div className="space-y-2">
+                          {siteInfo.branches.map((b, i) => (
+                            b.mapsUrl ? (
+                              <a
+                                key={`${b.name}-${i}`}
+                                href={b.mapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 font-bold text-sm text-white hover:text-[#C4121A] transition-colors group"
+                              >
+                                <span>{b.name}</span>
+                                <FaExternalLinkAlt className="text-[10px] text-[#6B6B80] group-hover:text-[#C4121A]" />
+                              </a>
+                            ) : (
+                              <p key={`${b.name}-${i}`} className="font-bold text-sm">{b.name}</p>
+                            )
+                          ))}
+                        </div>
+                        {siteInfo.branches.some((b) => b.mapsUrl) && (
+                          <p className="text-[#6B6B80] text-xs mt-2">اضغط على اسم الفرع لفتح الموقع على Google Maps.</p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -82,13 +121,27 @@ export default function ContactPage() {
 
                 <div className="card p-8">
                   <h2 className="text-xl font-bold mb-6">تابعنا</h2>
-                  <div className="flex gap-3">
-                    {[FaInstagram, FaSnapchatGhost].map((Icon, i) => (
-                      <a key={i} href="#" className="w-11 h-11 bg-[#1A1B1E] rounded-xl flex items-center justify-center hover:bg-[#252629] transition-colors text-[#A0A0B8] hover:text-white">
-                        <Icon className="text-lg" />
-                      </a>
-                    ))}
-                  </div>
+                  {enabledSocials.length > 0 ? (
+                    <div className="flex gap-3 flex-wrap">
+                      {enabledSocials.map((social) => {
+                        const Icon = SOCIAL_ICONS[social.key];
+                        return (
+                          <a
+                            key={social.key}
+                            href={social.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={social.key}
+                            className="w-11 h-11 bg-[#1A1B1E] rounded-xl flex items-center justify-center hover:bg-[#252629] transition-colors text-[#A0A0B8] hover:text-white"
+                          >
+                            <Icon className="text-lg" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[#6B6B80] text-sm">سيتم إضافة روابط التواصل قريبًا.</p>
+                  )}
                 </div>
               </div>
             </div>

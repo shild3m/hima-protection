@@ -9,6 +9,15 @@ import {
   invalidateSiteStatus,
 } from '@/lib/site-status'
 import { invalidateContactInfo, getContactInfo } from '@/lib/contact-info'
+import {
+  DEFAULT_SITE_INFO,
+  SOCIAL_KEYS,
+  SOCIAL_LABELS,
+  getSiteInfo,
+  invalidateSiteInfo,
+  type SiteInfo,
+  type SocialKey,
+} from '@/lib/site-info'
 
 const SETTING_KEY = 'site_status'
 
@@ -181,3 +190,132 @@ export async function getPublicContactInfo() {
   return { success: true as const, data: await getContactInfo() }
 }
 
+
+const SocialLinkSchema = z.object({
+  enabled: z.boolean().default(false),
+  url: z.string().trim().max(300, 'الرابط طويل جدًا').optional().default(''),
+})
+
+const BranchSchema = z.object({
+  name: z.string().trim().min(1, 'اسم الفرع مطلوب').max(80, 'اسم الفرع طويل'),
+  mapsUrl: z.string().trim().max(500, 'رابط الخريطة طويل').optional().default(''),
+})
+
+const SiteInfoSchema = z.object({
+  workingHours: z.string().trim().min(1, 'ساعات العمل مطلوبة').max(120, 'ساعات العمل طويلة'),
+  branches: z.array(BranchSchema).min(1, 'أضف فرعًا واحدًا على الأقل').max(10, 'الحد الأقصى 10 فروع'),
+  socials: z.object({
+    x: SocialLinkSchema,
+    instagram: SocialLinkSchema,
+    youtube: SocialLinkSchema,
+    snapchat: SocialLinkSchema,
+    tiktok: SocialLinkSchema,
+  }),
+})
+
+function normalizeHttpUrl(raw: string): string {
+  const u = raw.trim()
+  if (!u) return ''
+  if (/^https?:\/\//i.test(u)) return u
+  return `https://${u}`
+}
+
+function isValidHttpUrl(url: string): boolean {
+  try {
+    const p = new URL(url)
+    return p.protocol === 'http:' || p.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export async function getSiteInfoSetting() {
+  const user = await requireAuth()
+  if (!user.permissions.includes('settings:read')) {
+    return { success: false as const, error: 'غير مصرح' }
+  }
+  try {
+    invalidateSiteInfo()
+    const info = await getSiteInfo()
+    return { success: true as const, data: info }
+  } catch {
+    return { success: false as const, error: 'تعذر جلب معلومات الموقع' }
+  }
+}
+
+export async function setSiteInfoSetting(input: z.infer<typeof SiteInfoSchema>) {
+  const user = await requireAuth()
+  if (!user.permissions.includes('settings:update')) {
+    return { success: false as const, error: 'غير مصرح' }
+  }
+
+  try {
+    const validated = SiteInfoSchema.parse(input)
+
+    const branches = validated.branches.map((b) => {
+      const mapsUrl = normalizeHttpUrl(b.mapsUrl || '')
+      if (mapsUrl && !isValidHttpUrl(mapsUrl)) {
+        throw new z.ZodError([{ code: 'custom', path: ['branches'], message: 'رابط Google Maps غير صحيح' } as any])
+      }
+      return { name: b.name.trim(), mapsUrl }
+    })
+
+    const socials = {} as SiteInfo['socials']
+    for (const key of SOCIAL_KEYS as SocialKey[]) {
+      const item = validated.socials[key]
+      const url = normalizeHttpUrl(item.url || '')
+      if (url && !isValidHttpUrl(url)) {
+        throw new z.ZodError([{ code: 'custom', path: ['socials', key], message: `رابط ${SOCIAL_LABELS[key]} غير صحيح` } as any])
+      }
+      if (item.enabled && !url) {
+        throw new z.ZodError([{ code: 'custom', path: ['socials', key], message: `أدخل رابط ${SOCIAL_LABELS[key]} أو أوقف التفعيل` } as any])
+      }
+      socials[key] = { enabled: item.enabled && !!url, url }
+    }
+
+    const value: SiteInfo = {
+      workingHours: validated.workingHours.trim(),
+      branches,
+      socials,
+    }
+
+    const admin = getSupabaseAdmin()
+    const { error } = await admin
+      .from('system_settings')
+      .upsert({
+        key: 'site_info',
+        value: JSON.stringify({ ...value, updated_at: new Date().toISOString() }),
+        updated_at: new Date().toISOString(),
+        updated_by: user.auth_user_id,
+      })
+
+    if (error) {
+      console.error('Save site info setting error:', error)
+      return { success: false as const, error: 'تعذر حفظ معلومات الموقع' }
+    }
+
+    invalidateSiteInfo()
+
+    await logAudit({
+      userId: user.auth_user_id,
+      action: 'site_info_updated',
+      resourceType: 'settings',
+      resourceId: 'site_info',
+      newValues: {
+        workingHours: value.workingHours,
+        branchesCount: value.branches.length,
+        enabledSocials: SOCIAL_KEYS.filter((k) => value.socials[k as SocialKey].enabled),
+      },
+    })
+
+    return { success: true as const, data: value }
+  } catch (err) {
+    return { success: false as const, error: sanitizeError(err) }
+  }
+}
+
+/** Public (no auth): site info for contact/footer. */
+export async function getPublicSiteInfo() {
+  invalidateSiteInfo()
+  return { success: true as const, data: await getSiteInfo() }
+}
