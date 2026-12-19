@@ -7,7 +7,10 @@ export interface BookingInput {
   customerName: string;
   customerPhone: string;
   customerEmail?: string;
-  serviceId: string;
+  /** Primary service (first selected). Kept for backward compatibility. */
+  serviceId?: string;
+  /** All selected services (first = primary). */
+  serviceIds?: string[];
   /** Optional — the staff member completes the visit details later. */
   preferredDate?: string;
   preferredTime?: string;
@@ -26,20 +29,34 @@ function normalizePhone(phone: string): string {
   return phone.replace(/[^0-9]/g, "");
 }
 
+function normalizeServiceIds(input: BookingInput): string[] {
+  const raw = Array.isArray(input.serviceIds) && input.serviceIds.length > 0
+    ? input.serviceIds
+    : (input.serviceId ? [input.serviceId] : []);
+  return Array.from(new Set(raw.filter((id): id is string => typeof id === 'string' && id.length > 0)));
+}
+
 function validateInput(input: BookingInput): string | null {
-  if (!input.customerName || input.customerName.trim().length < 2) {
+  const name = input.customerName?.trim() || '';
+  if (name.length < 2) {
     return "الاسم مطلوب (حرفين على الأقل)";
+  }
+  if (name.length > 60) {
+    return "الاسم طويل جدًا (الحد 60 حرف)";
+  }
+  if (!/^[\p{Script=Arabic}\s]+$/u.test(name)) {
+    return "الاسم يجب أن يكون بحروف عربية فقط (بدون أرقام أو رموز)";
   }
 
   const normalizedPhone = normalizePhone(input.customerPhone);
-  if (normalizedPhone.length < 5) {
-    return "رقم الهاتف غير صحيح";
+  if (!/^05\d{8}$/.test(normalizedPhone)) {
+    return "رقم الجوال يجب أن يكون 10 أرقام ويبدأ بـ 05 (مثال: 05XXXXXXXX)";
   }
 
-  // The public form carries only: name + phone + service (staff complete the
-  // rest — visit details and, when service starts, the vehicle).
-  if (!input.serviceId) {
-    return "يرجى اختيار الخدمة";
+  // The public form carries only: name + phone + services (staff complete the rest).
+  const serviceIds = normalizeServiceIds(input);
+  if (serviceIds.length === 0) {
+    return "يرجى اختيار خدمة واحدة على الأقل";
   }
 
   if (input.preferredDate) {
@@ -80,6 +97,8 @@ export async function createBooking(
   }
 
   const normalizedPhone = normalizePhone(input.customerPhone);
+  const serviceIds = normalizeServiceIds(input);
+  const primaryServiceId = serviceIds[0];
 
   // Inactive customers cannot create new bookings (admin must reactivate first).
   const adminClient = createAdminClient(
@@ -99,14 +118,14 @@ export async function createBooking(
     };
   }
 
-  // 3. Call Supabase RPC function
+  // 3. Call Supabase RPC function (creates the booking with the primary service)
   const supabase = await createClient();
 
   const { data, error } = await supabase.rpc("create_booking", {
     p_customer_name: input.customerName.trim(),
     p_customer_phone: normalizedPhone,
     p_customer_email: input.customerEmail?.trim() || null,
-    p_service_id: input.serviceId,
+    p_service_id: primaryServiceId,
     p_preferred_date: input.preferredDate || null,
     p_preferred_time: input.preferredTime || null,
     p_notes: input.notes?.trim() || null,
@@ -137,6 +156,37 @@ export async function createBooking(
 
   if (!result.success) {
     return { success: false, error: result.error || "حدث خطأ" };
+  }
+
+  // Persist extra selected services as booking_items (same pattern as admin).
+  // Skip on idempotent replay so we don't duplicate items.
+  const isDuplicate = typeof result.message === 'string' && result.message.includes('مسبق');
+  const extraIds = serviceIds.filter((id) => id !== primaryServiceId);
+  if (!isDuplicate && result.booking_id && extraIds.length > 0) {
+    const { data: svcRows } = await adminClient
+      .from('services')
+      .select('id, base_price')
+      .in('id', extraIds)
+      .eq('is_active', true);
+
+    const priceById = new Map((svcRows || []).map((s: { id: string; base_price: number | null }) => [s.id, Number(s.base_price) || 0]));
+    const items = extraIds
+      .filter((id) => priceById.has(id))
+      .map((id) => ({
+        booking_id: result.booking_id as string,
+        service_id: id,
+        quantity: 1,
+        unit_price: priceById.get(id) ?? 0,
+        total: priceById.get(id) ?? 0,
+      }));
+
+    if (items.length > 0) {
+      const { error: itemsError } = await adminClient.from('booking_items').insert(items);
+      if (itemsError) {
+        console.error('Booking extra items insert error:', itemsError);
+        // The booking itself was created successfully; don't fail the request.
+      }
+    }
   }
 
   return {
