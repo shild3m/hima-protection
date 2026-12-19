@@ -36,11 +36,16 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
     <div className="min-h-screen bg-[#0A0A0B] text-white">
       <main className="pt-24 pb-16">
         {/* Hero */}
-        <section className="section-sm">
-          <div className="container">
+        <section className="section-sm relative overflow-hidden">
+          <div className="pointer-events-none absolute inset-0">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[320px] rounded-full bg-[#C4121A]/12 blur-[110px]" />
+            <div className="absolute top-10 right-[10%] w-[220px] h-[220px] rounded-full bg-[#C4121A]/10 blur-[80px]" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#C4121A]/40 to-transparent" />
+          </div>
+          <div className="container relative">
             <div className="section-header">
               <p className="section-label">العروض</p>
-              <h1 className="section-title">عروض خاصة <span className="text-[#C4121A]">وحصرية</span></h1>
+              <h1 className="section-title">عروض خاصة <span className="text-[#C4121A] [text-shadow:0_0_28px_rgba(196,18,26,0.45)]">وحصرية</span></h1>
               <p className="section-desc">استمتع بعروضنا الحصرية على خدمات الحماية المتميزة</p>
             </div>
 

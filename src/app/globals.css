@@ -635,9 +635,10 @@ body {
   color: #C4121A;
   font-weight: 700;
   font-size: 0.8125rem;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 0.75rem;
+  text-shadow: 0 0 24px rgba(196, 18, 26, 0.18);
 }
 
 .section-title {
@@ -646,6 +647,7 @@ body {
   color: white;
   margin-bottom: 0.75rem;
   line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 @media (min-width: 768px) {
   .section-title { font-size: 2.25rem; }
