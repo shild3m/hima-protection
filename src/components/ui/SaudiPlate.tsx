@@ -138,7 +138,7 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
       dir="ltr"
       aria-label={`لوحة السيارة ${plate}`}
       className={`relative inline-block w-[250px] max-w-full shrink-0 select-none overflow-hidden rounded-[4px] border border-[#0A0A0A] bg-[#E6E6E3] [container-type:inline-size] ${className}`}
-      style={{ aspectRatio: '1629 / 345', fontFamily: fontFamily ?? "var(--font-noto-arabic), var(--font-cairo), 'Noto Sans Arabic', Cairo, sans-serif" }}
+      style={{ aspectRatio: '1629 / 345', fontFamily: fontFamily ?? "var(--font-cairo), 'Cairo', sans-serif" }}
     >
       {/* Central emblem */}
       <div

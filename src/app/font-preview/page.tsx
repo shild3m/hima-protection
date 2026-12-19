@@ -1,6 +1,6 @@
 import SaudiPlate from '@/components/ui/SaudiPlate'
 
-const SAMPLE_PLATE = 'ح ب س 1234'
+const SAMPLE_PLATE = 'س ط ه 1234'
 
 const FONTS: { name: string; label: string; family: string; url?: string; note?: string }[] = [
   {
@@ -12,7 +12,7 @@ const FONTS: { name: string; label: string; family: string; url?: string; note?:
   },
   {
     name: 'B',
-    label: 'Noto Sans Arabic (الحالي)',
+    label: 'Noto Sans Arabic',
     family: "'Noto Sans Arabic', sans-serif",
     url: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700&display=swap',
     note: 'خط Google المعروف',
@@ -33,7 +33,7 @@ const FONTS: { name: string; label: string; family: string; url?: string; note?:
   },
   {
     name: 'E',
-    label: 'Cairo',
+    label: 'Cairo (المعتمد)',
     family: 'Cairo, sans-serif',
     url: 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap',
     note: 'خط الموقع الأساسي',
@@ -87,7 +87,7 @@ export default function FontPreviewPage() {
               </div>
 
               <p className="mt-3 text-center text-[11px] text-[#9A9DA3]" style={{ fontFamily: f.family }} dir="ltr">
-                ح ب س &nbsp;|&nbsp; A B J &nbsp;|&nbsp; 1 2 3 4
+                س ط ه &nbsp;|&nbsp; S T H &nbsp;|&nbsp; 1 2 3 4
               </p>
             </div>
           ))}
