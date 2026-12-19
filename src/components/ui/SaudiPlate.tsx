@@ -148,7 +148,7 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
       dir="ltr"
       aria-label={`لوحة السيارة ${plate}`}
       className={`relative inline-block w-[250px] max-w-full shrink-0 select-none overflow-hidden rounded-[4px] border border-[#0A0A0A] bg-[#E6E6E3] [container-type:inline-size] ${className}`}
-      style={{ aspectRatio: '1629 / 345', fontFamily: fontFamily ?? "var(--font-cairo), 'Cairo', sans-serif" }}
+      style={{ aspectRatio: '1629 / 345', fontFamily: fontFamily ?? "Arial, Helvetica, 'Segoe UI', Tahoma, sans-serif" }}
     >
       {/* Central emblem */}
       <div
@@ -161,7 +161,7 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
       {/* Numbers — left side, Arabic above and English below */}
       <span
         className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-black text-[#0A0A0A]"
-        style={{ left: '20cqi', top: '6cqi', fontSize: '7cqi', lineHeight: 1.45 }}
+        style={{ left: '20cqi', top: '6cqi', fontSize: '8cqi', lineHeight: 1.45 }}
       >
         <CharRow value={arabicDigits} gap="0.3em" />
       </span>

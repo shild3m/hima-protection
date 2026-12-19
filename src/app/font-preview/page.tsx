@@ -33,7 +33,7 @@ const FONTS: { name: string; label: string; family: string; url?: string; note?:
   },
   {
     name: 'E',
-    label: 'Cairo (المعتمد)',
+    label: 'Cairo',
     family: 'Cairo, sans-serif',
     url: 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap',
     note: 'خط الموقع الأساسي',
@@ -46,7 +46,7 @@ const FONTS: { name: string; label: string; family: string; url?: string; note?:
   },
   {
     name: 'G',
-    label: 'Arial (نظام)',
+    label: 'Arial (المعتمد)',
     family: 'Arial, Helvetica, sans-serif',
     note: 'خط نظام',
   },
