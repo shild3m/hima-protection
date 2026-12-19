@@ -1,54 +1,102 @@
-const SAMPLE = {
-  heading: "معرض الخطوط العربية",
-  body: "السلام عليكم، معكم فريق عنوان الحماية. نقدم خدمات تظليل وحماية الطلاء ونانو سيراميك بأعلى جودة وأفضل الأسعار. تواصل معنا اليوم: 0555555555 — رقم اللوحة: أ ب ج 123",
-};
+import SaudiPlate from '@/components/ui/SaudiPlate'
 
-const FONTS: { name: string; family: string; url?: string; style?: React.CSSProperties }[] = [
-  { name: "1. Dubai (خط البنوك — الحالي)", family: "Dubai" },
-  { name: "2. El Messiri", family: "'El Messiri', sans-serif", url: "https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&display=swap" },
-  { name: "3. Scheherazade New", family: "'Scheherazade New', serif", url: "https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&display=swap" },
-  { name: "4. Amiri", family: "Amiri, serif", url: "https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700&display=swap" },
-  { name: "5. Noto Sans Arabic", family: "'Noto Sans Arabic', sans-serif", url: "https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" },
-  { name: "6. Tajawal", family: "Tajawal, sans-serif", url: "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" },
-  { name: "7. Almarai", family: "Almarai, sans-serif", url: "https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&display=swap" },
-  { name: "8. IBM Plex Sans Arabic", family: "'IBM Plex Sans Arabic', sans-serif", url: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" },
-  { name: "9. Rubik", family: "Rubik, sans-serif", url: "https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700&display=swap" },
-  { name: "10. Readex Pro", family: "'Readex Pro', sans-serif", url: "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" },
-  { name: "11. Cairo", family: "Cairo, sans-serif", url: "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" },
-  { name: "12. Lalezar", family: "Lalezar, system-ui", url: "https://fonts.googleapis.com/css2?family=Lalezar&display=swap" },
-  { name: "13. Aref Ruqaa", family: "'Aref Ruqaa', serif", url: "https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&display=swap" },
-  { name: "14. Zain", family: "Zain, sans-serif", url: "https://fonts.googleapis.com/css2?family=Zain:wght@400;700;900&display=swap" },
-  { name: "15. Alexandria", family: "Alexandria, sans-serif", url: "https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&display=swap" },
-  { name: "16. Marhey", family: "Marhey, system-ui", url: "https://fonts.googleapis.com/css2?family=Marhey:wght@400;700&display=swap" },
-];
+const SAMPLE_PLATE = 'ح ب س 1234'
+
+const FONTS: { name: string; label: string; family: string; url?: string; note?: string }[] = [
+  {
+    name: 'A',
+    label: 'IBM Plex Sans Arabic (اقتراحي)',
+    family: "'IBM Plex Sans Arabic', sans-serif",
+    url: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap',
+    note: 'رسمي (IBM) — واضح جدًا للحروف المفردة',
+  },
+  {
+    name: 'B',
+    label: 'Noto Sans Arabic (الحالي)',
+    family: "'Noto Sans Arabic', sans-serif",
+    url: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700&display=swap',
+    note: 'خط Google المعروف',
+  },
+  {
+    name: 'C',
+    label: 'Tajawal',
+    family: 'Tajawal, sans-serif',
+    url: 'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap',
+    note: 'واضح وبسيط',
+  },
+  {
+    name: 'D',
+    label: 'Almarai',
+    family: 'Almarai, sans-serif',
+    url: 'https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&display=swap',
+    note: 'ثقيل وواضح',
+  },
+  {
+    name: 'E',
+    label: 'Cairo',
+    family: 'Cairo, sans-serif',
+    url: 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap',
+    note: 'خط الموقع الأساسي',
+  },
+  {
+    name: 'F',
+    label: 'Tahoma (نظام)',
+    family: 'Tahoma, Arial, sans-serif',
+    note: 'خط نظام — بدون تحميل، واضح للحروف المفردة',
+  },
+  {
+    name: 'G',
+    label: 'Arial (نظام)',
+    family: 'Arial, Helvetica, sans-serif',
+    note: 'خط نظام',
+  },
+]
 
 export default function FontPreviewPage() {
   return (
     <div dir="rtl" className="min-h-screen bg-[#F7F7F5] py-10 px-6">
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {FONTS.filter((f) => f.url).map((f) => (
           <link key={f.name} rel="stylesheet" href={f.url} />
         ))}
-        <h1 className="text-center text-3xl font-black text-[#111214] mb-2">{SAMPLE.heading}</h1>
+
+        <h1 className="text-center text-3xl font-black text-[#111214] mb-2">اختبار خط اللوحة</h1>
         <p className="text-center text-[#62666D] mb-10">
-          اختر رقم الخط الذي يعجبك وقله لي — سأثبته على كامل الموقع مباشرة.
+          قارن نفس اللوحة بكل خط — اختر الحرف (A/B/C...) وقل لي أي واحد تبيه أعتمده.
         </p>
-        <div className="grid gap-5">
+
+        <div className="grid gap-5 sm:grid-cols-2">
           {FONTS.map((f) => (
-            <div key={f.name} className="bg-white border border-[#E7E8EA] rounded-2xl shadow-sm p-6">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-[#C4121A] bg-red-50 px-2 py-1 rounded-lg">{f.name}</span>
+            <div key={f.name} className="bg-white border border-[#E7E8EA] rounded-2xl shadow-sm p-5">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-lg bg-[#C4121A] text-white text-sm font-black flex items-center justify-center shrink-0">
+                    {f.name}
+                  </span>
+                  <div>
+                    <p className="text-sm font-black text-[#111214]">{f.label}</p>
+                    {f.note && <p className="text-[11px] text-[#62666D] mt-0.5">{f.note}</p>}
+                  </div>
+                </div>
               </div>
-              <div style={{ fontFamily: f.family }}>
-                <h2 className="text-2xl font-bold text-[#111214] mb-2">{SAMPLE.heading}</h2>
-                <p className="text-[17px] leading-8 text-[#111214] max-w-2xl">{SAMPLE.body}</p>
+
+              <div className="flex items-center justify-center py-3 bg-[#FBFBFA] rounded-xl border border-[#F1F2F3]">
+                <SaudiPlate plate={SAMPLE_PLATE} fontFamily={f.family} />
               </div>
+
+              <p className="mt-3 text-center text-[11px] text-[#9A9DA3]" style={{ fontFamily: f.family }} dir="ltr">
+                ح ب س &nbsp;|&nbsp; A B J &nbsp;|&nbsp; 1 2 3 4
+              </p>
             </div>
           ))}
         </div>
+
+        <p className="text-center text-xs text-[#9A9DA3] mt-8">
+          عينة اللوحة: {SAMPLE_PLATE} — نفس المكوّن الحقيقي المستخدم في الموقع.
+        </p>
       </div>
     </div>
-  );
+  )
 }
