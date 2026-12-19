@@ -90,6 +90,7 @@ function validateInput(input: BookingInput): string | null {
 export async function createBooking(
   input: BookingInput
 ): Promise<BookingResult> {
+  try {
   // 2. Server-side validation
   const validationError = validateInput(input);
   if (validationError) {
@@ -99,6 +100,9 @@ export async function createBooking(
   const normalizedPhone = normalizePhone(input.customerPhone);
   const serviceIds = normalizeServiceIds(input);
   const primaryServiceId = serviceIds[0];
+  if (!primaryServiceId) {
+    return { success: false, error: "يرجى اختيار خدمة واحدة على الأقل" };
+  }
 
   // Inactive customers cannot create new bookings (admin must reactivate first).
   const adminClient = createAdminClient(
@@ -194,4 +198,9 @@ export async function createBooking(
     bookingId: result.booking_id,
     message: result.message || "تم استلام طلب الحجز بنجاح",
   };
+  } catch (err) {
+    console.error("createBooking unexpected error:", err);
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, error: `حدث خطأ غير متوقع: ${msg}` };
+  }
 }
