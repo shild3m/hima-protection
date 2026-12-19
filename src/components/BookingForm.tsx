@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createBooking } from "@/app/actions/booking";
+import { useSiteInfo } from "@/components/SiteInfoProvider";
 import { formatPrice, formatDuration } from "@/lib/service-utils";
 import type { Service } from "@/lib/service-utils";
 import {
@@ -20,6 +21,7 @@ import {
 } from "react-icons/fa";
 import { getServiceIcon } from "@/lib/service-icons";
 
+type BookingStage = "services" | "branch" | "details";
 
 export default function BookingForm({ services }: { services: Service[] }) {
   return (
@@ -31,13 +33,15 @@ export default function BookingForm({ services }: { services: Service[] }) {
 
 function BookingFormContent({ services }: { services: Service[] }) {
   const searchParams = useSearchParams();
+  const siteInfo = useSiteInfo();
   const preselectedServiceId = searchParams.get("service");
-  const branchName = searchParams.get("branch")?.trim() || "";
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(
     preselectedServiceId && services.some((s) => s.id === preselectedServiceId)
       ? [preselectedServiceId]
       : []
   );
+  const [stage, setStage] = useState<BookingStage>("services");
+  const [selectedBranch, setSelectedBranch] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
@@ -52,6 +56,34 @@ function BookingFormContent({ services }: { services: Service[] }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const selectedServices = services.filter((s) => selectedServiceIds.includes(s.id));
+
+  const validateServices = (): boolean => {
+    if (selectedServiceIds.length === 0) {
+      setErrors((prev) => ({
+        ...prev,
+        service: "يرجى اختيار خدمة واحدة على الأقل",
+      }));
+      return false;
+    }
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.service;
+      return next;
+    });
+    return true;
+  };
+
+  const handleContinue = () => {
+    setError("");
+    if (!validateServices()) return;
+    setStage("branch");
+  };
+
+  const chooseBranch = (name: string) => {
+    setSelectedBranch(name);
+    setError("");
+    setStage("details");
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -115,7 +147,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
   };
 
   const confirmAndSubmit = async () => {
-    if (selectedServiceIds.length === 0) return;
+    if (selectedServiceIds.length === 0 || !selectedBranch) return;
     setSubmitting(true);
     setError("");
 
@@ -126,7 +158,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
         customerName: formData.customerName.trim(),
         customerPhone: formData.customerPhone.trim(),
         serviceIds: selectedServiceIds,
-        notes: branchName ? `الفرع: ${branchName}` : undefined,
+        notes: selectedBranch ? `الفرع: ${selectedBranch}` : undefined,
         idempotencyKey,
       });
 
@@ -165,10 +197,10 @@ function BookingFormContent({ services }: { services: Service[] }) {
                     ? selectedServices.map((s) => s.name).join(' + ')
                     : '—'}
                 </p>
-                {branchName && (
+                {selectedBranch && (
                   <>
                     <p className="text-sm text-[#6B6B80] mt-3 mb-1">الفرع</p>
-                    <p className="font-bold">{branchName}</p>
+                    <p className="font-bold">{selectedBranch}</p>
                   </>
                 )}
                 {bookingRef && (
@@ -215,7 +247,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
           <div className="container">
             <div className="flex items-end justify-between gap-4 mb-2">
               <div>
-                <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 1 من 2</p>
+                <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 1 من 3</p>
                 <h2 className="text-2xl font-black">اختر الخدمة</h2>
               </div>
               {selectedServiceIds.length > 0 && (
@@ -321,22 +353,97 @@ function BookingFormContent({ services }: { services: Service[] }) {
                 {errors.service}
               </p>
             )}
+
+            {stage === "services" && (
+              <div className="mt-8 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleContinue}
+                  className="btn-primary btn-lg inline-flex items-center gap-2"
+                >
+                  متابعة وتأكيد الحجز
+                  <FaCheckCircle className="text-sm" />
+                </button>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Booking Form */}
-        {selectedServiceIds.length > 0 && (
+        {/* Branch Selection */}
+        {stage === "branch" && (
           <section className="section-sm">
             <div className="container max-w-3xl">
-              <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 2 من 2</p>
-              <h2 className="text-2xl font-black mb-2">بيانات التواصل</h2>
+              <div className="flex items-end justify-between gap-4 mb-2">
+                <div>
+                  <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 2 من 3</p>
+                  <h2 className="text-2xl font-black">اختر الفرع</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStage("services")}
+                  className="text-sm font-bold text-[#A0A0B8] hover:text-white transition-colors"
+                >
+                  السابق
+                </button>
+              </div>
+              <p className="text-[#A0A0B8] text-sm mb-6">اختر الفرع الذي تود إتمام الحجز فيه.</p>
+
+              {siteInfo.branches.length === 0 ? (
+                <div className="empty-state">
+                  <div className="empty-state-icon">
+                    <FaMapMarkerAlt className="text-2xl" />
+                  </div>
+                  <h3 className="empty-state-title">لا توجد فروع مسجلة حالياً</h3>
+                  <p className="text-[#6B6B80] text-sm mt-2">يرجى التواصل مع الإدارة.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {siteInfo.branches.map((branch, i) => (
+                    <button
+                      key={`${branch.name}-${i}`}
+                      type="button"
+                      onClick={() => chooseBranch(branch.name)}
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#111214] p-5 text-right transition-all hover:border-[#C4121A]/50 hover:bg-[#141518]"
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className="w-10 h-10 rounded-xl bg-[#C4121A]/10 flex items-center justify-center shrink-0">
+                          <FaMapMarkerAlt className="text-[#C4121A]" />
+                        </span>
+                        <span className="font-bold truncate">{branch.name}</span>
+                      </span>
+                      <FaCheckCircle className="text-[#C4121A] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Booking Form */}
+        {stage === "details" && (
+          <section className="section-sm">
+            <div className="container max-w-3xl">
+              <div className="flex items-end justify-between gap-4 mb-2">
+                <div>
+                  <p className="text-[#C4121A] text-xs font-bold tracking-wide mb-2">الخطوة 3 من 3</p>
+                  <h2 className="text-2xl font-black">بيانات التواصل</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStage("branch")}
+                  className="text-sm font-bold text-[#A0A0B8] hover:text-white transition-colors"
+                >
+                  تغيير الفرع
+                </button>
+              </div>
               <p className="text-[#A0A0B8] text-sm mb-4">أدخل بياناتك وسنتواصل معك لتأكيد الموعد.</p>
 
-              {branchName && (
+              {selectedBranch && (
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#C4121A]/10 border border-[#C4121A]/20 px-3 py-1.5 text-sm mb-6">
                   <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
                   <span className="text-[#A0A0B8]">الفرع المختار:</span>
-                  <span className="font-bold text-white">{branchName}</span>
+                  <span className="font-bold text-white">{selectedBranch}</span>
                 </div>
               )}
 
@@ -409,7 +516,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                         جاري الإرسال...
                       </>
                     ) : (
-                      "متابعة وتأكيد الحجز"
+                      "متابعة"
                     )}
                   </button>
                 </div>
@@ -454,10 +561,10 @@ function BookingFormContent({ services }: { services: Service[] }) {
                 <span className="text-[#6B6B80] shrink-0">رقم الجوال</span>
                 <span className="font-bold text-white" dir="ltr">{formData.customerPhone.trim()}</span>
               </div>
-              {branchName && (
+              {selectedBranch && (
                 <div className="flex items-start justify-between gap-4">
                   <span className="text-[#6B6B80] shrink-0">الفرع</span>
-                  <span className="font-bold text-white text-left">{branchName}</span>
+                  <span className="font-bold text-white text-left">{selectedBranch}</span>
                 </div>
               )}
               <div className="flex items-start justify-between gap-4">
