@@ -73,7 +73,7 @@ export async function proxy(request: NextRequest) {
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://flagcdn.com https://cf.bstatic.com https://*.googleusercontent.com",
+        "img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co https://flagcdn.com https://cf.bstatic.com https://*.googleusercontent.com https://share.google",
         "font-src 'self' https://fonts.gstatic.com",
         "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.whatsapp.com https://graph.facebook.com",
         "frame-src 'self'",

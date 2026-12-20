@@ -181,9 +181,7 @@ BEGIN
     WHERE id = v_customer_id;
   END IF;
 
-  -- No vehicle here on purpose: the online booking carries only
-  -- name + phone + service. Staff attach the vehicle when the booking
-  -- moves to "in_progress" (serial number is mandatory by then).
+
   INSERT INTO bookings (service_id, customer_id, vehicle_id, status, preferred_date, preferred_time, customer_notes, source, idempotency_key)
   VALUES (p_service_id, v_customer_id, NULL, 'new',
     p_preferred_date, v_preferred_time,
@@ -216,11 +214,6 @@ GRANT EXECUTE ON FUNCTION public.create_booking(text, text, text, uuid, date, te
 GRANT EXECUTE ON FUNCTION public.create_booking(text, text, text, uuid, date, text, text, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.create_booking(text, text, text, uuid, date, text, text, uuid) TO service_role;
 
--- ------------------------------------------------------------
--- 5) Helper: find a vehicle by its serial number, using the exact same
---    normalization as the unique index (case/spaces/dashes insensitive).
---    SECURITY INVOKER => normal RLS rules still apply to the caller.
--- ------------------------------------------------------------
 DROP FUNCTION IF EXISTS public.vehicles_by_serial(text);
 CREATE FUNCTION public.vehicles_by_serial(p_serial text)
 RETURNS SETOF public.vehicles
@@ -240,15 +233,3 @@ REVOKE ALL ON FUNCTION public.vehicles_by_serial(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.vehicles_by_serial(text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.vehicles_by_serial(text) TO service_role;
 
--- ============================================================
--- Verification (expected: 0 rows, 0 rows, 0 rows, 2 rows)
--- ============================================================
--- SELECT count(*) FROM public.vehicles WHERE vin IS NULL;          -- 0
--- SELECT indexdef FROM pg_indexes
---   WHERE tablename = 'vehicles' AND indexname = 'vehicles_vin_unique';
--- SELECT attname, attnotnull FROM pg_attribute
---   WHERE attrelid = 'public.bookings'::regclass AND attname = 'vehicle_id';
--- SELECT p.proname, pg_get_function_identity_arguments(p.oid)
---   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
---   WHERE n.nspname = 'public' AND p.proname = 'create_booking';
--- SELECT public.vehicles_by_serial('TEST-001');   -- helper (empty for now)

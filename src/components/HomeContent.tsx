@@ -61,7 +61,7 @@ const faqItems = [
 function AnimatedCounter({ target, duration = 2000 }: { target: string; duration?: number }) {
   const [count, setCount] = useState(0)
   const [hasAnimated, setHasAnimated] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLSpanElement>(null)
   const numericTarget = parseInt(target.replace(/[^0-9]/g, ''), 10)
   const suffix = target.replace(/[0-9]/g, '')
 
@@ -88,7 +88,7 @@ function AnimatedCounter({ target, duration = 2000 }: { target: string; duration
     return () => observer.disconnect()
   }, [numericTarget, duration, hasAnimated])
 
-  return <div ref={ref}>{count}{suffix}</div>
+  return <span ref={ref}>{count}{suffix}</span>
 }
 
 function useInView(threshold = 0.15) {

@@ -1,18 +1,3 @@
--- ============================================================
--- MIGRATION 051: Consume materials only after the service is completed
---
--- Setting a booking to "in_progress" used to issue its invoice, and issuing
--- the invoice deducted the materials immediately. That made the reservation
--- invisible (reserved = 0) even though the work had just started.
---
--- Materials are now consumed only when the booking reaches "completed":
---   * issuing/exporting an invoice for an in-progress booking keeps the
---     reservation active and returns "deferred": true;
---   * when the booking is completed, an already issued/paid invoice is
---     consumed automatically by a trigger, inside the same transaction as the
---     status change, so a shortage still rolls the whole update back.
--- ============================================================
-
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.consume_booking_invoice_materials(

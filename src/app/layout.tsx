@@ -146,7 +146,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ContactProvider value={contact}>
           <SiteInfoProvider value={siteInfo}>
             <Header />
-            <main className="flex-1">{children}</main>
+            <div className="flex-1">{children}</div>
             <Footer />
           </SiteInfoProvider>
         </ContactProvider>
