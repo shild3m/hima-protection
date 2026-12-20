@@ -455,9 +455,6 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        <button onClick={() => setPasswordStaff(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
      </div>
      <div className="p-6 space-y-4">
-       <p className="text-xs text-[#62666D] bg-[#F9FAFB] border border-[#E7E8EA] rounded-lg p-3">
-         لا يمكن عرض كلمة المرور الحالية. هنا يتم تعيين كلمة مرور جديدة للموظف.
-       </p>
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الجديدة</label>
          <input type="password" value={passwordForm.newPassword} onChange={e => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
