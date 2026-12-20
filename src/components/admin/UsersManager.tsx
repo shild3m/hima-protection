@@ -67,6 +67,16 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const canUpdate = hasPermission('staff', 'update')
  const canDelete = hasPermission('staff', 'delete')
 
+ const pw = passwordForm.newPassword
+ const passwordChecks = [
+   { label: '8 أحرف على الأقل (وبحد أقصى 72)', ok: pw.length >= 8 && pw.length <= 72 },
+   { label: 'حرف كبير واحد (A-Z)', ok: /[A-Z]/.test(pw) },
+   { label: 'حرف صغير واحد (a-z)', ok: /[a-z]/.test(pw) },
+   { label: 'رقم واحد (0-9)', ok: /[0-9]/.test(pw) },
+   { label: 'رمز خاص (@ $ ! % * ? & _)', ok: /[@$!%*?&_]/.test(pw) },
+   { label: 'حروف إنجليزية وأرقام ورموز فقط', ok: /^[A-Za-z0-9@$!%*?&_]*$/.test(pw) },
+ ]
+
  useEffect(() => {
    if (!notification) return
    const t = setTimeout(() => setNotification(null), 4000)
@@ -476,6 +486,23 @@ export default function UsersManager({ initialStaff, initialTotal }: {
            <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
              {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
+         </div>
+         <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1">
+           {passwordChecks.map(check => (
+             <div
+               key={check.label}
+               className={`flex items-center gap-1.5 text-[10px] font-bold transition-colors ${
+                 check.ok ? 'text-[#059669]' : 'text-[#9CA3AF]'
+               }`}
+             >
+               <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] shrink-0 ${
+                 check.ok ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#F3F4F6] text-[#9CA3AF]'
+               }`}>
+                 {check.ok ? '✓' : '•'}
+               </span>
+               {check.label}
+             </div>
+           ))}
          </div>
        </div>
        <div>

@@ -10,6 +10,7 @@ import {
  FaCalendarAlt,
  FaSearch,
  FaEye,
+ FaEyeSlash,
  FaTimes,
  FaExclamationTriangle,
  FaSpinner,
@@ -216,6 +217,7 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [activeStatusDropdown, setActiveStatusDropdown] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null)
   const [deleteToken, setDeleteToken] = useState('')
+  const [showDeleteToken, setShowDeleteToken] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -2107,16 +2109,22 @@ return (
 
  <div className="px-6 mb-3">
  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">أدخل الرمز الخاص</label>
+ <div className="relative">
  <input
-type="password"
-   value={deleteToken}
-   onChange={e => { setDeleteToken(e.target.value); setDeleteError('') }}
-   className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
+ type="text"
+ style={{ WebkitTextSecurity: showDeleteToken ? 'none' : 'disc' } as React.CSSProperties}
+ value={deleteToken}
+ onChange={e => { setDeleteToken(e.target.value); setDeleteError('') }}
+ className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 pl-10 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
  placeholder="الرمز الخاص..."
  autoFocus
  onKeyDown={e => { if (e.key === 'Enter' && deleteToken.trim()) handleDeleteBooking() }}
  dir="ltr"
  />
+ <button type="button" onClick={() => setShowDeleteToken(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showDeleteToken ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+ {showDeleteToken ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+ </button>
+ </div>
  {deleteError && <p className="text-xs text-[#DC2626] mt-2 font-bold">{deleteError}</p>}
  </div>
 

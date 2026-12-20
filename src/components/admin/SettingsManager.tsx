@@ -11,6 +11,8 @@ import {
  FaTimes,
  FaTools,
  FaPhone,
+ FaEye,
+ FaEyeSlash,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 import { useContact } from '@/components/ContactProvider'
@@ -26,6 +28,8 @@ export default function SettingsManager() {
  const [tokenSettingsLoading, setTokenSettingsLoading] = useState(false)
  const [tokenSettingsError, setTokenSettingsError] = useState('')
  const [tokenSettingsSuccess, setTokenSettingsSuccess] = useState('')
+ const [showCurrentToken, setShowCurrentToken] = useState(false)
+ const [showNewToken, setShowNewToken] = useState(false)
 
  const [maintenanceMode, setMaintenanceMode] = useState(false)
  const [maintenanceMessage, setMaintenanceMessage] = useState('')
@@ -40,6 +44,39 @@ export default function SettingsManager() {
  const [contactSaving, setContactSaving] = useState(false)
  const [contactSuccess, setContactSuccess] = useState('')
  const canUpdateSettings = hasPermission('settings', 'update')
+
+ const tokenChecks = [
+   {
+     label: '8 أحرف على الأقل (وبحد أقصى 72)',
+     message: 'الرمز يجب أن يكون 8 أحرف على الأقل',
+     ok: newToken.length >= 8 && newToken.length <= 72,
+   },
+   {
+     label: 'حرف كبير واحد (A-Z)',
+     message: 'الرمز يجب أن يحتوي على حرف كبير',
+     ok: /[A-Z]/.test(newToken),
+   },
+   {
+     label: 'حرف صغير واحد (a-z)',
+     message: 'الرمز يجب أن يحتوي على حرف صغير',
+     ok: /[a-z]/.test(newToken),
+   },
+   {
+     label: 'رقم واحد (0-9)',
+     message: 'الرمز يجب أن يحتوي على رقم',
+     ok: /[0-9]/.test(newToken),
+   },
+   {
+     label: 'رمز خاص (@ $ ! % * ? & _)',
+     message: 'الرمز يجب أن يحتوي على رمز خاص',
+     ok: /[@$!%*?&_]/.test(newToken),
+   },
+   {
+     label: 'إنجليزية وأرقام ورموز فقط',
+     message: 'الرمز يقبل الإنجليزية والأرقام والرموز فقط',
+     ok: /^[A-Za-z0-9@$!%*?&_]*$/.test(newToken),
+   },
+ ]
 
  useEffect(() => {
    let cancelled = false
@@ -118,6 +155,11 @@ export default function SettingsManager() {
 
  const handleSaveToken = async () => {
    if (!currentToken.trim() || !newToken.trim()) return
+   const failed = tokenChecks.find(c => !c.ok)
+   if (failed) {
+     setTokenSettingsError(failed.message)
+     return
+   }
    setTokenSettingsLoading(true)
    setTokenSettingsError('')
    setTokenSettingsSuccess('')
@@ -362,7 +404,7 @@ export default function SettingsManager() {
  </div>
  </div>
  <button
- onClick={() => setShowTokenSettings(true)}
+ onClick={() => { setShowTokenSettings(true); setShowCurrentToken(false); setShowNewToken(false); setTokenSettingsError(''); setTokenSettingsSuccess('') }}
  className="px-4 py-2 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all"
  >
  تغيير الرمز
@@ -397,8 +439,10 @@ export default function SettingsManager() {
 
  <div className="mb-4">
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الحالي *</label>
+ <div className="relative">
  <input
- type="password"
+ type="text"
+ style={{ WebkitTextSecurity: showCurrentToken ? 'none' : 'disc' } as React.CSSProperties}
  value={currentToken}
  onChange={e => {
  const raw = e.target.value
@@ -407,17 +451,23 @@ export default function SettingsManager() {
  setTokenSettingsError(raw !== englishOnly ? 'الرمز الخاص بالإنجليزية فقط' : '')
  setTokenSettingsSuccess('')
  }}
- className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
+ className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
  placeholder="الرمز الحالي..."
  dir="ltr"
  autoFocus
  />
+ <button type="button" onClick={() => setShowCurrentToken(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showCurrentToken ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+ {showCurrentToken ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+ </button>
+ </div>
  </div>
 
  <div className="mb-4">
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الجديد *</label>
+ <div className="relative">
  <input
- type="password"
+ type="text"
+ style={{ WebkitTextSecurity: showNewToken ? 'none' : 'disc' } as React.CSSProperties}
  value={newToken}
  onChange={e => {
  const raw = e.target.value
@@ -426,11 +476,24 @@ export default function SettingsManager() {
  setTokenSettingsError(raw !== englishOnly ? 'الرمز الخاص بالإنجليزية فقط' : '')
  setTokenSettingsSuccess('')
  }}
- className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
+ className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
  placeholder="رمز سري جديد..."
  dir="ltr"
  />
- <p className="text-[10px] text-[#9A9DA3] mt-1.5">استخدم الحروف الإنجليزية والأرقام فقط.</p>
+ <button type="button" onClick={() => setShowNewToken(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showNewToken ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+ {showNewToken ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+ </button>
+ </div>
+ <div className="mt-2 grid grid-cols-1 gap-y-1">
+ {tokenChecks.map(check => (
+ <div key={check.label} className={`flex items-center gap-1.5 text-[10px] font-bold transition-colors ${check.ok ? 'text-[#059669]' : 'text-[#9CA3AF]'}`}>
+ <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] shrink-0 ${check.ok ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#F3F4F6] text-[#9CA3AF]'}`}>
+ {check.ok ? '✓' : '•'}
+ </span>
+ {check.label}
+ </div>
+ ))}
+ </div>
  </div>
 
  <div className="flex gap-3">

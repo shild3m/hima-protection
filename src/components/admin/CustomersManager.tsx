@@ -10,6 +10,7 @@ import {
  FaPlus,
  FaPen,
  FaEye,
+ FaEyeSlash,
  FaTimes,
  FaExclamationTriangle,
  FaSpinner,
@@ -99,6 +100,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  const [deleteTargets, setDeleteTargets] = useState<Customer[]>([])
  const [selectedIds, setSelectedIds] = useState<string[]>([])
  const [deleteCode, setDeleteCode] = useState('')
+ const [showDeleteCode, setShowDeleteCode] = useState(false)
  const [deleteError, setDeleteError] = useState('')
  const [deleteLoading, setDeleteLoading] = useState(false)
  const [deleteConfirmed, setDeleteConfirmed] = useState(false)
@@ -928,8 +930,10 @@ export default function CustomersManager({ initialCustomers, initialPagination }
   <FaShieldAlt className="text-[#DC2626] text-[10px]" />
   الرمز الخاص *
   </label>
+  <div className="relative">
   <input
-  type="password"
+  type="text"
+  style={{ WebkitTextSecurity: showDeleteCode ? 'none' : 'disc' } as React.CSSProperties}
   value={deleteCode}
   onChange={e => {
   const raw = e.target.value
@@ -939,10 +943,13 @@ export default function CustomersManager({ initialCustomers, initialPagination }
   }}
   onKeyDown={e => { if (e.key === 'Enter') handleDeleteCustomer() }}
   placeholder="أدخل الرمز الخاص..."
-  autoComplete="new-password"
   dir="ltr"
-  className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
+  className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 pl-10 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
   />
+  <button type="button" onClick={() => setShowDeleteCode(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showDeleteCode ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+  {showDeleteCode ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+  </button>
+  </div>
   <p className="text-[10px] text-[#9A9DA3] mt-1.5">استخدم الحروف الإنجليزية والأرقام فقط.</p>
   {deleteError && <p className="text-xs text-[#DC2626] mt-2 font-bold">{deleteError}</p>}
   </div>
