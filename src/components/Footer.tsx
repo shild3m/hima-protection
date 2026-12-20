@@ -142,28 +142,31 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
             <ul className="space-y-2.5">
               <li>
                 <a href={toTelHref(phone)} className="flex items-start gap-2.5 text-[#A0A0B8] hover:text-white transition-colors group">
+                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 group-hover:bg-[#C4121A]/20 transition-colors">
+                    <FaPhone className="text-[#C4121A] text-xs" />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs text-[#6B6B80] mb-0.5">الهاتف</p>
                     <p className="text-sm font-semibold" dir="ltr">{phone}</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 group-hover:bg-[#C4121A]/20 transition-colors">
-                    <FaPhone className="text-[#C4121A] text-xs" />
                   </div>
                 </a>
               </li>
               <li>
                 <a href="mailto:info@himaprotection.com" className="flex items-start gap-2.5 text-[#A0A0B8] hover:text-white transition-colors group">
+                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 group-hover:bg-[#C4121A]/20 transition-colors">
+                    <FaEnvelope className="text-[#C4121A] text-xs" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-[#6B6B80] mb-0.5">البريد الإلكتروني</p>
                     <p className="text-sm font-semibold truncate">info@himaprotection.com</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 group-hover:bg-[#C4121A]/20 transition-colors">
-                    <FaEnvelope className="text-[#C4121A] text-xs" />
                   </div>
                 </a>
               </li>
               <li>
                 <div className="flex items-start gap-2.5 text-[#A0A0B8]">
+                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 mt-0.5">
+                    <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-[#6B6B80] mb-1.5">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
                     <div className="flex flex-wrap gap-1.5">
@@ -189,19 +192,16 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                       ))}
                     </div>
                   </div>
-                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 mt-0.5">
-                    <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
-                  </div>
                 </div>
               </li>
               <li>
                 <div className="flex items-start gap-2.5 text-[#A0A0B8]">
+                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0">
+                    <FaClock className="text-[#C4121A] text-xs" />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-[#6B6B80] mb-0.5">ساعات العمل</p>
                     <p className="text-sm font-semibold">{siteInfo.workingHours}</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0">
-                    <FaClock className="text-[#C4121A] text-xs" />
                   </div>
                 </div>
               </li>
