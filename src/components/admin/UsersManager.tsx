@@ -61,6 +61,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const [passwordForm, setPasswordForm] = useState({ newPassword: '', confirmPassword: '', secretCode: '' })
  const [passwordSaving, setPasswordSaving] = useState(false)
  const [showPassword, setShowPassword] = useState(false)
+ const [passwordError, setPasswordError] = useState('')
 
  const canCreate = hasPermission('staff', 'create')
  const canUpdate = hasPermission('staff', 'update')
@@ -212,7 +213,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const handleResetPassword = async () => {
    if (!passwordStaff) return
    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-     setNotification({ type: 'error', message: 'تأكيد كلمة المرور غير مطابق' })
+     setPasswordError('تأكيد كلمة المرور غير مطابق')
      return
    }
    setPasswordSaving(true)
@@ -227,11 +228,12 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        setNotification({ type: 'success', message: 'تم تغيير كلمة المرور بنجاح' })
        setPasswordStaff(null)
        setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
+       setPasswordError('')
      } else {
-       setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+       setPasswordError(result.error || 'حدث خطأ')
      }
    } catch {
-     setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+     setPasswordError('حدث خطأ غير متوقع')
    } finally {
      setPasswordSaving(false)
    }
@@ -279,6 +281,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
  type="text"
+ autoComplete="off"
  placeholder="بحث بالاسم أو البريد أو الهاتف..."
  value={search}
  onChange={(e) => setSearch(e.target.value)}
@@ -351,6 +354,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
      setPasswordStaff(s)
      setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
      setShowPassword(false)
+     setPasswordError('')
    }}
    className="p-1.5 rounded-lg hover:bg-[#EEF2FF] text-[#4F46E5]"
    title="تغيير كلمة المرور"
@@ -459,10 +463,16 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        <button onClick={() => setPasswordStaff(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
      </div>
      <div className="p-6 space-y-4">
+       {passwordError && (
+         <div className="flex items-start gap-2 rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2.5 text-xs font-bold text-[#DC2626]">
+           <FaExclamationTriangle className="text-sm shrink-0 mt-0.5" />
+           <span>{passwordError}</span>
+         </div>
+       )}
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الجديدة</label>
          <div className="relative">
-           <input type={showPassword ? 'text' : 'password'} value={passwordForm.newPassword} onChange={e => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+           <input type="text" style={{ WebkitTextSecurity: showPassword ? 'none' : 'disc' } as React.CSSProperties} value={passwordForm.newPassword} onChange={e => { setPasswordForm(p => ({ ...p, newPassword: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
            <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
              {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
@@ -471,7 +481,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">تأكيد كلمة المرور</label>
          <div className="relative">
-           <input type={showPassword ? 'text' : 'password'} value={passwordForm.confirmPassword} onChange={e => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+           <input type="text" style={{ WebkitTextSecurity: showPassword ? 'none' : 'disc' } as React.CSSProperties} value={passwordForm.confirmPassword} onChange={e => { setPasswordForm(p => ({ ...p, confirmPassword: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
            <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
              {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
@@ -479,7 +489,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        </div>
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الخاص</label>
-         <input type="password" value={passwordForm.secretCode} onChange={e => setPasswordForm(p => ({ ...p, secretCode: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
+         <input type="text" style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} value={passwordForm.secretCode} onChange={e => { setPasswordForm(p => ({ ...p, secretCode: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
        </div>
        <div className="flex gap-3 pt-2">
          <button onClick={handleResetPassword} disabled={passwordSaving} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
