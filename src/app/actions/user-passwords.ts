@@ -4,7 +4,8 @@ import { getCurrentUser, getSupabaseAdmin } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
 import { sha256 } from '@/lib/crypto'
 
-const SETTING_KEY = 'password_change_secret'
+// One special code for the whole system: delete actions and password resets.
+const SETTING_KEY = 'booking_delete_secret'
 
 export async function resetStaffPassword(
   staffId: string,
