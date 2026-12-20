@@ -9,6 +9,7 @@ import {
  FaSearch,
  FaSpinner,
 } from 'react-icons/fa'
+import SelectList from '@/components/ui/SelectList'
 
 interface Vehicle {
  id: string
@@ -276,15 +277,15 @@ customer_id: customerId,
 
   <div>
   <label className="label-light">حجم السيارة *</label>
-  <select
-  value={size}
-  onChange={(e) => setSize(e.target.value)}
-  className="select-light"
-  >
-  <option value="small" className="bg-white text-[#111214]">صغير (سيدان)</option>
-  <option value="medium" className="bg-white text-[#111214]">متوسط</option>
-  <option value="large" className="bg-white text-[#111214]">كبير (دفع رباعي / هدج)</option>
-  </select>
+  <SelectList
+  value={String(size)}
+  onChange={v => setSize(v)}
+  options={[
+  { value: 'small', label: 'صغير (سيدان)' },
+  { value: 'medium', label: 'متوسط' },
+  { value: 'large', label: 'كبير (دفع رباعي / هدج)' },
+  ]}
+  />
   </div>
 
   <div>

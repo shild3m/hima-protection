@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
+import SelectList from '@/components/ui/SelectList'
 import {
   FaSearch,
   FaTimes,
@@ -266,16 +267,15 @@ export default function OffersManager({ initialOffers, initialPagination }: {
             className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl py-2.5 pr-10 pl-4 text-[#111214] text-sm placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
           />
         </div>
-        <select
-          value={typeFilter}
-          onChange={e => { setTypeFilter(e.target.value); setPage(1) }}
-          className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl px-4 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer"
-        >
-          <option value="all">جميع الأنواع</option>
-          {Object.entries(OFFER_TYPE_CONFIG).map(([key, val]) => (
-            <option key={key} value={key}>{val.label}</option>
-          ))}
-        </select>
+        <SelectList
+          value={String(typeFilter)}
+          onChange={v => { setTypeFilter(v); setPage(1) }}
+          options={[
+            { value: 'all', label: 'جميع الأنواع' },
+            ...Object.entries(OFFER_TYPE_CONFIG).map(([key, val]) => ({ value: key, label: val.label })),
+          ]}
+          ariaLabel="نوع العرض"
+        />
       </div>
 
       <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
@@ -391,11 +391,13 @@ export default function OffersManager({ initialOffers, initialPagination }: {
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">نوع العرض *</label>
-                <select value={formData.offer_type} onChange={e => setFormData(p => ({ ...p, offer_type: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer">
-                  {Object.entries(OFFER_TYPE_CONFIG).map(([key, val]) => (
-                    <option key={key} value={key}>{val.label}</option>
-                  ))}
-                </select>
+                <SelectList
+                  value={String(formData.offer_type)}
+                  onChange={v => setFormData(p => ({ ...p, offer_type: v }))}
+                  options={Object.entries(OFFER_TYPE_CONFIG).map(([key, val]) => ({ value: key, label: val.label }))}
+                  ariaLabel="نوع العرض"
+                  portal
+                />
               </div>
               {(formData.offer_type === 'fixed_discount' || formData.offer_type === 'percentage_discount') && (
                 <div>

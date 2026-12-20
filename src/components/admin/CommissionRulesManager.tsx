@@ -16,6 +16,7 @@ import {
  FaPercent,
  FaDollarSign,
 } from 'react-icons/fa'
+import SelectList from '@/components/ui/SelectList'
 
 interface CommissionRule {
  id: string
@@ -327,10 +328,15 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  <div className="grid grid-cols-2 gap-3">
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">نوع الحساب</label>
- <select value={formData.calculation_type} onChange={e => setFormData(p => ({ ...p, calculation_type: e.target.value as 'fixed' | 'percentage' }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer">
- <option value="percentage">نسبة مئوية</option>
- <option value="fixed">مبلغ ثابت</option>
- </select>
+ <SelectList
+ value={String(formData.calculation_type)}
+ onChange={v => setFormData(p => ({ ...p, calculation_type: v as 'fixed' | 'percentage' }))}
+ options={[
+ { value: 'percentage', label: 'نسبة مئوية' },
+ { value: 'fixed', label: 'مبلغ ثابت' },
+ ]}
+ portal
+ />
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">قيمة العمولة *</label>
@@ -340,17 +346,27 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الوكيل</label>
- <select value={formData.dealer_id} onChange={e => setFormData(p => ({ ...p, dealer_id: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer">
- <option value="">جميع الوكلاء</option>
- {dealers.map(d => <option key={d.id} value={d.id}>{d.business_name}</option>)}
- </select>
+ <SelectList
+ value={String(formData.dealer_id)}
+ onChange={v => setFormData(p => ({ ...p, dealer_id: v }))}
+ options={[
+ { value: '', label: 'جميع الوكلاء' },
+ ...dealers.map(d => ({ value: String(d.id), label: d.business_name })),
+ ]}
+ portal
+ />
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الخدمة</label>
- <select value={formData.service_id} onChange={e => setFormData(p => ({ ...p, service_id: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer">
- <option value="">جميع الخدمات</option>
- {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
- </select>
+ <SelectList
+ value={String(formData.service_id)}
+ onChange={v => setFormData(p => ({ ...p, service_id: v }))}
+ options={[
+ { value: '', label: 'جميع الخدمات' },
+ ...services.map(s => ({ value: String(s.id), label: s.name })),
+ ]}
+ portal
+ />
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الأولوية</label>

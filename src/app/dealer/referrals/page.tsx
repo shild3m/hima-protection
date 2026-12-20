@@ -20,6 +20,7 @@ import type {
   ReferralStatus,
   SortConfig,
 } from "@/lib/types";
+import SelectList from '@/components/ui/SelectList';
 
 const STATUS_LABELS: Record<ReferralStatus, string> = {
   created: "جديدة",
@@ -157,21 +158,16 @@ export default function DealerReferralsPage() {
               className="input-light w-full rounded-xl py-2.5 pr-10 pl-4"
             />
           </div>
-          <select
+          <SelectList
             value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as ReferralStatus | "");
+            onChange={(v) => {
+              setStatusFilter(v as ReferralStatus | "");
               setPage(1);
             }}
-            className="select-light rounded-xl px-4 py-2.5"
-          >
-            <option value="">جميع الحالات</option>
-            {Object.entries(STATUS_LABELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+            options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+            placeholder="جميع الحالات"
+            ariaLabel="الحالة"
+          />
         </div>
       </div>
 

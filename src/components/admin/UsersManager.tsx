@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
+import SelectList from '@/components/ui/SelectList'
 import {
  FaSearch,
  FaSpinner,
@@ -348,10 +349,15 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الدور *</label>
- <select value={formData.role_id} onChange={e => setFormData(p => ({ ...p, role_id: e.target.value }))} className={`w-full bg-white border ${formErrors.role_id ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer`}>
- <option value="">اختر الدور</option>
- {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
- </select>
+ <SelectList
+   value={String(editingStaff?.role === 'super_admin' ? '' : formData.role_id)}
+   onChange={v => setFormData(p => ({ ...p, role_id: v }))}
+   options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: r.name }))}
+   placeholder={editingStaff?.role === 'super_admin' ? 'مدير عام — لا يمكن تغييره' : 'اختر الدور'}
+   disabled={editingStaff?.role === 'super_admin'}
+   ariaLabel="الدور"
+   portal
+ />
  {formErrors.role_id && <p className="text-[#DC2626] text-xs mt-1">{formErrors.role_id}</p>}
  </div>
  <div className="flex gap-3 pt-2">

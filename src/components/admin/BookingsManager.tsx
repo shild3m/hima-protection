@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import { decideBookingFlow, availableBookingStatuses } from '@/lib/booking-flow'
 import type { VehicleCompletionInput } from '@/app/actions/bookings'
 import SaudiPlate from '@/components/ui/SaudiPlate'
+import SelectList from '@/components/ui/SelectList'
 import {
  FaCalendarAlt,
  FaSearch,
@@ -2291,15 +2292,13 @@ type="password"
           </div>
           <div>
             <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الحجم</label>
-            <select
-              value={vehicleForm.size}
-              onChange={e => setVehicleForm(p => ({ ...p, size: e.target.value }))}
-              className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all"
-            >
-              <option value="small">صغير</option>
-              <option value="medium">متوسط</option>
-              <option value="large">كبير</option>
-            </select>
+            <SelectList
+              value={String(vehicleForm.size)}
+              onChange={v => setVehicleForm(p => ({ ...p, size: v }))}
+              options={[{ value: 'small', label: 'صغير' }, { value: 'medium', label: 'متوسط' }, { value: 'large', label: 'كبير' }]}
+              ariaLabel="الحجم"
+              portal
+            />
           </div>
           <div>
             <label className="text-xs font-bold text-[#62666D] mb-1.5 block">سنة الصنع</label>
@@ -2436,14 +2435,20 @@ type="password"
   </div>
   <div className="space-y-2">
   <label className="text-xs font-bold text-[#62666D]">طريقة الدفع</label>
-  <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)} className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 outline-none transition-all">
-   <option value="cash">نقدي</option>
-   <option value="card">بطاقة ائتمانية</option>
-   <option value="bank_transfer">تحويل بنكي</option>
-   <option value="online">دفع إلكتروني</option>
-   <option value="tabby">تابي</option>
-   <option value="tamara">تمارا</option>
-   </select>
+  <SelectList
+    value={String(paymentMethod)}
+    onChange={v => setPaymentMethod(v)}
+    options={[
+      { value: 'cash', label: 'نقدي' },
+      { value: 'card', label: 'بطاقة ائتمانية' },
+      { value: 'bank_transfer', label: 'تحويل بنكي' },
+      { value: 'online', label: 'دفع إلكتروني' },
+      { value: 'tabby', label: 'تابي' },
+      { value: 'tamara', label: 'تمارا' },
+    ]}
+    ariaLabel="طريقة الدفع"
+    portal
+  />
    </div>
   <div className="space-y-2">
   <label className="text-xs font-bold text-[#62666D]">المبلغ</label>
@@ -2510,14 +2515,20 @@ type="password"
   </div>
   <div className="space-y-2">
   <label className="text-xs font-bold text-[#62666D]">طريقة استلام المبلغ المتبقي</label>
-  <select value={unpaidMethod} onChange={e => setUnpaidMethod(e.target.value)} className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214] focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/20 outline-none transition-all">
-   <option value="cash">نقدي</option>
-   <option value="card">بطاقة ائتمانية</option>
-   <option value="bank_transfer">تحويل بنكي</option>
-   <option value="online">دفع إلكتروني</option>
-   <option value="tabby">تابي</option>
-   <option value="tamara">تمارا</option>
-   </select>
+  <SelectList
+    value={String(unpaidMethod)}
+    onChange={v => setUnpaidMethod(v)}
+    options={[
+      { value: 'cash', label: 'نقدي' },
+      { value: 'card', label: 'بطاقة ائتمانية' },
+      { value: 'bank_transfer', label: 'تحويل بنكي' },
+      { value: 'online', label: 'دفع إلكتروني' },
+      { value: 'tabby', label: 'تابي' },
+      { value: 'tamara', label: 'تمارا' },
+    ]}
+    ariaLabel="طريقة استلام المبلغ المتبقي"
+    portal
+  />
    </div>
    </div>
    <div className="px-6 pb-6 pt-2 flex gap-3">
@@ -2623,14 +2634,20 @@ type="password"
    </div>
    <div className="space-y-1.5">
    <label className="text-xs font-bold text-[#62666D]">طريقة الدفع</label>
-   <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-3 text-sm font-bold text-[#111214] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all">
-   <option value="cash">نقدي</option>
-   <option value="card">بطاقة ائتمانية</option>
-   <option value="bank_transfer">تحويل بنكي</option>
-   <option value="online">دفع إلكتروني</option>
-   <option value="tabby">تابي</option>
-   <option value="tamara">تمارا</option>
-   </select>
+   <SelectList
+     value={String(paymentMethod)}
+     onChange={v => setPaymentMethod(v)}
+     options={[
+       { value: 'cash', label: 'نقدي' },
+       { value: 'card', label: 'بطاقة ائتمانية' },
+       { value: 'bank_transfer', label: 'تحويل بنكي' },
+       { value: 'online', label: 'دفع إلكتروني' },
+       { value: 'tabby', label: 'تابي' },
+       { value: 'tamara', label: 'تمارا' },
+     ]}
+     ariaLabel="طريقة الدفع"
+     portal
+   />
    </div>
    </div>
    <div className="px-5 pb-5 pt-2 flex gap-3">
@@ -2659,14 +2676,20 @@ type="password"
    </div>
    <div className="space-y-2">
    <label className="text-xs font-bold text-[#62666D]">طريقة استلام المبلغ المتبقي</label>
-   <select value={unpaidMethod} onChange={e => setUnpaidMethod(e.target.value)} className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214] focus:border-[#059669] focus:ring-2 focus:ring-[#059669]/20 outline-none transition-all">
-    <option value="cash">نقدي</option>
-    <option value="card">بطاقة ائتمانية</option>
-    <option value="bank_transfer">تحويل بنكي</option>
-    <option value="online">دفع إلكتروني</option>
-    <option value="tabby">تابي</option>
-    <option value="tamara">تمارا</option>
-   </select>
+   <SelectList
+     value={String(unpaidMethod)}
+     onChange={v => setUnpaidMethod(v)}
+     options={[
+       { value: 'cash', label: 'نقدي' },
+       { value: 'card', label: 'بطاقة ائتمانية' },
+       { value: 'bank_transfer', label: 'تحويل بنكي' },
+       { value: 'online', label: 'دفع إلكتروني' },
+       { value: 'tabby', label: 'تابي' },
+       { value: 'tamara', label: 'تمارا' },
+     ]}
+     ariaLabel="طريقة استلام المبلغ المتبقي"
+     portal
+   />
    </div>
    </div>
    <div className="px-5 pb-5 pt-2 flex gap-3">

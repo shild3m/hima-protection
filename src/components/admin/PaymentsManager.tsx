@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
+import SelectList from '@/components/ui/SelectList'
 import {
  FaMoneyBillWave,
  FaSearch,
@@ -527,13 +528,17 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
   <div className="space-y-4">
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">الفاتورة *</label>
-  <select value={paymentForm.invoice_id} onChange={e => {
-    const inv = invoices.find(i => i.id === e.target.value)
-    setPaymentForm(p => ({ ...p, invoice_id: e.target.value, amount: inv ? inv.remaining : p.amount }))
-  }} className={`w-full bg-white border ${paymentErrors.invoice_id ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer`}>
-  <option value="">اختر الفاتورة</option>
-  {invoices.map(i => <option key={i.id} value={i.id}>{i.invoice_number} — {i.customer_name} (متبقي: {formatCurrency(i.remaining)} ر.س)</option>)}
-  </select>
+  <SelectList
+    value={String(paymentForm.invoice_id)}
+    onChange={v => {
+      const inv = invoices.find(i => i.id === v)
+      setPaymentForm(p => ({ ...p, invoice_id: v, amount: inv ? inv.remaining : p.amount }))
+    }}
+    options={invoices.map(i => ({ value: String(i.id), label: `${i.invoice_number} — ${i.customer_name} (متبقي: ${formatCurrency(i.remaining)} ر.س)` }))}
+    placeholder="اختر الفاتورة"
+    ariaLabel="الفاتورة"
+    portal
+  />
   {paymentErrors.invoice_id && <p className="text-[#DC2626] text-xs mt-1">{paymentErrors.invoice_id}</p>}
   </div>
   <div>
@@ -543,14 +548,20 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">طريقة الدفع *</label>
-  <select value={paymentForm.payment_method} onChange={e => setPaymentForm(p => ({ ...p, payment_method: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer">
-  <option value="cash">نقدي</option>
-  <option value="card">بطاقة</option>
-  <option value="bank_transfer">تحويل بنكي</option>
-  <option value="online">أونلاين</option>
-  <option value="tabby">تابي</option>
-  <option value="tamara">تمارا</option>
-  </select>
+  <SelectList
+    value={String(paymentForm.payment_method)}
+    onChange={v => setPaymentForm(p => ({ ...p, payment_method: v }))}
+    options={[
+      { value: 'cash', label: 'نقدي' },
+      { value: 'card', label: 'بطاقة' },
+      { value: 'bank_transfer', label: 'تحويل بنكي' },
+      { value: 'online', label: 'أونلاين' },
+      { value: 'tabby', label: 'تابي' },
+      { value: 'tamara', label: 'تمارا' },
+    ]}
+    ariaLabel="طريقة الدفع"
+    portal
+  />
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">رقم المرجع</label>

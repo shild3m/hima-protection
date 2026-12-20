@@ -80,9 +80,9 @@ export async function createStaff(input: {
 
     const actualRoleName = roleRecord.name
 
-    // Prevent creating super_admin unless caller is super_admin
-    if (actualRoleName === 'super_admin' && user.role_name !== 'super_admin') {
-      return { success: false, error: 'لا يمكنك إنشاء مدير عام' }
+    // Nobody can create another super_admin from the UI, not even super_admin.
+    if (actualRoleName === 'super_admin') {
+      return { success: false, error: 'لا يمكن إنشاء مدير عام' }
     }
 
     const { data: result, error } = await admin
@@ -124,6 +124,23 @@ export async function updateStaff(id: string, input: {
     const data = parsed.data
     const admin = getSupabaseAdmin()
 
+    const { data: target } = await admin
+      .from('staff')
+      .select('id, role, is_active')
+      .eq('id', id)
+      .single()
+    if (!target) return { success: false, error: 'الموظف غير موجود' }
+
+    // Exactly one super_admin: it can never be demoted or deactivated.
+    if (target.role === 'super_admin') {
+      if (data.role_id !== undefined) {
+        return { success: false, error: 'لا يمكن تغيير دور مدير عام' }
+      }
+      if (data.is_active === false) {
+        return { success: false, error: 'لا يمكن تعطيل مدير عام' }
+      }
+    }
+
     // Self-modification guard: prevent staff from modifying their own role or active status
     if (id === user.staff_id) {
       if (data.role_id !== undefined) {
@@ -148,9 +165,9 @@ export async function updateStaff(id: string, input: {
       }
       actualRoleName = roleRecord.name
 
-      // Prevent escalating to super_admin unless caller is super_admin
-      if (actualRoleName === 'super_admin' && user.role_name !== 'super_admin') {
-        return { success: false, error: 'لا يمكنك تعيين دور مدير عام' }
+      // Nobody can assign the super_admin role from the UI.
+      if (actualRoleName === 'super_admin') {
+        return { success: false, error: 'لا يمكن تعيين دور مدير عام' }
       }
     }
 
@@ -198,8 +215,11 @@ export async function toggleStaffStatus(id: string) {
       return { success: false, error: 'لا يمكنك تعطيل حسابك الخاص' }
     }
 
-    const { data: current } = await admin.from('staff').select('is_active').eq('id', id).single()
+    const { data: current } = await admin.from('staff').select('is_active, role').eq('id', id).single()
     if (!current) return { success: false, error: 'الموظف غير موجود' }
+    if (current.role === 'super_admin') {
+      return { success: false, error: 'لا يمكن تعطيل مدير عام' }
+    }
     const { data, error } = await admin
       .from('staff')
       .update({ is_active: !current.is_active, updated_at: new Date().toISOString() })

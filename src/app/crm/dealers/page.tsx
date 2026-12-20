@@ -20,6 +20,7 @@ import {
 } from "react-icons/fa";
 import { getDealers, createDealer } from "@/app/actions/dealer";
 import type { DealerWithStats, DealerFilters, SortConfig } from "@/lib/types";
+import SelectList from '@/components/ui/SelectList';
 
 const STATUS_LABELS: Record<string, string> = {
   active: "نشط",
@@ -157,16 +158,13 @@ export default function DealersPage() {
             />
           </div>
           <div className="flex gap-3">
-            <select
+            <SelectList
               value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-              className="select-light px-4 py-2.5"
-            >
-              <option value="">جميع الحالات</option>
-              <option value="active">نشط</option>
-              <option value="inactive">غير نشط</option>
-              <option value="suspended">معلق</option>
-            </select>
+              onChange={(v) => { setStatusFilter(v); setPage(1); }}
+              options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+              placeholder="جميع الحالات"
+              ariaLabel="الحالة"
+            />
             <button
               onClick={() => toggleSort("business_name")}
               className="flex items-center gap-2 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl px-4 py-2.5 hover:bg-[#E7E8EA] transition-colors"

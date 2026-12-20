@@ -17,6 +17,7 @@ import {
 } from "react-icons/fa";
 import { getDealer, updateDealer, activateDealer, softDeleteDealer } from "@/app/actions/dealer";
 import type { Dealer } from "@/lib/types";
+import SelectList from '@/components/ui/SelectList';
 
 const STATUS_LABELS: Record<string, string> = {
   active: "نشط",
@@ -243,15 +244,12 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
               </div>
               <div>
                 <label className="label-light">الحالة</label>
-                <select
+                <SelectList
                   value={editData.status}
-                  onChange={(e) => setEditData({ ...editData, status: e.target.value })}
-                  className="select-light w-full"
-                >
-                  <option value="active">نشط</option>
-                  <option value="inactive">غير نشط</option>
-                  <option value="suspended">معلق</option>
-                </select>
+                  onChange={(v) => setEditData({ ...editData, status: v })}
+                  options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+                  ariaLabel="الحالة"
+                />
               </div>
               <div>
                 <label className="label-light">ملاحظات</label>

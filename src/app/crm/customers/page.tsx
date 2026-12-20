@@ -23,6 +23,7 @@ import {
 import { getCustomers, createCustomer } from "@/app/actions/crm";
 import type { CustomerWithStats, CustomerFilters, SortConfig } from "@/lib/types";
 import { formatSaudiPhoneInput } from "@/lib/phone";
+import SelectList from '@/components/ui/SelectList';
 
 const SOURCE_LABELS: Record<string, string> = {
   walk_in: "حضور مباشر",
@@ -133,23 +134,18 @@ export default function CustomersPage() {
               dir="rtl"
             />
           </div>
-          <div className="relative">
-            <FaFilter className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D]" />
-            <select
+          <div>
+            <SelectList
               value={sourceFilter}
-              onChange={(e) => {
-                setSourceFilter(e.target.value);
+              onChange={(v) => {
+                setSourceFilter(v);
                 setPage(1);
               }}
-              className="select-light w-full pr-10 appearance-none"
-            >
-              <option value="">جميع المصادر</option>
-              <option value="walk_in">حضور مباشر</option>
-              <option value="referral">إحالة</option>
-              <option value="online">أونلاين</option>
-              <option value="social">سوشيال</option>
-              <option value="phone">هاتف</option>
-            </select>
+              options={Object.entries(SOURCE_LABELS).map(([value, label]) => ({ value, label }))}
+              placeholder="جميع المصادر"
+              icon={<FaFilter />}
+              ariaLabel="المصدر"
+            />
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -349,19 +345,15 @@ export default function CustomersPage() {
                 <label className="label-light">
                   المصدر
                 </label>
-                <select
+                <SelectList
                   value={newCustomer.source}
-                  onChange={(e) =>
-                    setNewCustomer({ ...newCustomer, source: e.target.value })
+                  onChange={(v) =>
+                    setNewCustomer({ ...newCustomer, source: v })
                   }
-                  className="select-light w-full appearance-none"
-                >
-                  <option value="walk_in">حضور مباشر</option>
-                  <option value="referral">إحالة</option>
-                  <option value="online">أونلاين</option>
-                  <option value="social">سوشيال</option>
-                  <option value="phone">هاتف</option>
-                </select>
+                  options={Object.entries(SOURCE_LABELS).map(([value, label]) => ({ value, label }))}
+                  ariaLabel="المصدر"
+                  portal
+                />
               </div>
             </div>
             <div className="flex gap-3 mt-6">

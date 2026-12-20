@@ -7,6 +7,7 @@ import {
  FaSpinner, FaBoxOpen, FaChevronRight, FaChevronLeft, FaCheckCircle, FaPlus,
  FaToggleOn, FaToggleOff, FaCubes, FaBarcode, FaWarehouse, FaMoneyBillWave, FaCalendarAlt,
 } from 'react-icons/fa'
+import SelectList from '@/components/ui/SelectList'
 
 const UNITS: Record<string, string> = {
  meter: 'متر', piece: 'قطعة', roll: 'لفة', box: 'علبة', liter: 'لتر', ml: 'مل', bottle: 'زجاجة',
@@ -265,10 +266,12 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  </div>
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">الوحدة *</label>
- <select value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })}
- className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]">
- {Object.entries(UNITS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
- </select>
+ <SelectList
+ value={String(form.unit)}
+ onChange={v => setForm({ ...form, unit: v })}
+ options={Object.entries(UNITS).map(([k, v]) => ({ value: String(k), label: v }))}
+ portal
+ />
  </div>
  </div>
  <div className="grid grid-cols-3 gap-4">

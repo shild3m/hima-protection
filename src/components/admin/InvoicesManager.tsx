@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SaudiPlate from '@/components/ui/SaudiPlate'
+import SelectList from '@/components/ui/SelectList'
 import {
  FaFileInvoiceDollar,
  FaSearch,
@@ -527,16 +528,15 @@ const handleOpenRefund = (invoiceId: string) => {
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
  />
  </div>
- <select
- value={statusFilter}
- onChange={e => { setStatusFilter(e.target.value); setPage(1) }}
- className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl px-4 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition appearance-none cursor-pointer"
- >
- <option value="all">جميع الحالات</option>
- {Object.entries(STATUS_CONFIG).map(([key, val]) => (
- <option key={key} value={key}>{val.label}</option>
- ))}
- </select>
+ <SelectList
+ value={String(statusFilter)}
+ onChange={v => { setStatusFilter(v); setPage(1) }}
+ options={[
+ { value: 'all', label: 'جميع الحالات' },
+ ...Object.entries(STATUS_CONFIG).map(([key, val]) => ({ value: key, label: val.label })),
+ ]}
+ ariaLabel="حالة الفاتورة"
+ />
  </div>
 
  {loading ? (
@@ -1068,10 +1068,17 @@ const handleOpenRefund = (invoiceId: string) => {
   <div className="space-y-4">
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">العميل *</label>
-  <select value={createFormData.customer_id} onChange={e => setCreateFormData(p => ({ ...p, customer_id: e.target.value }))} className={`w-full bg-white border ${createErrors.customer_id ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer`}>
-  <option value="">اختر العميل</option>
-  {customers.map(c => <option key={c.id} value={c.id} disabled={!c.is_active}>{c.full_name} — {c.phone}{!c.is_active ? ' (معطّل)' : ''}</option>)}
-  </select>
+  <SelectList
+  value={String(createFormData.customer_id)}
+  onChange={v => {
+  if (customers.find(c => c.id === v && !c.is_active)) return
+  setCreateFormData(p => ({ ...p, customer_id: v }))
+  }}
+  options={customers.map(c => ({ value: String(c.id), label: `${c.full_name} — ${c.phone}${!c.is_active ? ' (معطّل)' : ''}` }))}
+  placeholder="اختر العميل"
+  ariaLabel="العميل"
+  portal
+  />
   {createErrors.customer_id && <p className="text-[#DC2626] text-xs mt-1">{createErrors.customer_id}</p>}
   </div>
 
@@ -1103,10 +1110,13 @@ const handleOpenRefund = (invoiceId: string) => {
   </div>
   <div>
   <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">خدمة مرفقة</label>
-  <select value={item.service_id} onChange={e => { const items = [...createFormData.items]; items[idx].service_id = e.target.value; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626] appearance-none cursor-pointer">
-  <option value="">بدون</option>
-  {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-  </select>
+  <SelectList
+  value={String(item.service_id)}
+  onChange={v => { const items = [...createFormData.items]; items[idx].service_id = v; setCreateFormData(p => ({ ...p, items })) }}
+  options={[{ value: '', label: 'بدون' }, ...services.map(s => ({ value: String(s.id), label: s.name }))]}
+  ariaLabel="خدمة مرفقة"
+  portal
+  />
   </div>
   </div>
   </div>
