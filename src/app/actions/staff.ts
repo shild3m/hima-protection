@@ -3,7 +3,29 @@
 import { requireAuth, requirePermission, getSupabaseAdmin, invalidateUserCache } from '@/lib/auth'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
+import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
+
+function generateInitialPassword(): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const lower = 'abcdefghijkmnopqrstuvwxyz'
+  const digits = '23456789'
+  const special = '@$!%*?&_'
+  const all = upper + lower + digits + special
+  const pick = (chars: string) => chars[randomBytes(1)[0] % chars.length]
+  const chars = [
+    pick(upper),
+    pick(lower),
+    pick(digits),
+    pick(special),
+    ...Array.from({ length: 8 }, () => pick(all)),
+  ]
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomBytes(1)[0] % (i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+  return chars.join('')
+}
 
 const StaffCreateSchema = z.object({
   email: z.string().email('البريد الإلكتروني غير صحيح'),
@@ -101,6 +123,35 @@ export async function createStaff(input: {
       return { success: false, error: 'لا يمكن إنشاء مدير عام' }
     }
 
+    // Link an existing auth account or create one so password reset works.
+    const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
+    if (usersError) {
+      return { success: false, error: 'تعذر التحقق من حسابات الدخول' }
+    }
+    const existingAuthUser = usersData.users.find(
+      (u) => u.email && u.email.toLowerCase() === data.email.toLowerCase()
+    )
+
+    let authUserId: string
+    let initialPassword: string | null = null
+
+    if (existingAuthUser) {
+      authUserId = existingAuthUser.id
+    } else {
+      const generatedPassword = generateInitialPassword()
+      const { data: createdAuth, error: authError } = await admin.auth.admin.createUser({
+        email: data.email,
+        password: generatedPassword,
+        email_confirm: true,
+        user_metadata: { full_name: data.full_name },
+      })
+      if (authError || !createdAuth.user) {
+        return { success: false, error: 'تعذر إنشاء حساب الدخول للموظف' }
+      }
+      authUserId = createdAuth.user.id
+      initialPassword = generatedPassword
+    }
+
     const { data: result, error } = await admin
       .from('staff')
       .insert({
@@ -110,13 +161,14 @@ export async function createStaff(input: {
         role_id: data.role_id,
         role: actualRoleName,
         branch_id: user.role_name === 'super_admin' ? (data.branch_id || null) : user.branch_id,
+        user_id: authUserId,
         is_active: true,
       })
       .select()
       .single()
     if (error) return { success: false, error: 'تعذر إنشاء الموظف' }
     await logAudit({ userId: user.staff_id, action: 'create', resourceType: 'staff', resourceId: result.id, newValues: { email: data.email, full_name: data.full_name, role: actualRoleName } })
-    return { success: true, data: result }
+    return { success: true, data: result, initialPassword }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }

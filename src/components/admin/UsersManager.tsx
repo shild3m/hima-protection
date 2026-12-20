@@ -63,6 +63,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const [showPassword, setShowPassword] = useState(false)
  const [showSecretCode, setShowSecretCode] = useState(false)
  const [passwordError, setPasswordError] = useState('')
+ const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null)
 
  const canCreate = hasPermission('staff', 'create')
  const canUpdate = hasPermission('staff', 'update')
@@ -173,6 +174,9 @@ export default function UsersManager({ initialStaff, initialTotal }: {
          setNotification({ type: 'success', message: 'تم إنشاء الموظف بنجاح' })
          setShowForm(false)
          loadStaff(page)
+         if (result.initialPassword) {
+           setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
+         }
        } else {
          setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
        }
@@ -539,6 +543,40 @@ export default function UsersManager({ initialStaff, initialTotal }: {
            {passwordSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : <><FaKey /> حفظ كلمة المرور</>}
          </button>
          <button onClick={() => setPasswordStaff(null)} className="px-4 py-2.5 bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] rounded-xl text-sm font-bold">إلغاء</button>
+       </div>
+     </div>
+   </div>
+ </div>
+ )}
+
+ {createdCredentials && (
+ <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md shadow-xl">
+     <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
+       <div>
+         <h3 className="text-[#111214] font-black">بيانات الدخول للموظف</h3>
+         <p className="text-[#62666D] text-xs mt-0.5">احفظ الكلمة الآن — لن تظهر مرة ثانية</p>
+       </div>
+       <button onClick={() => setCreatedCredentials(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
+     </div>
+     <div className="p-6 space-y-4">
+       <div>
+         <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد</label>
+         <input readOnly value={createdCredentials.email} dir="ltr" className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214]" />
+       </div>
+       <div>
+         <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الأولية</label>
+         <input readOnly value={createdCredentials.password} dir="ltr" className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214]" />
+       </div>
+       <div className="flex gap-3 pt-2">
+         <button
+           type="button"
+           onClick={() => navigator.clipboard?.writeText(`${createdCredentials.email}\n${createdCredentials.password}`)}
+           className="flex-1 px-4 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold"
+         >
+           نسخ البيانات
+         </button>
+         <button onClick={() => setCreatedCredentials(null)} className="px-4 py-2.5 bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] rounded-xl text-sm font-bold">تم الحفظ</button>
        </div>
      </div>
    </div>
