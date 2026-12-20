@@ -35,9 +35,10 @@ interface Staff {
  created_at: string
 }
 
-export default function UsersManager({ initialStaff, initialTotal }: {
+export default function UsersManager({ initialStaff, initialTotal, initialBranches }: {
  initialStaff?: Staff[]
  initialTotal?: number
+ initialBranches?: { id: string; name: string }[]
 } = {}) {
  const { hasPermission, staffInfo } = useAuth()
  const skipInitialFetch = useRef(initialStaff !== undefined)
@@ -52,7 +53,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const [showForm, setShowForm] = useState(false)
  const [editingStaff, setEditingStaff] = useState<Staff | null>(null)
  const [roles, setRoles] = useState<{ id: string; name: string }[]>([])
- const [branches, setBranches] = useState<{ id: string; name: string }[]>([])
+ const [branches, setBranches] = useState<{ id: string; name: string }[]>(initialBranches ?? [])
  const [formData, setFormData] = useState({ email: '', full_name: '', role_id: '', role: '', branch_id: '' })
  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
  const [formSubmitting, setFormSubmitting] = useState(false)
@@ -133,16 +134,6 @@ export default function UsersManager({ initialStaff, initialTotal }: {
      } catch {}
    }
  }
-
- useEffect(() => {
-   ;(async () => {
-     try {
-       const { getBranches } = await import('@/app/actions/branches')
-       const res = await getBranches()
-       if (res.success) setBranches((res.data || []).map(b => ({ id: b.id, name: b.name })))
-     } catch {}
-   })()
- }, [])
 
  const handleOpenForm = async (s?: Staff) => {
    await Promise.all([loadRoles(), loadBranches()])
