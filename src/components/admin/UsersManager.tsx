@@ -163,7 +163,11 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
     try {
       if (editingStaff) {
        const { updateStaff } = await import('@/app/actions/staff')
-        const result = await updateStaff(editingStaff.id, { full_name: formData.full_name.trim(), role_id: formData.role_id })
+        const roleChanged = formData.role_id !== editingStaff.role_id
+        const result = await updateStaff(editingStaff.id, {
+          full_name: formData.full_name.trim(),
+          ...(roleChanged ? { role_id: formData.role_id } : {}),
+        })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم تحديث الموظف بنجاح' })
          setShowForm(false)
