@@ -7,9 +7,7 @@ import {
   FaTiktok,
   FaWhatsapp,
   FaSnapchatGhost,
-  FaYoutube,
   FaPhone,
-  FaEnvelope,
   FaMapMarkerAlt,
   FaClock,
   FaArrowLeft,
@@ -31,12 +29,11 @@ const quickLinks = [
 const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
   x: FaXTwitter,
   instagram: FaInstagram,
-  youtube: FaYoutube,
   snapchat: FaSnapchatGhost,
   tiktok: FaTiktok,
 };
 
-const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'youtube', 'snapchat', 'tiktok'];
+const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'snapchat', 'tiktok'];
 
 export default function Footer({ services = [] }: { services?: { id: string; name: string }[] } = {}) {
   const { phone, whatsapp } = useContact();
@@ -63,7 +60,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
               </div>
               <span className="font-black tracking-tight">عنوان الحماية</span>
             </Link>
-            <p className="text-[#A0A0B8] text-[13px] leading-relaxed mb-4">
+            <p className="text-[#A0A0B8] text-sm leading-relaxed mb-4">
               شركة متخصصة في خدمات حماية السيارات بأعلى معايير الجودة العالمية. نحافظ على قيمة سيارتك ومظهرها.
             </p>
             <div className="flex items-center gap-2 flex-wrap">
@@ -102,7 +99,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[13px] flex items-center gap-2 group"
+                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 group"
                   >
                     <span className="min-w-0 truncate">{link.label}</span>
                     <FaArrowLeft className="text-[10px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shrink-0" />
@@ -120,7 +117,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 <li key={service.id}>
                   <Link
                     href={`/booking?service=${encodeURIComponent(service.id)}`}
-                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[13px] flex items-center gap-2 group"
+                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 group"
                   >
                     <span className="min-w-0 truncate">{service.name}</span>
                     <FaArrowLeft className="text-[10px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shrink-0" />
@@ -128,7 +125,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 </li>
               )) : (
                 <li>
-                  <Link href="/services" className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[13px]">
+                  <Link href="/services" className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm">
                     جميع الخدمات
                   </Link>
                 </li>
@@ -146,19 +143,8 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                     <FaPhone className="text-[#C4121A] text-xs" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[13px] text-[#6B6B80] mb-0.5">الهاتف</p>
-                    <p className="text-[13px] font-semibold" dir="ltr">{phone}</p>
-                  </div>
-                </a>
-              </li>
-              <li>
-                <a href="mailto:info@himaprotection.com" className="flex items-start gap-2.5 text-[#A0A0B8] hover:text-white transition-colors group">
-                  <div className="w-8 h-8 rounded-lg bg-[#C4121A]/[0.08] flex items-center justify-center shrink-0 group-hover:bg-[#C4121A]/20 transition-colors">
-                    <FaEnvelope className="text-[#C4121A] text-xs" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] text-[#6B6B80] mb-0.5">البريد الإلكتروني</p>
-                    <p className="text-[13px] font-semibold truncate">info@himaprotection.com</p>
+                    <p className="text-sm text-[#6B6B80] mb-0.5">الهاتف</p>
+                    <p className="text-sm font-semibold" dir="ltr">{phone}</p>
                   </div>
                 </a>
               </li>
@@ -168,7 +154,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                     <FaMapMarkerAlt className="text-[#C4121A] text-xs" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] text-[#6B6B80] mb-1.5">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
+                    <p className="text-sm text-[#6B6B80] mb-1.5">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {siteInfo.branches.map((b, i) => (
                         b.mapsUrl ? (
@@ -178,13 +164,13 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                             target="_blank"
                             rel="noopener noreferrer"
                             title={`افتح ${b.name} على الخريطة`}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 px-2 py-1 text-[13px] font-semibold text-[#A0A0B8] hover:text-white transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 px-2 py-1 text-sm font-semibold text-[#A0A0B8] hover:text-white transition-colors"
                           >
                             <FaMapMarkerAlt className="text-[#C4121A] text-[9px] shrink-0" />
                             <span>{b.name}</span>
                           </a>
                         ) : (
-                          <span key={`${b.name}-${i}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1 text-[13px] font-semibold text-[#A0A0B8]">
+                          <span key={`${b.name}-${i}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1 text-sm font-semibold text-[#A0A0B8]">
                             <span className="w-1 h-1 rounded-full bg-white/30 shrink-0" />
                             {b.name}
                           </span>
@@ -200,8 +186,8 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                     <FaClock className="text-[#C4121A] text-xs" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] text-[#6B6B80] mb-0.5">ساعات العمل</p>
-                    <p className="text-[13px] font-semibold">{siteInfo.workingHours}</p>
+                    <p className="text-sm text-[#6B6B80] mb-0.5">ساعات العمل</p>
+                    <p className="text-sm font-semibold">{siteInfo.workingHours}</p>
                   </div>
                 </div>
               </li>
@@ -211,14 +197,14 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
 
         {/* Bottom Bar */}
         <div className="border-t border-white/[0.06] py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[#6B6B80] text-[13px]">
+          <p className="text-[#6B6B80] text-sm">
             &copy; {year} عنوان الحماية — جميع الحقوق محفوظة
           </p>
           <div className="flex items-center gap-5">
-            <Link href="/privacy" className="text-[#6B6B80] hover:text-[#A0A0B8] text-[13px] transition-colors">
+            <Link href="/privacy" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors">
               سياسة الخصوصية
             </Link>
-            <Link href="/terms" className="text-[#6B6B80] hover:text-[#A0A0B8] text-[13px] transition-colors">
+            <Link href="/terms" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors">
               الشروط والأحكام
             </Link>
           </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { FaPhone, FaEnvelope, FaWhatsapp, FaClock, FaMapMarkerAlt, FaInstagram, FaSnapchatGhost, FaTiktok, FaYoutube, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaPhone, FaEnvelope, FaWhatsapp, FaClock, FaMapMarkerAlt, FaInstagram, FaSnapchatGhost, FaTiktok, FaExternalLinkAlt } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
 import { useContact } from '@/components/ContactProvider';
 import { useSiteInfo } from '@/components/SiteInfoProvider';
@@ -10,12 +10,11 @@ import type { SocialKey } from '@/lib/site-info';
 const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
   x: FaXTwitter,
   instagram: FaInstagram,
-  youtube: FaYoutube,
   snapchat: FaSnapchatGhost,
   tiktok: FaTiktok,
 };
 
-const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'youtube', 'snapchat', 'tiktok'];
+const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'snapchat', 'tiktok'];
 
 export default function ContactPage() {
   const { phone, whatsapp } = useContact();

@@ -11,7 +11,6 @@ import {
   FaInstagram,
   FaSnapchatGhost,
   FaTiktok,
-  FaYoutube,
   FaGlobe,
 } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
@@ -20,7 +19,6 @@ import { DEFAULT_SITE_INFO, SOCIAL_KEYS, SOCIAL_LABELS, type SiteInfo, type Soci
 const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
   x: FaXTwitter,
   instagram: FaInstagram,
-  youtube: FaYoutube,
   snapchat: FaSnapchatGhost,
   tiktok: FaTiktok,
 }

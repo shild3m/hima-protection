@@ -4,7 +4,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 
-export type SocialKey = 'x' | 'instagram' | 'youtube' | 'snapchat' | 'tiktok'
+export type SocialKey = 'x' | 'instagram' | 'snapchat' | 'tiktok'
 
 export interface SocialLink {
   enabled: boolean
@@ -23,12 +23,11 @@ export interface SiteInfo {
   socials: Record<SocialKey, SocialLink>
 }
 
-export const SOCIAL_KEYS: SocialKey[] = ['x', 'instagram', 'youtube', 'snapchat', 'tiktok']
+export const SOCIAL_KEYS: SocialKey[] = ['x', 'instagram', 'snapchat', 'tiktok']
 
 export const SOCIAL_LABELS: Record<SocialKey, string> = {
   x: 'X',
   instagram: 'Instagram',
-  youtube: 'YouTube',
   snapchat: 'Snapchat',
   tiktok: 'TikTok',
 }
@@ -39,7 +38,6 @@ export const DEFAULT_SITE_INFO: SiteInfo = {
   socials: {
     x: { enabled: false, url: '' },
     instagram: { enabled: false, url: '' },
-    youtube: { enabled: false, url: '' },
     snapchat: { enabled: false, url: '' },
     tiktok: { enabled: false, url: '' },
   },

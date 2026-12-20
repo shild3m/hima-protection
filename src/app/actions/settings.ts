@@ -207,7 +207,6 @@ const SiteInfoSchema = z.object({
   socials: z.object({
     x: SocialLinkSchema,
     instagram: SocialLinkSchema,
-    youtube: SocialLinkSchema,
     snapchat: SocialLinkSchema,
     tiktok: SocialLinkSchema,
   }),
