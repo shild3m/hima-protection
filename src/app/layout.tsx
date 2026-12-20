@@ -7,6 +7,7 @@ import ContactProvider from "@/components/ContactProvider";
 import { getContactInfo } from "@/lib/contact-info";
 import SiteInfoProvider from "@/components/SiteInfoProvider";
 import { getSiteInfo } from "@/lib/site-info";
+import { getPublicServices } from "@/lib/services";
 
 const cairo = Cairo({
   variable: "--font-cairo",
@@ -119,7 +120,7 @@ function isPublicPath(pathname: string) {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [contact, siteInfo] = await Promise.all([getContactInfo(), getSiteInfo()]);
+  const [contact, siteInfo, services] = await Promise.all([getContactInfo(), getSiteInfo(), getPublicServices()]);
   const businessJsonLd = { ...localBusinessJsonLd, telephone: contact.phone };
   const organizationJsonLd = {
     ...jsonLd,
@@ -147,7 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SiteInfoProvider value={siteInfo}>
             <Header />
             <div className="flex-1">{children}</div>
-            <Footer />
+            <Footer services={services.map((s) => ({ id: s.id, name: s.name }))} />
           </SiteInfoProvider>
         </ContactProvider>
       </body>

@@ -28,14 +28,6 @@ const quickLinks = [
   { href: '/contact', label: 'تواصل معنا' },
 ];
 
-const serviceLinks = [
-  { href: '/services/window-tinting', label: 'ظليل السيارات' },
-  { href: '/services/ppf', label: 'حماية الطلاء' },
-  { href: '/services/nano-ceramic', label: 'نانو سيراميك' },
-  { href: '/services/glass-protection', label: 'حماية الزجاج' },
-  { href: '/services/full-protection', label: 'الحماية الشاملة' },
-];
-
 const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
   x: FaXTwitter,
   instagram: FaInstagram,
@@ -46,7 +38,7 @@ const SOCIAL_ICONS: Record<SocialKey, typeof FaInstagram> = {
 
 const SOCIAL_ORDER: SocialKey[] = ['x', 'instagram', 'youtube', 'snapchat', 'tiktok'];
 
-export default function Footer() {
+export default function Footer({ services = [] }: { services?: { id: string; name: string }[] } = {}) {
   const { phone, whatsapp } = useContact();
   const siteInfo = useSiteInfo();
   const year = new Date().getFullYear();
@@ -60,7 +52,7 @@ export default function Footer() {
       {/* Red accent bar */}
       <div className="h-[3px] bg-gradient-to-l from-[#C4121A] via-[#C4121A] to-[#970E14]" />
 
-      <div className="max-w-[80rem] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container-narrow">
         {/* Main Footer */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8 py-10 lg:py-12">
           {/* Brand Column */}
@@ -124,17 +116,23 @@ export default function Footer() {
           <div>
             <h3 className="text-white font-bold text-sm mb-4">خدماتنا</h3>
             <ul className="space-y-2.5">
-              {serviceLinks.map((link) => (
-                <li key={link.href}>
+              {services.length > 0 ? services.map((service) => (
+                <li key={service.id}>
                   <Link
-                    href={link.href}
+                    href={`/booking?service=${encodeURIComponent(service.id)}`}
                     className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[13px] flex items-center gap-2 group"
                   >
                     <FaArrowLeft className="text-[10px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200" />
-                    <span>{link.label}</span>
+                    <span className="truncate">{service.name}</span>
                   </Link>
                 </li>
-              ))}
+              )) : (
+                <li>
+                  <Link href="/services" className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[13px]">
+                    جميع الخدمات
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -171,7 +169,7 @@ export default function Footer() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] text-[#6B6B80] mb-1.5">{siteInfo.branches.length > 1 ? 'الفروع' : 'الموقع'}</p>
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       {siteInfo.branches.map((b, i) => (
                         b.mapsUrl ? (
                           <a
@@ -179,17 +177,17 @@ export default function Footer() {
                             href={b.mapsUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="group flex items-center gap-2 text-[13px] font-semibold hover:text-white transition-colors"
+                            title={`افتح ${b.name} على الخريطة`}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 px-2 py-1 text-[12px] font-semibold text-[#A0A0B8] hover:text-white transition-colors"
                           >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#C4121A]/70 shrink-0" />
-                            <span className="truncate">{b.name}</span>
-                            <FaArrowLeft className="text-[9px] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-[#C4121A] shrink-0" />
+                            <FaMapMarkerAlt className="text-[#C4121A] text-[9px] shrink-0" />
+                            <span>{b.name}</span>
                           </a>
                         ) : (
-                          <p key={`${b.name}-${i}`} className="flex items-center gap-2 text-[13px] font-semibold">
-                            <span className="w-1.5 h-1.5 rounded-full bg-white/20 shrink-0" />
-                            <span className="truncate">{b.name}</span>
-                          </p>
+                          <span key={`${b.name}-${i}`} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1 text-[12px] font-semibold text-[#A0A0B8]">
+                            <span className="w-1 h-1 rounded-full bg-white/30 shrink-0" />
+                            {b.name}
+                          </span>
                         )
                       ))}
                     </div>
