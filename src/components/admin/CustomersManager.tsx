@@ -932,8 +932,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
   </label>
   <div className="relative">
   <input
-  type="text"
-  style={{ WebkitTextSecurity: showDeleteCode ? 'none' : 'disc' } as React.CSSProperties}
+  type={showDeleteCode ? 'text' : 'password'}
   value={deleteCode}
   onChange={e => {
   const raw = e.target.value

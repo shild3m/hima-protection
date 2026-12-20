@@ -441,8 +441,7 @@ export default function SettingsManager() {
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الحالي *</label>
  <div className="relative">
  <input
- type="text"
- style={{ WebkitTextSecurity: showCurrentToken ? 'none' : 'disc' } as React.CSSProperties}
+ type={showCurrentToken ? 'text' : 'password'}
  value={currentToken}
  onChange={e => {
  const raw = e.target.value
@@ -466,8 +465,7 @@ export default function SettingsManager() {
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الجديد *</label>
  <div className="relative">
  <input
- type="text"
- style={{ WebkitTextSecurity: showNewToken ? 'none' : 'disc' } as React.CSSProperties}
+ type={showNewToken ? 'text' : 'password'}
  value={newToken}
  onChange={e => {
  const raw = e.target.value

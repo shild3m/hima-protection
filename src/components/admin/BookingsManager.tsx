@@ -2111,8 +2111,7 @@ return (
  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">أدخل الرمز الخاص</label>
  <div className="relative">
  <input
- type="text"
- style={{ WebkitTextSecurity: showDeleteToken ? 'none' : 'disc' } as React.CSSProperties}
+ type={showDeleteToken ? 'text' : 'password'}
  value={deleteToken}
  onChange={e => { setDeleteToken(e.target.value); setDeleteError('') }}
  className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 pl-10 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"

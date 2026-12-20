@@ -484,7 +484,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الجديدة</label>
          <div className="relative">
-           <input type="text" style={{ WebkitTextSecurity: showPassword ? 'none' : 'disc' } as React.CSSProperties} value={passwordForm.newPassword} onChange={e => { setPasswordForm(p => ({ ...p, newPassword: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+           <input type={showPassword ? 'text' : 'password'} value={passwordForm.newPassword} onChange={e => { setPasswordForm(p => ({ ...p, newPassword: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
            <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
              {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
@@ -510,7 +510,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">تأكيد كلمة المرور</label>
          <div className="relative">
-           <input type="text" style={{ WebkitTextSecurity: showPassword ? 'none' : 'disc' } as React.CSSProperties} value={passwordForm.confirmPassword} onChange={e => { setPasswordForm(p => ({ ...p, confirmPassword: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+           <input type={showPassword ? 'text' : 'password'} value={passwordForm.confirmPassword} onChange={e => { setPasswordForm(p => ({ ...p, confirmPassword: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
            <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
              {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
@@ -528,7 +528,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الخاص</label>
          <div className="relative">
-           <input type="text" style={{ WebkitTextSecurity: showSecretCode ? 'none' : 'disc' } as React.CSSProperties} value={passwordForm.secretCode} onChange={e => { setPasswordForm(p => ({ ...p, secretCode: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
+           <input type={showSecretCode ? 'text' : 'password'} value={passwordForm.secretCode} onChange={e => { setPasswordForm(p => ({ ...p, secretCode: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
            <button type="button" onClick={() => setShowSecretCode(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showSecretCode ? 'إخفاء الرمز' : 'إظهار الرمز'}>
              {showSecretCode ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
