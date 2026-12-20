@@ -65,6 +65,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  const [showSecretCode, setShowSecretCode] = useState(false)
  const [passwordError, setPasswordError] = useState('')
  const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null)
+ const [formModalError, setFormModalError] = useState('')
 
  const canCreate = hasPermission('staff', 'create')
  const canUpdate = hasPermission('staff', 'update')
@@ -145,12 +146,14 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
      setFormData({ email: '', full_name: '', role_id: '', role: '', branch_id: branches[0]?.id || '' })
    }
    setFormErrors({})
+   setFormModalError('')
    setShowForm(true)
  }
 
  const handleFormSubmit = async (e: React.FormEvent) => {
    e.preventDefault()
    setFormErrors({})
+   setFormModalError('')
    const errs: Record<string, string> = {}
    if (!editingStaff && !formData.email.trim()) errs.email = 'البريد الإلكتروني مطلوب'
    if (!formData.full_name.trim() || formData.full_name.trim().length < 2) errs.full_name = 'الاسم مطلوب (حرفين على الأقل)'
@@ -160,13 +163,13 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
     try {
       if (editingStaff) {
        const { updateStaff } = await import('@/app/actions/staff')
-        const result = await updateStaff(editingStaff.id, { full_name: formData.full_name.trim(), role_id: formData.role_id, branch_id: formData.branch_id || undefined })
+        const result = await updateStaff(editingStaff.id, { full_name: formData.full_name.trim(), role_id: formData.role_id })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم تحديث الموظف بنجاح' })
          setShowForm(false)
          loadStaff(page)
        } else {
-         setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+         setFormModalError(result.error || 'حدث خطأ')
        }
      } else {
        const { createStaff } = await import('@/app/actions/staff')
@@ -179,11 +182,11 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
            setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
          }
        } else {
-         setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+         setFormModalError(result.error || 'حدث خطأ')
        }
      }
    } catch {
-     setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+     setFormModalError('حدث خطأ غير متوقع')
    } finally {
      setFormSubmitting(false)
    }
@@ -422,6 +425,12 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
  </div>
  <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]">
+ {formModalError && (
+ <div className="flex items-start gap-2 rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2.5 text-xs font-bold text-[#DC2626]">
+ <FaExclamationTriangle className="text-sm shrink-0 mt-0.5" />
+ <span>{formModalError}</span>
+ </div>
+ )}
  {!editingStaff && (
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد الإلكتروني *</label>
@@ -447,6 +456,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  />
  {formErrors.role_id && <p className="text-[#DC2626] text-xs mt-1">{formErrors.role_id}</p>}
  </div>
+ {(!editingStaff || (staffInfo?.role === 'super_admin' && editingStaff.role !== 'super_admin')) && (
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الفرع</label>
  <SelectList
@@ -458,6 +468,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    portal
  />
  </div>
+ )}
  <div className="flex gap-3 pt-2">
  <button type="submit" disabled={formSubmitting} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2">
  {formSubmitting ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : editingStaff ? 'تحديث' : 'إضافة'}
