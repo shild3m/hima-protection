@@ -216,3 +216,46 @@ export async function toggleStaffStatus(id: string) {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }
 }
+
+export async function deleteStaff(id: string) {
+  try {
+    const user = await requirePermission('staff', 'delete')
+
+    if (id === user.staff_id) {
+      return { success: false, error: 'لا يمكنك حذف حسابك الخاص' }
+    }
+
+    const admin = getSupabaseAdmin()
+    const { data: target } = await admin
+      .from('staff')
+      .select('id, email, role, user_id')
+      .eq('id', id)
+      .single()
+
+    if (!target) return { success: false, error: 'الموظف غير موجود' }
+    if (target.role === 'super_admin') {
+      return { success: false, error: 'لا يمكن حذف مدير عام' }
+    }
+
+    const { error } = await admin
+      .from('staff')
+      .delete()
+      .eq('id', id)
+
+    if (error) return { success: false, error: 'تعذر حذف الموظف' }
+
+    if (target.user_id) invalidateUserCache(target.user_id)
+
+    await logAudit({
+      userId: user.staff_id,
+      action: 'delete',
+      resourceType: 'staff',
+      resourceId: id,
+      oldValues: { email: target.email, role: target.role },
+    })
+
+    return { success: true }
+  } catch {
+    return { success: false, error: 'حدث خطأ غير متوقع' }
+  }
+}

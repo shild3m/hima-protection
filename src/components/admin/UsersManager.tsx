@@ -17,6 +17,7 @@ import {
  FaEnvelope,
  FaPhone,
  FaUserShield,
+ FaTrash,
 } from 'react-icons/fa'
 
 interface Staff {
@@ -54,6 +55,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
 
  const canCreate = hasPermission('staff', 'create')
  const canUpdate = hasPermission('staff', 'update')
+ const canDelete = hasPermission('staff', 'delete')
 
  useEffect(() => {
    if (!notification) return
@@ -169,6 +171,25 @@ export default function UsersManager({ initialStaff, initialTotal }: {
    }
  }
 
+ const handleDeleteStaff = async (s: Staff) => {
+   if (!window.confirm(`حذف الموظف «${s.full_name || s.email}»؟ لا يمكن التراجع.`)) return
+   setActionLoading(s.id)
+   try {
+     const { deleteStaff } = await import('@/app/actions/staff')
+     const result = await deleteStaff(s.id)
+     if (result.success) {
+       setNotification({ type: 'success', message: 'تم حذف الموظف بنجاح' })
+       loadStaff(page)
+     } else {
+       setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+     }
+   } catch {
+     setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+   } finally {
+     setActionLoading(null)
+   }
+ }
+
  const roleBadge = (role: string) => {
  const map: Record<string, string> = {
  super_admin: 'bg-[#FEF2F2] text-[#DC2626]',
@@ -264,6 +285,11 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  {canUpdate && (
  <button onClick={() => handleToggleStatus(s)} disabled={actionLoading === s.id} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] disabled:opacity-50">
  {actionLoading === s.id ? <FaSpinner className="animate-spin text-xs" /> : s.is_active ? <FaToggleOff className="text-[#DC2626] text-sm" /> : <FaToggleOn className="text-[#059669] text-sm" />}
+ </button>
+ )}
+ {canDelete && (
+ <button onClick={() => handleDeleteStaff(s)} disabled={actionLoading === s.id} className="p-1.5 rounded-lg hover:bg-[#FEF2F2] text-[#DC2626] disabled:opacity-50" title="حذف الموظف">
+ {actionLoading === s.id ? <FaSpinner className="animate-spin text-xs" /> : <FaTrash className="text-xs" />}
  </button>
  )}
  </div>
