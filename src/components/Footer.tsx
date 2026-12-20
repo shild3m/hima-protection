@@ -120,7 +120,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 <li key={service.id}>
                   <Link
                     href={`/booking?service=${encodeURIComponent(service.id)}`}
-                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 group"
+                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[12px] flex items-center gap-2 group"
                   >
                     <span className="min-w-0 truncate">{service.name}</span>
                     <FaArrowLeft className="text-[10px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shrink-0" />
@@ -128,7 +128,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 </li>
               )) : (
                 <li>
-                  <Link href="/services" className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm">
+                  <Link href="/services" className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-[12px]">
                     جميع الخدمات
                   </Link>
                 </li>
@@ -138,7 +138,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
 
           {/* Contact Info */}
           <div>
-            <h3 className="text-white font-bold text-[15px] mb-4">تواصل معنا</h3>
+            <h3 className="text-white font-bold text-[15px] mb-4 pr-[42px]">تواصل معنا</h3>
             <ul className="space-y-2.5">
               <li>
                 <a href={toTelHref(phone)} className="flex items-start gap-2.5 text-[#A0A0B8] hover:text-white transition-colors group">
