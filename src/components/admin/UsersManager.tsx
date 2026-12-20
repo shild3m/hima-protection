@@ -61,6 +61,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const [passwordForm, setPasswordForm] = useState({ newPassword: '', confirmPassword: '', secretCode: '' })
  const [passwordSaving, setPasswordSaving] = useState(false)
  const [showPassword, setShowPassword] = useState(false)
+ const [showSecretCode, setShowSecretCode] = useState(false)
  const [passwordError, setPasswordError] = useState('')
 
  const canCreate = hasPermission('staff', 'create')
@@ -364,6 +365,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
      setPasswordStaff(s)
      setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
      setShowPassword(false)
+     setShowSecretCode(false)
      setPasswordError('')
    }}
    className="p-1.5 rounded-lg hover:bg-[#EEF2FF] text-[#4F46E5]"
@@ -513,10 +515,24 @@ export default function UsersManager({ initialStaff, initialTotal }: {
              {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
            </button>
          </div>
+         {passwordForm.confirmPassword && (
+           <p className={`mt-1.5 text-[11px] font-bold flex items-center gap-1.5 ${
+             passwordForm.confirmPassword === passwordForm.newPassword
+               ? 'text-[#059669]'
+               : 'text-[#DC2626]'
+           }`}>
+             {passwordForm.confirmPassword === passwordForm.newPassword ? '✓ متطابقتان' : '✗ غير متطابقتين'}
+           </p>
+         )}
        </div>
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الخاص</label>
-         <input type="text" style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} value={passwordForm.secretCode} onChange={e => { setPasswordForm(p => ({ ...p, secretCode: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
+         <div className="relative">
+           <input type="text" style={{ WebkitTextSecurity: showSecretCode ? 'none' : 'disc' } as React.CSSProperties} value={passwordForm.secretCode} onChange={e => { setPasswordForm(p => ({ ...p, secretCode: e.target.value })); setPasswordError('') }} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
+           <button type="button" onClick={() => setShowSecretCode(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showSecretCode ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+             {showSecretCode ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+           </button>
+         </div>
        </div>
        <div className="flex gap-3 pt-2">
          <button onClick={handleResetPassword} disabled={passwordSaving} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
