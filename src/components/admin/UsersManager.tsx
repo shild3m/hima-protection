@@ -272,9 +272,15 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  <td className="px-4 py-3">{roleBadge(s.role)}</td>
  <td className="px-4 py-3">
  {s.is_active ? (
- <FaToggleOn className="text-[#059669] text-lg" />
+ <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] px-2.5 py-1 text-[11px] font-bold">
+ <span className="w-1.5 h-1.5 rounded-full bg-[#059669]" />
+ نشط
+ </span>
  ) : (
- <FaToggleOff className="text-[#62666D] text-lg" />
+ <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] px-2.5 py-1 text-[11px] font-bold">
+ <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+ معطل
+ </span>
  )}
  </td>
  <td className="px-4 py-3 text-[#62666D] text-xs">
