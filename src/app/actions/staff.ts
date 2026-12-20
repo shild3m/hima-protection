@@ -10,6 +10,7 @@ const StaffCreateSchema = z.object({
   full_name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل').max(200),
   phone: z.string().max(20).optional(),
   role_id: z.string().uuid('معرف الدور غير صحيح'),
+  branch_id: z.string().uuid('معرف الفرع غير صحيح').optional().nullable(),
 })
 
 const StaffUpdateSchema = z.object({
@@ -17,6 +18,7 @@ const StaffUpdateSchema = z.object({
   phone: z.string().max(20).optional(),
   role_id: z.string().uuid().optional(),
   is_active: z.boolean().optional(),
+  branch_id: z.string().uuid().optional().nullable(),
 })
 
 export async function getStaff(search?: string, page = 1, pageSize = 20) {
@@ -25,7 +27,11 @@ export async function getStaff(search?: string, page = 1, pageSize = 20) {
     const admin = getSupabaseAdmin()
     let query = admin
       .from('staff')
-      .select('id, email, full_name, phone, role, role_id, is_active, created_at, updated_at', { count: 'exact' })
+      .select('id, email, full_name, phone, role, role_id, branch_id, is_active, created_at, updated_at', { count: 'exact' })
+
+    if (user.role_name !== 'super_admin') {
+      query = query.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    }
 
     if (search) {
       const sanitized = search.replace(/[%_]/g, '')
@@ -53,6 +59,7 @@ export async function createStaff(input: {
   full_name: string
   phone?: string
   role_id: string
+  branch_id?: string | null
 }) {
   try {
     const user = await requirePermission('staff', 'create')
@@ -80,6 +87,15 @@ export async function createStaff(input: {
 
     const actualRoleName = roleRecord.name
 
+    const { data: existingStaff } = await admin
+      .from('staff')
+      .select('id')
+      .ilike('email', data.email)
+      .maybeSingle()
+    if (existingStaff) {
+      return { success: false, error: 'هذا البريد مسجل لموظف آخر' }
+    }
+
     // Nobody can create another super_admin from the UI, not even super_admin.
     if (actualRoleName === 'super_admin') {
       return { success: false, error: 'لا يمكن إنشاء مدير عام' }
@@ -93,6 +109,7 @@ export async function createStaff(input: {
         phone: data.phone || null,
         role_id: data.role_id,
         role: actualRoleName,
+        branch_id: user.role_name === 'super_admin' ? (data.branch_id || null) : user.branch_id,
         is_active: true,
       })
       .select()
@@ -110,6 +127,7 @@ export async function updateStaff(id: string, input: {
   phone?: string
   role_id?: string
   is_active?: boolean
+  branch_id?: string | null
 }) {
   try {
     const user = await requirePermission('staff', 'update')
@@ -126,10 +144,19 @@ export async function updateStaff(id: string, input: {
 
     const { data: target } = await admin
       .from('staff')
-      .select('id, role, is_active')
+      .select('id, role, is_active, branch_id')
       .eq('id', id)
       .single()
     if (!target) return { success: false, error: 'الموظف غير موجود' }
+
+    if (user.role_name !== 'super_admin') {
+      if (target.branch_id !== user.branch_id) {
+        return { success: false, error: 'لا يمكنك تعديل موظف من فرع آخر' }
+      }
+      if (data.branch_id !== undefined) {
+        return { success: false, error: 'لا يمكنك تغيير فرع الموظف' }
+      }
+    }
 
     // Exactly one super_admin: it can never be demoted or deactivated.
     if (target.role === 'super_admin') {
@@ -182,13 +209,18 @@ export async function updateStaff(id: string, input: {
       updateData.role = actualRoleName
     }
     if (data.is_active !== undefined) updateData.is_active = data.is_active
+    if (user.role_name === 'super_admin' && data.branch_id !== undefined) {
+      updateData.branch_id = data.branch_id
+    }
 
-    const { data: result, error } = await admin
+    let updateQuery = admin
       .from('staff')
       .update(updateData)
       .eq('id', id)
-      .select()
-      .single()
+    if (user.role_name !== 'super_admin') {
+      updateQuery = updateQuery.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    }
+    const { data: result, error } = await updateQuery.select().single()
     if (error) return { success: false, error: 'تعذر تحديث بيانات الموظف' }
     // Invalidate permission cache when role or active status changed
     if (data.role_id !== undefined || data.is_active !== undefined) {
@@ -215,17 +247,22 @@ export async function toggleStaffStatus(id: string) {
       return { success: false, error: 'لا يمكنك تعطيل حسابك الخاص' }
     }
 
-    const { data: current } = await admin.from('staff').select('is_active, role').eq('id', id).single()
+    const { data: current } = await admin.from('staff').select('is_active, role, branch_id').eq('id', id).single()
     if (!current) return { success: false, error: 'الموظف غير موجود' }
+    if (user.role_name !== 'super_admin' && current.branch_id !== user.branch_id) {
+      return { success: false, error: 'لا يمكنك تعديل موظف من فرع آخر' }
+    }
     if (current.role === 'super_admin') {
       return { success: false, error: 'لا يمكن تعطيل مدير عام' }
     }
-    const { data, error } = await admin
+    let toggleQuery = admin
       .from('staff')
       .update({ is_active: !current.is_active, updated_at: new Date().toISOString() })
       .eq('id', id)
-      .select()
-      .single()
+    if (user.role_name !== 'super_admin') {
+      toggleQuery = toggleQuery.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    }
+    const { data, error } = await toggleQuery.select().single()
     if (error) return { success: false, error: 'تعذر تحديث حالة الموظف' }
     // Invalidate affected user's permission cache so toggles take effect immediately
     const user_id = data?.user_id
@@ -248,19 +285,23 @@ export async function deleteStaff(id: string) {
     const admin = getSupabaseAdmin()
     const { data: target } = await admin
       .from('staff')
-      .select('id, email, role, user_id')
+      .select('id, email, role, user_id, branch_id')
       .eq('id', id)
       .single()
 
     if (!target) return { success: false, error: 'الموظف غير موجود' }
+    if (user.role_name !== 'super_admin' && target.branch_id !== user.branch_id) {
+      return { success: false, error: 'لا يمكنك حذف موظف من فرع آخر' }
+    }
     if (target.role === 'super_admin') {
       return { success: false, error: 'لا يمكن حذف مدير عام' }
     }
 
-    const { error } = await admin
-      .from('staff')
-      .delete()
-      .eq('id', id)
+    let deleteQuery = admin.from('staff').delete().eq('id', id)
+    if (user.role_name !== 'super_admin') {
+      deleteQuery = deleteQuery.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    }
+    const { error } = await deleteQuery
 
     if (error) return { success: false, error: 'تعذر حذف الموظف' }
 

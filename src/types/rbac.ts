@@ -5,6 +5,7 @@ export interface CurrentUser {
   name: string;
   role_id: string;
   role_name: string;
+  branch_id: string | null;
   permissions: string[];
   is_active: boolean;
   user: { id: string; email: string };

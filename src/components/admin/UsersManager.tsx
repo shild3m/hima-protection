@@ -16,9 +16,9 @@ import {
  FaTimes,
  FaUser,
  FaEnvelope,
- FaPhone,
  FaUserShield,
  FaTrash,
+ FaKey,
 } from 'react-icons/fa'
 
 interface Staff {
@@ -28,6 +28,7 @@ interface Staff {
  phone: string | null
  role: string
  role_id: string
+ branch_id: string | null
  is_active: boolean
  created_at: string
 }
@@ -36,7 +37,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  initialStaff?: Staff[]
  initialTotal?: number
 } = {}) {
- const { hasPermission } = useAuth()
+ const { hasPermission, staffInfo } = useAuth()
  const skipInitialFetch = useRef(initialStaff !== undefined)
  const [staff, setStaff] = useState<Staff[]>(initialStaff ?? [])
  const [loading, setLoading] = useState(initialStaff === undefined)
@@ -49,10 +50,14 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const [showForm, setShowForm] = useState(false)
  const [editingStaff, setEditingStaff] = useState<Staff | null>(null)
  const [roles, setRoles] = useState<{ id: string; name: string }[]>([])
- const [formData, setFormData] = useState({ email: '', full_name: '', phone: '', role_id: '', role: '' })
+ const [branches, setBranches] = useState<{ id: string; name: string }[]>([])
+ const [formData, setFormData] = useState({ email: '', full_name: '', role_id: '', role: '', branch_id: '' })
  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
  const [formSubmitting, setFormSubmitting] = useState(false)
  const [actionLoading, setActionLoading] = useState<string | null>(null)
+ const [passwordStaff, setPasswordStaff] = useState<Staff | null>(null)
+ const [passwordForm, setPasswordForm] = useState({ newPassword: '', confirmPassword: '', secretCode: '' })
+ const [passwordSaving, setPasswordSaving] = useState(false)
 
  const canCreate = hasPermission('staff', 'create')
  const canUpdate = hasPermission('staff', 'update')
@@ -103,14 +108,24 @@ export default function UsersManager({ initialStaff, initialTotal }: {
    }
  }
 
+ const loadBranches = async () => {
+   if (branches.length === 0) {
+     try {
+       const { getBranches } = await import('@/app/actions/branches')
+       const res = await getBranches()
+       if (res.success) setBranches((res.data || []).map(b => ({ id: b.id, name: b.name })))
+     } catch {}
+   }
+ }
+
  const handleOpenForm = async (s?: Staff) => {
-   await loadRoles()
+   await Promise.all([loadRoles(), loadBranches()])
    if (s) {
      setEditingStaff(s)
-     setFormData({ email: s.email, full_name: s.full_name, phone: s.phone || '', role_id: s.role_id, role: s.role })
+     setFormData({ email: s.email, full_name: s.full_name, role_id: s.role_id, role: s.role, branch_id: s.branch_id || '' })
    } else {
      setEditingStaff(null)
-     setFormData({ email: '', full_name: '', phone: '', role_id: '', role: '' })
+     setFormData({ email: '', full_name: '', role_id: '', role: '', branch_id: branches[0]?.id || '' })
    }
    setFormErrors({})
    setShowForm(true)
@@ -128,7 +143,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
     try {
       if (editingStaff) {
        const { updateStaff } = await import('@/app/actions/staff')
-        const result = await updateStaff(editingStaff.id, { full_name: formData.full_name.trim(), phone: formData.phone.trim() || undefined, role_id: formData.role_id })
+        const result = await updateStaff(editingStaff.id, { full_name: formData.full_name.trim(), role_id: formData.role_id, branch_id: formData.branch_id || undefined })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم تحديث الموظف بنجاح' })
          setShowForm(false)
@@ -138,7 +153,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
        }
      } else {
        const { createStaff } = await import('@/app/actions/staff')
-        const result = await createStaff({ email: formData.email.trim(), full_name: formData.full_name.trim(), phone: formData.phone.trim() || undefined, role_id: formData.role_id })
+        const result = await createStaff({ email: formData.email.trim(), full_name: formData.full_name.trim(), role_id: formData.role_id, branch_id: formData.branch_id || null })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم إنشاء الموظف بنجاح' })
          setShowForm(false)
@@ -191,9 +206,38 @@ export default function UsersManager({ initialStaff, initialTotal }: {
    }
  }
 
+ const handleResetPassword = async () => {
+   if (!passwordStaff) return
+   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+     setNotification({ type: 'error', message: 'تأكيد كلمة المرور غير مطابق' })
+     return
+   }
+   setPasswordSaving(true)
+   try {
+     const { resetStaffPassword } = await import('@/app/actions/user-passwords')
+     const result = await resetStaffPassword(
+       passwordStaff.id,
+       passwordForm.newPassword,
+       passwordForm.secretCode
+     )
+     if (result.success) {
+       setNotification({ type: 'success', message: 'تم تغيير كلمة المرور بنجاح' })
+       setPasswordStaff(null)
+       setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
+     } else {
+       setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+     }
+   } catch {
+     setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+   } finally {
+     setPasswordSaving(false)
+   }
+ }
+
  const roleBadge = (role: string) => {
  const map: Record<string, string> = {
  super_admin: 'bg-[#FEF2F2] text-[#DC2626]',
+ branch_admin: 'bg-[#EEF2FF] text-[#4F46E5]',
  admin: 'bg-[#FFFBEB] text-[#D97706]',
  receptionist: 'bg-[#EFF6FF] text-[#2563EB]',
  inventory_manager: 'bg-[#FAF5FF] text-[#7C3AED]',
@@ -259,6 +303,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">الاسم</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">البريد</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">الدور</th>
+ <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">الفرع</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">الحالة</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">تاريخ الإنشاء</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">إجراءات</th>
@@ -270,6 +315,9 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  <td className="px-4 py-3 text-[#111214] font-bold">{s.full_name || s.email}</td>
  <td className="px-4 py-3 text-[#111214]">{s.email}</td>
  <td className="px-4 py-3">{roleBadge(s.role)}</td>
+ <td className="px-4 py-3 text-[#62666D] text-xs">
+ {s.branch_id ? (branches.find(b => b.id === s.branch_id)?.name || '—') : 'كل الفروع'}
+ </td>
  <td className="px-4 py-3">
  {s.is_active ? (
  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] px-2.5 py-1 text-[11px] font-bold">
@@ -292,6 +340,18 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  {canUpdate && (
  <button onClick={() => handleToggleStatus(s)} disabled={actionLoading === s.id} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] disabled:opacity-50">
  {actionLoading === s.id ? <FaSpinner className="animate-spin text-xs" /> : s.is_active ? <FaToggleOff className="text-[#DC2626] text-sm" /> : <FaToggleOn className="text-[#059669] text-sm" />}
+ </button>
+ )}
+ {staffInfo?.role === 'super_admin' && (
+ <button
+   onClick={() => {
+     setPasswordStaff(s)
+     setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
+   }}
+   className="p-1.5 rounded-lg hover:bg-[#EEF2FF] text-[#4F46E5]"
+   title="تغيير كلمة المرور"
+ >
+   <FaKey className="text-xs" />
  </button>
  )}
  {canDelete && (
@@ -350,10 +410,6 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  {formErrors.full_name && <p className="text-[#DC2626] text-xs mt-1">{formErrors.full_name}</p>}
  </div>
  <div>
- <label className="text-xs font-bold text-[#62666D] mb-1 block">رقم الهاتف</label>
- <input type="tel" value={formData.phone} onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="05XXXXXXXX" dir="ltr" />
- </div>
- <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الدور *</label>
  <SelectList
    value={String(editingStaff?.role === 'super_admin' ? '' : formData.role_id)}
@@ -366,6 +422,17 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  />
  {formErrors.role_id && <p className="text-[#DC2626] text-xs mt-1">{formErrors.role_id}</p>}
  </div>
+ <div>
+ <label className="text-xs font-bold text-[#62666D] mb-1 block">الفرع</label>
+ <SelectList
+   value={String(formData.branch_id)}
+   onChange={v => setFormData(p => ({ ...p, branch_id: v }))}
+   options={branches.map(b => ({ value: b.id, label: b.name }))}
+   placeholder="بدون فرع"
+   ariaLabel="الفرع"
+   portal
+ />
+ </div>
  <div className="flex gap-3 pt-2">
  <button type="submit" disabled={formSubmitting} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2">
  {formSubmitting ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : editingStaff ? 'تحديث' : 'إضافة'}
@@ -376,6 +443,44 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  </div>
  </div>
  )}
+
+ {passwordStaff && (
+ <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md">
+     <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
+       <div>
+         <h3 className="text-[#111214] font-black">تغيير كلمة المرور</h3>
+         <p className="text-[#62666D] text-xs mt-0.5" dir="ltr">{passwordStaff.email}</p>
+       </div>
+       <button onClick={() => setPasswordStaff(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
+     </div>
+     <div className="p-6 space-y-4">
+       <p className="text-xs text-[#62666D] bg-[#F9FAFB] border border-[#E7E8EA] rounded-lg p-3">
+         لا يمكن عرض كلمة المرور الحالية. هنا يتم تعيين كلمة مرور جديدة للموظف.
+       </p>
+       <div>
+         <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الجديدة</label>
+         <input type="password" value={passwordForm.newPassword} onChange={e => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+       </div>
+       <div>
+         <label className="text-xs font-bold text-[#62666D] mb-1 block">تأكيد كلمة المرور</label>
+         <input type="password" value={passwordForm.confirmPassword} onChange={e => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+       </div>
+       <div>
+         <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الخاص</label>
+         <input type="password" value={passwordForm.secretCode} onChange={e => setPasswordForm(p => ({ ...p, secretCode: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="أدخل الرمز الخاص" />
+       </div>
+       <div className="flex gap-3 pt-2">
+         <button onClick={handleResetPassword} disabled={passwordSaving} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
+           {passwordSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : <><FaKey /> حفظ كلمة المرور</>}
+         </button>
+         <button onClick={() => setPasswordStaff(null)} className="px-4 py-2.5 bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] rounded-xl text-sm font-bold">إلغاء</button>
+       </div>
+     </div>
+   </div>
+ </div>
+ )}
+
  </div>
  )
 }
