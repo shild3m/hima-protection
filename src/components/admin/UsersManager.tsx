@@ -134,6 +134,16 @@ export default function UsersManager({ initialStaff, initialTotal }: {
    }
  }
 
+ useEffect(() => {
+   ;(async () => {
+     try {
+       const { getBranches } = await import('@/app/actions/branches')
+       const res = await getBranches()
+       if (res.success) setBranches((res.data || []).map(b => ({ id: b.id, name: b.name })))
+     } catch {}
+   })()
+ }, [])
+
  const handleOpenForm = async (s?: Staff) => {
    await Promise.all([loadRoles(), loadBranches()])
    if (s) {
