@@ -24,6 +24,21 @@ export async function resetStaffPassword(
     if (password.length > 72) {
       return { success: false as const, error: 'كلمة المرور طويلة جداً' }
     }
+    if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(password)) {
+      return { success: false as const, error: 'كلمة المرور تقبل حروف إنجليزية وأرقاماً ورموزاً خاصة فقط (@ $ ! % * ? & _)' }
+    }
+    if (!/[A-Z]/.test(password)) {
+      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل' }
+    }
+    if (!/[a-z]/.test(password)) {
+      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على حرف صغير واحد على الأقل' }
+    }
+    if (!/[0-9]/.test(password)) {
+      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل' }
+    }
+    if (!/[@$!%*?&_]/.test(password)) {
+      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على رمز خاص واحد على الأقل' }
+    }
     if (!secretCode.trim()) {
       return { success: false as const, error: 'أدخل الرمز الخاص' }
     }

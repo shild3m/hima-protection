@@ -19,6 +19,8 @@ import {
  FaUserShield,
  FaTrash,
  FaKey,
+ FaEye,
+ FaEyeSlash,
 } from 'react-icons/fa'
 
 interface Staff {
@@ -58,6 +60,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
  const [passwordStaff, setPasswordStaff] = useState<Staff | null>(null)
  const [passwordForm, setPasswordForm] = useState({ newPassword: '', confirmPassword: '', secretCode: '' })
  const [passwordSaving, setPasswordSaving] = useState(false)
+ const [showPassword, setShowPassword] = useState(false)
 
  const canCreate = hasPermission('staff', 'create')
  const canUpdate = hasPermission('staff', 'update')
@@ -347,6 +350,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
    onClick={() => {
      setPasswordStaff(s)
      setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
+     setShowPassword(false)
    }}
    className="p-1.5 rounded-lg hover:bg-[#EEF2FF] text-[#4F46E5]"
    title="تغيير كلمة المرور"
@@ -354,7 +358,7 @@ export default function UsersManager({ initialStaff, initialTotal }: {
    <FaKey className="text-xs" />
  </button>
  )}
- {canDelete && (
+ {canDelete && s.role !== 'super_admin' && (
  <button onClick={() => handleDeleteStaff(s)} disabled={actionLoading === s.id} className="p-1.5 rounded-lg hover:bg-[#FEF2F2] text-[#DC2626] disabled:opacity-50" title="حذف الموظف">
  {actionLoading === s.id ? <FaSpinner className="animate-spin text-xs" /> : <FaTrash className="text-xs" />}
  </button>
@@ -457,11 +461,21 @@ export default function UsersManager({ initialStaff, initialTotal }: {
      <div className="p-6 space-y-4">
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الجديدة</label>
-         <input type="password" value={passwordForm.newPassword} onChange={e => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+         <div className="relative">
+           <input type={showPassword ? 'text' : 'password'} value={passwordForm.newPassword} onChange={e => setPasswordForm(p => ({ ...p, newPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+           <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+             {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+           </button>
+         </div>
        </div>
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">تأكيد كلمة المرور</label>
-         <input type="password" value={passwordForm.confirmPassword} onChange={e => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+         <div className="relative">
+           <input type={showPassword ? 'text' : 'password'} value={passwordForm.confirmPassword} onChange={e => setPasswordForm(p => ({ ...p, confirmPassword: e.target.value }))} dir="ltr" className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+           <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+             {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+           </button>
+         </div>
        </div>
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الخاص</label>
