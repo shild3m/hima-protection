@@ -72,6 +72,13 @@ export async function getStockMovements(
         query = query.gt('quantity', 0)
       } else if (type === 'out') {
         query = query.lt('quantity', 0)
+      } else if (type === 'damage') {
+        // Waste / employee mistakes are recorded as a stock-out with a
+        // "[مواد تالفة]" prefix in the notes (recordWaste).
+        query = query.lt('quantity', 0).ilike('notes', '%مواد تالفة%')
+      } else if (type === 'usage') {
+        // Materials consumed for a customer's service (record_inventory_usage).
+        query = query.eq('type', 'usage')
       } else {
         query = query.eq('type', type)
       }

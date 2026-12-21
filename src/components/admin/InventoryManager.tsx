@@ -27,17 +27,23 @@ const UNIT_LABELS: Record<string, string> = {
 const HISTORY_FILTER_OPTIONS = [
  { value: 'in', label: 'إضافة' },
  { value: 'out', label: 'خصم' },
+ { value: 'usage', label: 'خصم لخدمة عميل' },
+ { value: 'damage', label: 'مواد تالفة' },
 ]
 
 function formatUnit(unit: string) {
  return UNIT_LABELS[unit] || unit
 }
 
-// The UI only exposes two movement kinds. Detailed types (purchase, usage,
-// waste, return, adjustment) stay in inventory_transactions for reporting.
-function getMovementInfo(quantity: number, notes?: string | null): { label: string; color: string } {
+// Badge label/color for both the table and the history log. Damage (waste /
+// employee mistakes) is flagged by the notes prefix written by recordWaste,
+// while customer-service consumption uses the `usage` transaction type.
+function getMovementInfo(quantity: number, type?: string | null, notes?: string | null): { label: string; color: string } {
  if (notes && notes.includes('مواد تالفة')) {
  return { label: 'مواد تالفة', color: 'text-[#EA580C] bg-[#FFF7ED]' }
+ }
+ if (type === 'usage' && quantity < 0) {
+ return { label: 'خدمة عميل', color: 'text-[#2563EB] bg-[#EFF6FF]' }
  }
  return quantity > 0
  ? { label: 'إضافة', color: 'text-[#059669] bg-[#ECFDF5]' }
@@ -287,7 +293,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <tbody>
  {visibleMaterials.map(item => {
  const latest = latestMovements[item.id]
- const latestInfo = latest ? getMovementInfo(latest.quantity, latest.notes) : null
+ const latestInfo = latest ? getMovementInfo(latest.quantity, latest.type, latest.notes) : null
  return (
  <tr key={item.id} className="border-b border-[#E7E8EA] last:border-b-0 hover:bg-[#F1F2F3]">
  <td className="px-4 py-3">
@@ -380,7 +386,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </thead>
  <tbody>
  {historyMovements.map(m => {
- const info = getMovementInfo(m.quantity, m.notes)
+ const info = getMovementInfo(m.quantity, m.type, m.notes)
  return (
  <tr key={m.id} className="border-b border-[#E7E8EA] last:border-b-0 hover:bg-[#F1F2F3]">
  <td className="px-4 py-3">
