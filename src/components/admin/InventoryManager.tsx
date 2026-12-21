@@ -15,7 +15,7 @@ interface StockMovement {
  created_at: string; created_by: string | null;
  material: { id: string; name: string; sku: string; unit: string; current_stock: number } | null;
 }
-interface LatestMovement { id: string; material_id: string; quantity: number; type: string; created_at: string }
+interface LatestMovement { id: string; material_id: string; quantity: number; type: string; notes: string | null; created_at: string }
 
 interface Pagination { page: number; pageSize: number; total: number; totalPages: number }
 type Notification = { type: 'success' | 'error'; message: string } | null
@@ -35,17 +35,21 @@ function formatUnit(unit: string) {
 
 // The UI only exposes two movement kinds. Detailed types (purchase, usage,
 // waste, return, adjustment) stay in inventory_transactions for reporting.
-function getMovementInfo(quantity: number): { label: string; color: string } {
+function getMovementInfo(quantity: number, notes?: string | null): { label: string; color: string } {
+ if (notes && notes.includes('مواد تالفة')) {
+ return { label: 'مواد تالفة', color: 'text-[#EA580C] bg-[#FFF7ED]' }
+ }
  return quantity > 0
  ? { label: 'إضافة', color: 'text-[#059669] bg-[#ECFDF5]' }
  : { label: 'خصم', color: 'text-[#DC2626] bg-[#FEF2F2]' }
 }
 
-type ActionType = 'in' | 'out'
+type ActionType = 'in' | 'out' | 'damage'
 
 const ACTION_LABELS: Record<ActionType, { title: string; icon: React.ReactNode }> = {
  in: { title: 'إضافة للمخزون', icon: <FaPlus className="text-[#059669]" /> },
  out: { title: 'خصم من المخزون', icon: <FaMinus className="text-[#DC2626]" /> },
+ damage: { title: 'إضافة مواد تالفة', icon: <FaExclamationTriangle className="text-[#EA580C]" /> },
 }
 
 export default function InventoryManager({ initialMaterials, initialAvailability, initialLatestMovements }: {
@@ -59,6 +63,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  const [latestMovements, setLatestMovements] = useState<Record<string, LatestMovement>>(initialLatestMovements ?? {})
  const [loading, setLoading] = useState(initialAvailability === undefined)
  const [search, setSearch] = useState('')
+ const [filterMaterial, setFilterMaterial] = useState('')
  const [notification, setNotification] = useState<Notification>(null)
  const [showAction, setShowAction] = useState<ActionType | null>(null)
  const [actionForm, setActionForm] = useState({ material_id: '', quantity: 1, direction: 'in' as 'in' | 'out', notes: '' })
@@ -140,7 +145,12 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  }, [historyMaterial, historyType, historyPage])
 
  const openAction = (direction: ActionType) => {
- setActionForm({ material_id: '', quantity: 1, direction, notes: '' })
+ setActionForm({
+ material_id: '',
+ quantity: 1,
+ direction: direction === 'damage' ? 'out' : direction,
+ notes: '',
+ })
  setShowAction(direction)
  setActionError('')
  }
@@ -156,13 +166,18 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  try {
  if (!actionForm.material_id) { setActionError('اختر المادة'); return }
  if (actionForm.quantity <= 0) { setActionError('الكمية يجب أن تكون أكبر من صفر'); return }
+ if (showAction === 'damage' && !actionForm.notes.trim()) { setActionError('الملاحظات مطلوبة عند تسجيل مواد تالفة'); return }
 
- const { adjustStock } = await import('@/app/actions/inventory')
- const res = await adjustStock({ material_id: actionForm.material_id, quantity: actionForm.quantity, direction: actionForm.direction, notes: actionForm.notes || null })
+ const { adjustStock, recordWaste } = await import('@/app/actions/inventory')
+ const res = showAction === 'damage'
+ ? await recordWaste({ material_id: actionForm.material_id, quantity: actionForm.quantity, notes: actionForm.notes.trim() })
+ : await adjustStock({ material_id: actionForm.material_id, quantity: actionForm.quantity, direction: actionForm.direction, notes: actionForm.notes || null })
  if (!res.success) {
  setActionError(res.error || 'حدث خطأ'); return
  }
- setNotification({ type: 'success', message: `تم ${actionForm.direction === 'in' ? 'إضافة' : 'خصم'} ${actionForm.quantity} من المخزون` })
+ setNotification({ type: 'success', message: showAction === 'damage'
+  ? `تم تسجيل ${actionForm.quantity} كمواد تالفة`
+  : `تم ${actionForm.direction === 'in' ? 'إضافة' : 'خصم'} ${actionForm.quantity} من المخزون` })
 
  setShowAction(null)
  setActionForm({ material_id: '', quantity: 1, direction: 'in', notes: '' })
@@ -184,9 +199,10 @@ export default function InventoryManager({ initialMaterials, initialAvailability
 
  const term = search.trim().toLowerCase()
  const visibleMaterials = availability.filter(item =>
- !term
- || item.name.toLowerCase().includes(term)
- || (item.sku || '').toLowerCase().includes(term)
+ (!filterMaterial || item.id === filterMaterial)
+ && (!term
+  || item.name.toLowerCase().includes(term)
+  || (item.sku || '').toLowerCase().includes(term))
  )
 
  return (
@@ -203,6 +219,9 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </button>
  <button onClick={() => openAction('out')} className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors">
  <FaMinus className="text-xs" /> خصم مواد
+ </button>
+ <button onClick={() => openAction('damage')} className="flex items-center gap-2 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors">
+ <FaExclamationTriangle className="text-xs" /> إضافة مواد تالفة
  </button>
  </div>
  )}
@@ -221,6 +240,19 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <div className="flex-1">
  <h2 className="text-sm font-black text-[#111214]">المواد</h2>
  <p className="text-[11px] text-[#62666D] mt-1">الرصيد الفعلي والمحجوز والمتاح لكل مادة</p>
+ </div>
+ <div className="w-full sm:w-56">
+ <SelectList
+ value={filterMaterial}
+ onChange={v => setFilterMaterial(v)}
+ options={[{ value: '', label: 'كل المواد' }, ...availability.map(m => ({ value: m.id, label: m.name }))]}
+ placeholder="كل المواد"
+ icon={<FaFilter />}
+ searchable
+ searchPlaceholder="ابحث عن مادة..."
+ emptyText="لا توجد مواد"
+ ariaLabel="فلتر حسب المادة"
+ />
  </div>
  <div className="relative w-full sm:w-64">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA0A6] text-xs pointer-events-none" />
@@ -255,7 +287,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <tbody>
  {visibleMaterials.map(item => {
  const latest = latestMovements[item.id]
- const latestInfo = latest ? getMovementInfo(latest.quantity) : null
+ const latestInfo = latest ? getMovementInfo(latest.quantity, latest.notes) : null
  return (
  <tr key={item.id} className="border-b border-[#E7E8EA] last:border-b-0 hover:bg-[#F1F2F3]">
  <td className="px-4 py-3">
@@ -348,7 +380,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </thead>
  <tbody>
  {historyMovements.map(m => {
- const info = getMovementInfo(m.quantity)
+ const info = getMovementInfo(m.quantity, m.notes)
  return (
  <tr key={m.id} className="border-b border-[#E7E8EA] last:border-b-0 hover:bg-[#F1F2F3]">
  <td className="px-4 py-3">
@@ -430,13 +462,13 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </div>
  </div>
  <div>
- <label htmlFor="action-notes" className="block text-[#62666D] text-xs font-bold mb-1.5">ملاحظات</label>
+ <label htmlFor="action-notes" className="block text-[#62666D] text-xs font-bold mb-1.5">ملاحظات {showAction === 'damage' && <span className="text-[#DC2626]">*</span>}</label>
  <textarea id="action-notes" value={actionForm.notes} onChange={e => { setActionForm({ ...actionForm, notes: e.target.value }); setActionError('') }} rows={2}
  className="w-full px-3 py-2.5 bg-white border border-[#E7E8EA] rounded-xl text-[#111214] text-sm shadow-sm transition-all hover:border-[#DC2626]/40 focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 resize-none" />
  </div>
  <div className="flex gap-3 pt-2">
- <button onClick={handleAction} disabled={saving || !actionForm.material_id || actionForm.quantity <= 0}
- className={`flex-1 h-11 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold shadow-sm transition-colors ${showAction === 'in' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}>
+ <button onClick={handleAction} disabled={saving || !actionForm.material_id || actionForm.quantity <= 0 || (showAction === 'damage' && !actionForm.notes.trim())}
+ className={`flex-1 h-11 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold shadow-sm transition-colors ${showAction === 'in' ? 'bg-green-600 hover:bg-green-700' : showAction === 'damage' ? 'bg-orange-600 hover:bg-orange-700' : 'bg-red-600 hover:bg-red-700'}`}>
  {saving ? <FaSpinner className="animate-spin inline" /> : 'تطبيق'}
  </button>
  <button onClick={() => { setShowAction(null); setActionError('') }} className="px-6 h-11 bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#111214] rounded-xl text-sm font-bold transition-colors">إلغاء</button>

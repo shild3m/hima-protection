@@ -109,7 +109,7 @@ export async function getLatestStockMovements() {
     const supabase = await createClient()
     const { data, error } = await supabase
       .from('inventory_transactions')
-      .select('id, material_id, quantity, type, created_at')
+      .select('id, material_id, quantity, type, notes, created_at')
       .order('created_at', { ascending: false })
       .limit(1000)
 
@@ -125,6 +125,7 @@ export async function getLatestStockMovements() {
       material_id: string
       quantity: number
       type: string
+      notes: string | null
       created_at: string
     }> = {}
     for (const row of data || []) {
@@ -273,7 +274,7 @@ export async function recordWaste(input: z.infer<typeof WasteSchema>) {
       p_material_id: validated.material_id,
       p_quantity: validated.quantity,
       p_direction: 'out',
-      p_notes: `[هدر] ${validated.notes}`,
+      p_notes: `[مواد تالفة] ${validated.notes}`,
       p_idempotency_key: idempotencyKey,
     })
 
