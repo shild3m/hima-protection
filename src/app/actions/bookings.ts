@@ -402,25 +402,6 @@ export async function updateBookingStatus(
 
     let reservedForTransition = false
 
-    // Reserve service materials before allowing the booking to enter service.
-    // Reservation does not reduce physical stock; it prevents another booking
-    // from consuming the same units before this booking is invoiced.
-    if (newStatus === 'in_progress' || newStatus === 'completed') {
-      const { data: inventoryResult, error: inventoryError } = await supabase.rpc(
-        'reserve_booking_materials',
-        { p_booking_id: id },
-      )
-
-      if (inventoryError || !inventoryResult?.success) {
-        return {
-          success: false as const,
-          error: formatInventoryShortage(inventoryResult, inventoryError),
-          inventoryShortage: true as const,
-        }
-      }
-      reservedForTransition = true
-    }
-
     // ── Vehicle registration ──────────────────────────────────────────
     // "new" / "contacted" never register a car. The car appears only when the
     // booking enters service, and only with its serial number — the serial
@@ -542,11 +523,61 @@ export async function updateBookingStatus(
       }
     }
 
-    const updatePayload: Record<string, unknown> = { status: newStatus }
+    // Link the vehicle before reserving materials: required quantities depend
+    // on the vehicle's size, and a booking created from the browser has no
+    // vehicle yet when the completion popup is submitted.
+    const linkedVehicleForTransition =
+      newStatus === 'in_progress' && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
 
-    if (newStatus === 'in_progress' && targetVehicleId && targetVehicleId !== existing.vehicle_id) {
-      updatePayload.vehicle_id = targetVehicleId
+    const restoreVehicleLink = async () => {
+      if (!linkedVehicleForTransition) return
+      try {
+        await supabase
+          .from('bookings')
+          .update({ vehicle_id: existing.vehicle_id ?? null })
+          .eq('id', id)
+      } catch { /* best effort */ }
     }
+
+    if (linkedVehicleForTransition) {
+      const { error: linkError } = await supabase
+        .from('bookings')
+        .update({ vehicle_id: targetVehicleId })
+        .eq('id', id)
+        .eq('status', existing.status)
+
+      if (linkError) {
+        if (registeredVehicleId) {
+          try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
+        }
+        return { success: false as const, error: 'تعذر ربط السيارة بالحجز' }
+      }
+    }
+
+    // Reserve service materials with the final vehicle size before allowing
+    // the booking to enter service. Reservation does not reduce physical
+    // stock; it prevents another booking from consuming the same units.
+    if (newStatus === 'in_progress' || newStatus === 'completed') {
+      const { data: inventoryResult, error: inventoryError } = await supabase.rpc(
+        'reserve_booking_materials',
+        { p_booking_id: id },
+      )
+
+      if (inventoryError || !inventoryResult?.success) {
+        await restoreVehicleLink()
+        if (registeredVehicleId) {
+          try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
+        }
+        return {
+          success: false as const,
+          error: formatInventoryShortage(inventoryResult, inventoryError),
+          inventoryShortage: true as const,
+        }
+      }
+      reservedForTransition = true
+    }
+
+    const updatePayload: Record<string, unknown> = { status: newStatus }
 
     // Rolling back to "new"/"contacted" releases the registration again.
     const serviceToUnregistered =
@@ -585,6 +616,7 @@ export async function updateBookingStatus(
 
     if (error) {
       console.error('Update booking status error:', error)
+      await restoreVehicleLink()
       if (registeredVehicleId) {
         try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
       }
@@ -602,6 +634,7 @@ export async function updateBookingStatus(
     }
 
     if (!data) {
+      await restoreVehicleLink()
       if (registeredVehicleId) {
         try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
       }

@@ -90,6 +90,43 @@ interface Stats {
 
 type Notification = { type: 'success' | 'error'; message: string; action?: { label: string; href: string } } | null
 
+function NotificationBanner({
+  notification,
+  onClose,
+  overlay = false,
+}: {
+  notification: NonNullable<Notification>
+  onClose: () => void
+  overlay?: boolean
+}) {
+  return (
+    <div
+      dir="rtl"
+      className={`${overlay ? 'fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[min(560px,calc(100vw-2rem))] shadow-2xl shadow-black/30' : 'relative shadow-lg shadow-black/[0.04]'} overflow-hidden rounded-2xl border-2 px-5 py-4 animate-slide-up ${
+        notification.type === 'success' ? 'bg-[#F0FDF4] border-[#A7F3D0]' : 'bg-[#FEF2F2] border-[#FECACA]'
+      }`}
+    >
+      <div className="flex items-center gap-3">
+      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+        notification.type === 'success' ? 'bg-[#A7F3D0]/40 text-[#059669]' : 'bg-[#FECACA]/40 text-[#DC2626]'
+      }`}>
+      {notification.type === 'success' ? <FaCheckCircle className="text-lg" /> : <FaExclamationTriangle className="text-lg" />}
+      </div>
+       <p className="flex-1 min-w-0 font-black text-[15px] text-[#111214]">{notification.message}</p>
+       {notification.action && (
+       <a href={notification.action.href} className="shrink-0 rounded-lg bg-[#DC2626] px-3 py-2 text-xs font-black text-white hover:bg-[#B91C1C] transition-colors">
+       {notification.action.label}
+       </a>
+       )}
+       <button onClick={onClose} className="opacity-40 hover:opacity-100 transition shrink-0" aria-label="إغلاق">
+      <FaTimes className="text-sm" />
+      </button>
+      </div>
+      <span className={`absolute bottom-0 left-0 right-0 h-1 ${notification.type === 'success' ? 'bg-[#34D399]' : 'bg-[#F87171]'} animate-toast-progress`} />
+    </div>
+  )
+}
+
 const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const WEEKDAY_HEADERS = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
 const toArabicDate = (iso: string) => {
@@ -345,7 +382,7 @@ useEffect(() => {
 
  useEffect(() => {
  if (!notification) return
- const t = setTimeout(() => setNotification(null), 4000)
+ const t = setTimeout(() => setNotification(null), notification.type === 'error' ? 6000 : 4000)
  return () => clearTimeout(t)
   }, [notification])
 
@@ -1065,6 +1102,12 @@ const statusIcon = (status: string) => {
  const invoicePayments = invoiceView.data?.payments || []
  const invoiceIsPartial = !!invoiceView.data && (invoicePayments.length > 1 || invoiceView.data.paid_amount < invoiceView.data.total)
 
+const anyPopupOpen = Boolean(
+  viewingBooking || showCreateForm || deleteTarget || bulkDeleteOpen ||
+  invoiceView.data || vehiclePrompt || completePrompt || paymentPrompt ||
+  unpaidPrompt || invoiceStatusPrompt,
+)
+
 return (
   <div className="space-y-6">
 
@@ -1141,29 +1184,12 @@ return (
   )}
   </div>
 
-  {/* ===== Toast (under search, above list) ===== */}
-  {notification && (
-  <div className={`relative overflow-hidden rounded-2xl border-2 px-5 py-4 shadow-lg shadow-black/[0.04] animate-slide-up ${
-  notification.type === 'success' ? 'bg-[#F0FDF4] border-[#A7F3D0]' : 'bg-[#FEF2F2] border-[#FECACA]'
-  }`}>
-  <div className="flex items-center gap-3">
-  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-  notification.type === 'success' ? 'bg-[#A7F3D0]/40 text-[#059669]' : 'bg-[#FECACA]/40 text-[#DC2626]'
-  }`}>
-  {notification.type === 'success' ? <FaCheckCircle className="text-lg" /> : <FaExclamationTriangle className="text-lg" />}
-  </div>
-   <p className="flex-1 min-w-0 font-black text-[15px] text-[#111214]">{notification.message}</p>
-   {notification.action && (
-   <a href={notification.action.href} className="shrink-0 rounded-lg bg-[#DC2626] px-3 py-2 text-xs font-black text-white hover:bg-[#B91C1C] transition-colors">
-   {notification.action.label}
-   </a>
-   )}
-   <button onClick={() => setNotification(null)} className="opacity-40 hover:opacity-100 transition shrink-0">
-  <FaTimes className="text-sm" />
-  </button>
-  </div>
-  <span className={`absolute bottom-0 left-0 right-0 h-1 ${notification.type === 'success' ? 'bg-[#34D399]' : 'bg-[#F87171]'} animate-toast-progress`} />
-  </div>
+  {/* ===== Toast (under search, or above an open popup) ===== */}
+  {notification && !anyPopupOpen && (
+    <NotificationBanner notification={notification} onClose={() => setNotification(null)} />
+  )}
+  {notification && anyPopupOpen && (
+    <NotificationBanner notification={notification} onClose={() => setNotification(null)} overlay />
   )}
 
   {/* ===== Bulk selection bar (super admin) ===== */}
