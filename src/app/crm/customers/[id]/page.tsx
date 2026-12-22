@@ -387,7 +387,7 @@ export default function CustomerDetailPage() {
             placeholder="أضف ملاحظة..."
             className="input-light flex-1"
             onKeyDown={(e) => e.key === "Enter" && handleAddNote()}
-          />
+           autoComplete="off"/>
           <button
             onClick={handleAddNote}
             disabled={addingNote || !noteContent.trim()}
@@ -449,7 +449,7 @@ export default function CustomerDetailPage() {
                     setEditData({ ...editData, full_name: e.target.value })
                   }
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">
@@ -465,7 +465,7 @@ export default function CustomerDetailPage() {
                   maxLength={10}
                   inputMode="numeric"
                   dir="rtl"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">
@@ -479,7 +479,7 @@ export default function CustomerDetailPage() {
                   }
                   className="input-light w-full"
                   dir="ltr"
-                />
+                 autoComplete="off"/>
               </div>
             </div>
             <div className="flex gap-3 mt-6">
@@ -527,7 +527,7 @@ export default function CustomerDetailPage() {
                   }
                   className="input-light w-full"
                   placeholder="مثال: تويوتا"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">
@@ -541,7 +541,7 @@ export default function CustomerDetailPage() {
                   }
                   className="input-light w-full"
                   placeholder="مثال: كامري"
-                />
+                 autoComplete="off"/>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -559,7 +559,7 @@ export default function CustomerDetailPage() {
                     className="input-light w-full"
                     placeholder="2024"
                     dir="ltr"
-                  />
+                   autoComplete="off"/>
                 </div>
                 <div>
                   <label className="label-light">
@@ -573,7 +573,7 @@ export default function CustomerDetailPage() {
                     }
                     className="input-light w-full"
                     placeholder="أبيض"
-                  />
+                   autoComplete="off"/>
                 </div>
               </div>
               <div>
@@ -591,7 +591,7 @@ export default function CustomerDetailPage() {
                   }
                   className="input-light w-full"
                   placeholder="أ ب ج 1234"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">
@@ -608,7 +608,7 @@ export default function CustomerDetailPage() {
                   placeholder="أرقام فقط"
                   dir="ltr"
                   maxLength={32}
-                />
+                 autoComplete="off"/>
               </div>
             </div>
             <div className="flex gap-3 mt-6">

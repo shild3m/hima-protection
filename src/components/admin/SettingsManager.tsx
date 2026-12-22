@@ -254,7 +254,7 @@ export default function SettingsManager() {
          checked={maintenanceMode}
          onChange={e => { setMaintenanceError(''); if (e.target.checked) setConfirmMaintOpen(true); else void applyMaintenance(false) }}
          className="peer sr-only"
-       />
+        autoComplete="off"/>
        <span className="relative block w-12 h-7 rounded-full bg-[#E7E8EA] peer-checked:bg-[#DC2626] transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:-translate-x-5" />
      </label>
    </div>
@@ -296,7 +296,7 @@ export default function SettingsManager() {
          
           placeholder="05XXXXXXXX"
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
-        />
+         autoComplete="off"/>
       </div>
 
       <div className="flex items-end pb-2">
@@ -310,7 +310,7 @@ export default function SettingsManager() {
 
             }}
             className="peer sr-only"
-          />
+           autoComplete="off"/>
           <span className="relative block w-11 h-6 rounded-full bg-[#E7E8EA] peer-checked:bg-[#059669] transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:-translate-x-5" />
           <span className="text-xs font-bold text-[#4B4F55]">استخدام واتس برقم آخر</span>
         </label>
@@ -328,7 +328,7 @@ export default function SettingsManager() {
          
           placeholder="9665XXXXXXXX"
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#059669] shadow-sm"
-        />
+         autoComplete="off"/>
       </div>
     )}
 
@@ -454,7 +454,7 @@ export default function SettingsManager() {
  placeholder="الرمز الحالي..."
  dir="ltr"
  autoFocus
- />
+  autoComplete="new-password"/>
  <button type="button" onClick={() => setShowCurrentToken(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showCurrentToken ? 'إخفاء الرمز' : 'إظهار الرمز'}>
  {showCurrentToken ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
  </button>
@@ -477,7 +477,7 @@ export default function SettingsManager() {
  className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
  placeholder="رمز سري جديد..."
  dir="ltr"
- />
+  autoComplete="new-password"/>
  <button type="button" onClick={() => setShowNewToken(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showNewToken ? 'إخفاء الرمز' : 'إظهار الرمز'}>
  {showNewToken ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
  </button>

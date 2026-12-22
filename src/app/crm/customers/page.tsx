@@ -132,7 +132,7 @@ export default function CustomersPage() {
               }}
               className="input-light w-full pr-10"
               dir="rtl"
-            />
+             autoComplete="off"/>
           </div>
           <div>
             <SelectList
@@ -306,7 +306,7 @@ export default function CustomersPage() {
                   }
                   className="input-light w-full"
                   placeholder="الاسم الكامل"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">
@@ -323,7 +323,7 @@ export default function CustomersPage() {
                   maxLength={10}
                   inputMode="numeric"
                   dir="rtl"
-                />
+                 autoComplete="off"/>
                 <p className="text-[#9A9DA3] text-[11px] mt-1">يبدأ بـ 0 · 10 أرقام</p>
               </div>
               <div>
@@ -339,7 +339,7 @@ export default function CustomersPage() {
                   className="input-light w-full"
                   placeholder="email@example.com"
                   dir="ltr"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">

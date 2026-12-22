@@ -115,6 +115,7 @@ export default function GlobalSearch({ permissions }: GlobalSearchProps) {
               <input
                 ref={inputRef}
                 type="search"
+                autoComplete="off"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="بحث عن عملاء، سيارات، حجوزات، فواتير..."

@@ -169,7 +169,7 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input type="text" placeholder="بحث بالاسم أو الرمز..." value={search}
  onChange={e => setSearch(e.target.value)}
- className="w-full pr-10 pl-4 py-3 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-[16px] placeholder:text-[16px] placeholder:text-[#62666D] focus:outline-none focus:border-[#DC2626]" />
+ className="w-full pr-10 pl-4 py-3 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-[16px] placeholder:text-[16px] placeholder:text-[#62666D] focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
 
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
@@ -256,13 +256,13 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">اسم المادة *</label>
  <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
- className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]" />
+ className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
  <div className="grid grid-cols-2 gap-4">
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">الرمز *</label>
  <input type="text" value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })}
- className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]" />
+ className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">الوحدة *</label>
@@ -278,17 +278,17 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">الحد الأدنى</label>
  <input type="number" value={form.min_stock} onChange={e => setForm({ ...form, min_stock: Number(e.target.value) })} min={0}
- className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]" />
+ className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">الحد الأقصى</label>
  <input type="number" value={form.max_stock} onChange={e => setForm({ ...form, max_stock: e.target.value })} min={0}
- className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]" />
+ className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
  <div>
  <label className="block text-[#62666D] text-xs font-bold mb-1">التكلفة</label>
  <input type="number" value={form.cost_per_unit} onChange={e => setForm({ ...form, cost_per_unit: Number(e.target.value) })} min={0} step={0.01}
- className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]" />
+ className="w-full px-3 py-2 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-sm focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
  </div>
  <div>

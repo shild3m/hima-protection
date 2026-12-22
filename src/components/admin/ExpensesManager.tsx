@@ -226,7 +226,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  value={search}
  onChange={e => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
- />
+  autoComplete="off"/>
  </div>
  {canCreate && (
  <button
@@ -258,7 +258,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  onChange={e => setFormTitle(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-lg px-3 py-2 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
  placeholder="عنوان المصروف"
- />
+  autoComplete="off"/>
  </div>
  <div>
  <label className="block text-xs font-bold text-[#62666D] mb-1.5">المبلغ (ر.س) *</label>
@@ -270,7 +270,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  onChange={e => setFormAmount(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-lg px-3 py-2 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
  placeholder="0.00"
- />
+  autoComplete="off"/>
  </div>
  <div>
  <label className="block text-xs font-bold text-[#62666D] mb-1.5">التاريخ *</label>
@@ -279,7 +279,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  value={formDate}
  onChange={e => setFormDate(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-lg px-3 py-2 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
- />
+  autoComplete="off"/>
  </div>
  <div>
  <label className="block text-xs font-bold text-[#62666D] mb-1.5">ملاحظات</label>
@@ -289,7 +289,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  onChange={e => setFormNotes(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-lg px-3 py-2 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
  placeholder="ملاحظات (اختياري)"
- />
+  autoComplete="off"/>
  </div>
  </div>
  <div className="flex justify-end gap-2 mt-4">

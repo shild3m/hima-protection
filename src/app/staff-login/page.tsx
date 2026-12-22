@@ -114,7 +114,7 @@ export default function StaffLoginPage() {
             <p className="text-[#A0A0B8]">تسجيل الدخول للموظفين والشركاء</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
             {error && (
               <div className="bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#F87171] text-sm rounded-xl px-4 py-3 text-center font-semibold">
                 {error}
@@ -128,7 +128,7 @@ export default function StaffLoginPage() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                autoComplete="email"
+                autoComplete="off"
                 className="input"
                 placeholder="admin@example.com"
                 dir="ltr"
@@ -143,7 +143,7 @@ export default function StaffLoginPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   className="input pr-11"
                   placeholder="••••••••"
                 />

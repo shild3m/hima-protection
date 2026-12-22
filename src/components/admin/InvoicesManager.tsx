@@ -526,7 +526,7 @@ const handleOpenRefund = (invoiceId: string) => {
  value={search}
  onChange={e => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
- />
+  autoComplete="off"/>
  </div>
  <SelectList
  value={String(statusFilter)}
@@ -1097,16 +1097,16 @@ const handleOpenRefund = (invoiceId: string) => {
   </div>
   <div>
   <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">الوصف *</label>
-  <input type="text" value={item.description} onChange={e => { const items = [...createFormData.items]; items[idx].description = e.target.value; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="وصف العنصر" />
+  <input type="text" value={item.description} onChange={e => { const items = [...createFormData.items]; items[idx].description = e.target.value; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="وصف العنصر"  autoComplete="off"/>
   </div>
   <div className="grid grid-cols-3 gap-2">
   <div>
   <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">الكمية</label>
-  <input type="number" min="1" value={item.quantity} onChange={e => { const items = [...createFormData.items]; items[idx].quantity = parseInt(e.target.value) || 1; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+  <input type="number" min="1" value={item.quantity} onChange={e => { const items = [...createFormData.items]; items[idx].quantity = parseInt(e.target.value) || 1; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
   </div>
   <div>
   <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">سعر الوحدة</label>
-  <input type="number" min="0" step="0.01" value={item.unit_price} onChange={e => { const items = [...createFormData.items]; items[idx].unit_price = parseFloat(e.target.value) || 0; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+  <input type="number" min="0" step="0.01" value={item.unit_price} onChange={e => { const items = [...createFormData.items]; items[idx].unit_price = parseFloat(e.target.value) || 0; setCreateFormData(p => ({ ...p, items })) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
   </div>
   <div>
   <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">خدمة مرفقة</label>
@@ -1129,11 +1129,11 @@ const handleOpenRefund = (invoiceId: string) => {
   <div className="grid grid-cols-2 gap-3">
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">الخصم</label>
-  <input type="number" min="0" step="0.01" value={createFormData.discount} onChange={e => setCreateFormData(p => ({ ...p, discount: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+  <input type="number" min="0" step="0.01" value={createFormData.discount} onChange={e => setCreateFormData(p => ({ ...p, discount: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">نسبة الضريبة (%)</label>
-  <input type="number" min="0" max="100" step="0.01" value={createFormData.tax_rate} onChange={e => setCreateFormData(p => ({ ...p, tax_rate: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+  <input type="number" min="0" max="100" step="0.01" value={createFormData.tax_rate} onChange={e => setCreateFormData(p => ({ ...p, tax_rate: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
   </div>
   </div>
 
@@ -1173,15 +1173,15 @@ const handleOpenRefund = (invoiceId: string) => {
  <button type="button" onClick={() => setEditItems(p => p.filter((_, i) => i !== idx))} className="text-[#DC2626] hover:text-[#9B1B30]"><FaTrash className="text-xs" /></button>
  )}
  </div>
- <input type="text" value={item.description} onChange={e => { const items = [...editItems]; items[idx].description = e.target.value; setEditItems(items) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="وصف العنصر" />
+ <input type="text" value={item.description} onChange={e => { const items = [...editItems]; items[idx].description = e.target.value; setEditItems(items) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="وصف العنصر"  autoComplete="off"/>
  <div className="grid grid-cols-2 gap-2">
  <div>
  <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">الكمية</label>
- <input type="number" min="1" value={item.quantity} onChange={e => { const items = [...editItems]; items[idx].quantity = parseInt(e.target.value) || 1; setEditItems(items) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+ <input type="number" min="1" value={item.quantity} onChange={e => { const items = [...editItems]; items[idx].quantity = parseInt(e.target.value) || 1; setEditItems(items) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
  </div>
  <div>
  <label className="text-[10px] font-bold text-[#62666D] mb-0.5 block">سعر الوحدة</label>
- <input type="number" min="0" step="0.01" value={item.unit_price} onChange={e => { const items = [...editItems]; items[idx].unit_price = parseFloat(e.target.value) || 0; setEditItems(items) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+ <input type="number" min="0" step="0.01" value={item.unit_price} onChange={e => { const items = [...editItems]; items[idx].unit_price = parseFloat(e.target.value) || 0; setEditItems(items) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2.5 py-2 text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
  </div>
  </div>
  </div>
@@ -1193,11 +1193,11 @@ const handleOpenRefund = (invoiceId: string) => {
  <div className="grid grid-cols-2 gap-3">
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الخصم</label>
- <input type="number" min="0" step="0.01" value={editFormData.discount} onChange={e => setEditFormData(p => ({ ...p, discount: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+ <input type="number" min="0" step="0.01" value={editFormData.discount} onChange={e => setEditFormData(p => ({ ...p, discount: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">نسبة الضريبة (%)</label>
- <input type="number" min="0" max="100" step="0.01" value={editFormData.tax_rate} onChange={e => setEditFormData(p => ({ ...p, tax_rate: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+ <input type="number" min="0" max="100" step="0.01" value={editFormData.tax_rate} onChange={e => setEditFormData(p => ({ ...p, tax_rate: parseFloat(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
  </div>
  </div>
 

@@ -213,7 +213,7 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
                   value={editData.business_name}
                   onChange={(e) => setEditData({ ...editData, business_name: e.target.value })}
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">رقم الهاتف</label>
@@ -222,7 +222,7 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
                   value={editData.phone}
                   onChange={(e) => setEditData({ ...editData, phone: e.target.value })}
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">البريد الإلكتروني</label>
@@ -231,7 +231,7 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
                   value={editData.email}
                   onChange={(e) => setEditData({ ...editData, email: e.target.value })}
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">العنوان</label>
@@ -240,7 +240,7 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
                   value={editData.address}
                   onChange={(e) => setEditData({ ...editData, address: e.target.value })}
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">الحالة</label>

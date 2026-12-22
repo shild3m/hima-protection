@@ -409,7 +409,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   placeholder="example_role"
                   dir="ltr"
                   className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">الوصف</label>
@@ -418,7 +418,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   onChange={(e) => setNewRole((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="وصف مختصر للدور"
                   className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
-                />
+                 autoComplete="off"/>
               </div>
               <div className="flex items-center gap-3 pt-2">
                 <button
@@ -457,7 +457,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                     disabled={selectedRole.name === 'super_admin'}
                     dir="ltr"
                     className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#111214] outline-none focus:border-[#DC2626] disabled:bg-[#F3F4F6]"
-                  />
+                   autoComplete="off"/>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-[#62666D] mb-1">الوصف</label>
@@ -465,7 +465,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                     value={editMeta.description}
                     onChange={(e) => setEditMeta((prev) => ({ ...prev, description: e.target.value }))}
                     className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
-                  />
+                   autoComplete="off"/>
                 </div>
               </div>
               <button
@@ -491,7 +491,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="ابحث عن صلاحية..."
                   className="rounded-lg border border-[#E7E8EA] py-2 pr-8 pl-3 text-xs outline-none focus:border-[#DC2626] w-56"
-                />
+                 autoComplete="off"/>
               </div>
             </div>
 
@@ -530,7 +530,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                                 checked={checked}
                                 disabled={locked}
                                 onChange={(e) => handleToggle(p.id, e.target.checked)}
-                              />
+                               autoComplete="off"/>
                               {checked && <FaCheck className="text-[9px]" />}
                               {ACTION_LABELS[p.action] || p.action}
                             </label>

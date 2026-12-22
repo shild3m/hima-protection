@@ -227,7 +227,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  }
 
  return (
- <form onSubmit={handleSubmit} className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-4 sm:p-6">
+ <form onSubmit={handleSubmit} className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-4 sm:p-6" autoComplete="off">
  {/* Header */}
  <div className="flex items-center justify-between mb-6">
  <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
@@ -269,7 +269,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
   onChange={(e) => setName(e.target.value)}
   className="input-light"
   placeholder="مثال: tinting سيارات"
-  />
+   autoComplete="off"/>
   {errors.name && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.name}</p>}
   </div>
 
@@ -310,7 +310,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  maxLength={500}
  className="input-light"
  placeholder="وصف مختصر للخدمة"
- />
+  autoComplete="off"/>
  </div>
 
  {/* Description */}
@@ -347,7 +347,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  onChange={(e) => setBasePrice(e.target.value)}
  className="input-light"
  placeholder="0"
- />
+  autoComplete="off"/>
  {errors.basePrice && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.basePrice}</p>}
  </div>
 
@@ -361,7 +361,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  onChange={(e) => setDurationMinutes(e.target.value)}
  className="input-light"
  placeholder="اختياري"
- />
+  autoComplete="off"/>
  {errors.durationMinutes && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.durationMinutes}</p>}
  </div>
 
@@ -374,7 +374,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  onChange={(e) => setDisplayOrder(e.target.value)}
  className="input-light"
  placeholder="0"
- />
+  autoComplete="off"/>
  </div>
  </div>
  </div>
@@ -437,7 +437,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
   accept="image/jpeg,image/png,image/webp,image/gif"
   onChange={handleImageSelect}
   className="hidden"
-  />
+   autoComplete="off"/>
   <p className="text-[#62666D] text-xs leading-6">
   ارفع صورة من جهازك وستظهر مباشرة في بطاقة الخدمة على الموقع.
   </p>

@@ -376,7 +376,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-3 text-[#111214] text-[16px] focus:outline-none focus:border-[#FECACA] placeholder:text-[16px] placeholder:text-[#62666D]"
- />
+  autoComplete="off"/>
  {search && (
  <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214] transition" aria-label="مسح البحث">
  <FaTimes className="text-xs" />
@@ -412,7 +412,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  checked={allSelected}
  onChange={toggleSelectAll}
  className="w-4 h-4 accent-[#DC2626] cursor-pointer"
- />
+  autoComplete="off"/>
  تحديد الكل ({customers.length})
  </label>
  {selectedIds.length > 0 && (
@@ -461,7 +461,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  onChange={() => toggleSelected(customer.id)}
  aria-label={`تحديد ${customer.full_name}`}
  className="w-4 h-4 accent-[#DC2626] shrink-0 cursor-pointer"
- />
+  autoComplete="off"/>
  )}
  <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border ${
  customer.is_active
@@ -921,7 +921,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
   checked={deleteConfirmed}
   onChange={e => { setDeleteConfirmed(e.target.checked); setDeleteError('') }}
   className="mt-0.5 accent-[#DC2626]"
-  />
+   autoComplete="off"/>
   <span className="text-[11px] font-bold text-[#4B4F55] leading-relaxed">{deleteTargets.length > 1 ? 'نعم، احذف العملاء المحددين وجميع سجلاتهم نهائيًا.' : 'نعم، احذف العميل وجميع سجلاته نهائيًا.'}</span>
   </label>
 
@@ -944,7 +944,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
   placeholder="أدخل الرمز الخاص..."
   dir="ltr"
   className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 pl-10 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
-  />
+   autoComplete="new-password"/>
   <button type="button" onClick={() => setShowDeleteCode(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showDeleteCode ? 'إخفاء الرمز' : 'إظهار الرمز'}>
   {showDeleteCode ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
   </button>

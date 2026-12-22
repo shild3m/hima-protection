@@ -268,7 +268,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  placeholder="ابحث عن مادة..."
  aria-label="بحث في المواد"
  className="w-full h-9 pr-9 pl-3 bg-white border border-[#E7E8EA] rounded-xl text-[#111214] text-xs font-bold shadow-sm transition-all hover:border-[#DC2626]/40 focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
- />
+  autoComplete="off"/>
  </div>
  </div>
 
@@ -460,7 +460,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </button>
  <input id="action-quantity" type="number" inputMode="decimal" value={actionForm.quantity}
  onChange={e => { setActionForm({ ...actionForm, quantity: Number(e.target.value) }); setActionError('') }} min={1} step={1}
- className="flex-1 min-w-0 h-11 text-center bg-white border border-[#E7E8EA] rounded-xl text-[#111214] text-sm font-bold shadow-sm transition-all hover:border-[#DC2626]/40 focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10" />
+ className="flex-1 min-w-0 h-11 text-center bg-white border border-[#E7E8EA] rounded-xl text-[#111214] text-sm font-bold shadow-sm transition-all hover:border-[#DC2626]/40 focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"  autoComplete="off"/>
  <button type="button" onClick={() => changeQuantity(1)} aria-label="زيادة الكمية"
  className="w-11 h-11 shrink-0 flex items-center justify-center bg-white border border-[#E7E8EA] rounded-xl text-[#62666D] shadow-sm transition-all hover:border-[#059669]/50 hover:text-[#059669]">
  <FaPlus className="text-xs" />

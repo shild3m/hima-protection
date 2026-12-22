@@ -137,7 +137,7 @@ export default function SiteInfoSettingsCard() {
               placeholder="مثال: 9 صباحاً — 11 مساءً"
               className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#2563EB] shadow-sm"
               maxLength={120}
-            />
+             autoComplete="off"/>
           </div>
 
           {/* Branches */}
@@ -169,7 +169,7 @@ export default function SiteInfoSettingsCard() {
                       placeholder="مثال: فرع الرياض"
                       className="w-full bg-white border border-[#E7E8EA] rounded-lg px-3 py-2 text-sm text-[#111214] focus:outline-none focus:border-[#2563EB]"
                       maxLength={80}
-                    />
+                     autoComplete="off"/>
                   </div>
                   <div>
                     <label className="text-[11px] font-bold text-[#7A7D82] mb-1 block">رابط Google Maps</label>
@@ -180,7 +180,7 @@ export default function SiteInfoSettingsCard() {
                       onChange={(e) => setBranch(index, { mapsUrl: e.target.value })}
                       placeholder="https://maps.google.com/..."
                       className="w-full bg-white border border-[#E7E8EA] rounded-lg px-3 py-2 text-sm text-[#111214] focus:outline-none focus:border-[#2563EB]"
-                    />
+                     autoComplete="off"/>
                   </div>
                   <div className="sm:pt-5">
                     <button
@@ -214,7 +214,7 @@ export default function SiteInfoSettingsCard() {
                         checked={item.enabled}
                         onChange={(e) => setSocial(key, { enabled: e.target.checked })}
                         className="peer sr-only"
-                      />
+                       autoComplete="off"/>
                       <span className="relative block w-11 h-6 rounded-full bg-[#E7E8EA] peer-checked:bg-[#111214] transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:-translate-x-5" />
                       <span className="inline-flex items-center gap-2 text-sm font-bold text-[#111214]">
                         <Icon className="text-[#62666D]" />
@@ -228,7 +228,7 @@ export default function SiteInfoSettingsCard() {
                       onChange={(e) => setSocial(key, { url: e.target.value })}
                       placeholder={`رابط ${SOCIAL_LABELS[key]}`}
                       className={`w-full bg-white border rounded-lg px-3 py-2 text-sm text-[#111214] focus:outline-none focus:border-[#2563EB] ${item.enabled && !item.url.trim() ? 'border-[#FECACA]' : 'border-[#E7E8EA]'}`}
-                    />
+                     autoComplete="off"/>
                   </div>
                 )
               })}

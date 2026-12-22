@@ -318,7 +318,7 @@ const hasInitial = !!initialServices
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-3 text-[#111214] text-[16px] focus:outline-none focus:border-[#FECACA] placeholder:text-[16px] placeholder:text-[#62666D]"
- />
+  autoComplete="off"/>
  {search && (
  <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214] transition">
  <FaTimes className="text-xs" />
@@ -573,13 +573,13 @@ const hasInitial = !!initialServices
   />
   </div>
   <div className="col-span-2">
-  <input type="number" min="0" step="0.1" value={row.qty_small} onChange={e => { const rows = [...matRows]; rows[idx].qty_small = Number(e.target.value) || 0; setMatRows(rows) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2 py-2 text-center text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+  <input type="number" min="0" step="0.1" value={row.qty_small} onChange={e => { const rows = [...matRows]; rows[idx].qty_small = Number(e.target.value) || 0; setMatRows(rows) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2 py-2 text-center text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
   </div>
   <div className="col-span-2">
-  <input type="number" min="0" step="0.1" value={row.qty_medium} onChange={e => { const rows = [...matRows]; rows[idx].qty_medium = Number(e.target.value) || 0; setMatRows(rows) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2 py-2 text-center text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+  <input type="number" min="0" step="0.1" value={row.qty_medium} onChange={e => { const rows = [...matRows]; rows[idx].qty_medium = Number(e.target.value) || 0; setMatRows(rows) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2 py-2 text-center text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
   </div>
   <div className="col-span-2">
-  <input type="number" min="0" step="0.1" value={row.qty_large} onChange={e => { const rows = [...matRows]; rows[idx].qty_large = Number(e.target.value) || 0; setMatRows(rows) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2 py-2 text-center text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]" />
+  <input type="number" min="0" step="0.1" value={row.qty_large} onChange={e => { const rows = [...matRows]; rows[idx].qty_large = Number(e.target.value) || 0; setMatRows(rows) }} className="w-full bg-white border border-[#E7E8EA] rounded-lg px-2 py-2 text-center text-xs text-[#111214] focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
   </div>
   <div className="col-span-1">
   <button type="button" onClick={() => setMatRows(rows => rows.filter((_, i) => i !== idx))} className="p-1.5 text-[#DC2626] hover:bg-[#FEF2F2] rounded-lg transition">

@@ -179,7 +179,7 @@ customer_id: customerId,
  }
 
  return (
- <form onSubmit={handleSubmit} className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-4 sm:p-6">
+ <form onSubmit={handleSubmit} className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-4 sm:p-6" autoComplete="off">
  <div className="flex items-center justify-between mb-6">
  <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
  <div className="w-7 h-7 rounded-lg bg-[#FEF2F2] flex items-center justify-center">
@@ -218,7 +218,7 @@ customer_id: customerId,
  onFocus={() => { setShowCustomerDropdown(true); setCustomerSearch('') }}
  className={`w-full px-4 py-3 bg-[#F7F7F5] border ${errors.customerId ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} text-[#111214] rounded-xl focus:border-[#FECACA] focus:ring-2 focus:ring-red-500/20 outline-none transition-all placeholder:text-[15px] placeholder:text-[#62666D] text-[15px] pr-10`}
  placeholder="بحث بالاسم أو رقم الجوال..."
- />
+  autoComplete="off"/>
  {searchingCustomers && (
  <FaSpinner className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm animate-spin" />
  )}
@@ -259,7 +259,7 @@ customer_id: customerId,
  onChange={(e) => setMake(e.target.value)}
  className="input-light"
  placeholder="مثال: Toyota, BMW"
- />
+  autoComplete="off"/>
  {errors.make && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.make}</p>}
  </div>
 
@@ -271,7 +271,7 @@ customer_id: customerId,
  onChange={(e) => setModel(e.target.value)}
  className="input-light"
  placeholder="مثال: Camry, X5"
- />
+  autoComplete="off"/>
 {errors.model && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.model}</p>}
   </div>
 
@@ -298,7 +298,7 @@ customer_id: customerId,
  onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ''))}
  className="input-light"
  placeholder="2024"
- />
+  autoComplete="off"/>
  {errors.year && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.year}</p>}
  </div>
 
@@ -310,7 +310,7 @@ customer_id: customerId,
  onChange={(e) => setColor(e.target.value)}
  className="input-light"
  placeholder="مثال: أبيض, أسود"
- />
+  autoComplete="off"/>
  </div>
 
  <div>
@@ -321,7 +321,7 @@ customer_id: customerId,
  onChange={(e) => setPlateNumber(e.target.value)}
  className="input-light"
  placeholder="أ ب ج 1234"
- />
+  autoComplete="off"/>
  {errors.plateNumber && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.plateNumber}</p>}
  </div>
 
@@ -335,7 +335,7 @@ customer_id: customerId,
  maxLength={32}
  className="input-light"
  placeholder="أرقام فقط"
- />
+  autoComplete="off"/>
  {errors.vin && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.vin}</p>}
  </div>
  </div>
@@ -359,7 +359,7 @@ customer_id: customerId,
  checked={isActive}
  onChange={(e) => setIsActive(e.target.checked)}
  className="peer w-5 h-5 appearance-none rounded-lg border border-[#E7E8EA] checked:bg-gradient-to-br checked:from-red-600 checked:to-red-700 checked:border-red-600 cursor-pointer transition-all duration-200"
- />
+  autoComplete="off"/>
  <FaSave className="absolute inset-0 flex items-center justify-center text-[10px] text-[#111214] opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" />
  </div>
  <span className="text-[#111214] text-sm font-bold">المركبة نشطة</span>

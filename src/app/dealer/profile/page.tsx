@@ -175,25 +175,25 @@ export default function DealerProfilePage() {
                 <label className="label-light block text-sm mb-1">اسم النشاط</label>
                 <input type="text" value={editData.business_name}
                   onChange={(e) => setEditData({ ...editData, business_name: e.target.value })}
-                  className="input-light w-full rounded-xl px-4 py-2.5" />
+                  className="input-light w-full rounded-xl px-4 py-2.5"  autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light block text-sm mb-1">رقم الهاتف</label>
                 <input type="text" value={editData.phone}
                   onChange={(e) => setEditData({ ...editData, phone: e.target.value })}
-                  className="input-light w-full rounded-xl px-4 py-2.5" />
+                  className="input-light w-full rounded-xl px-4 py-2.5"  autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light block text-sm mb-1">البريد الإلكتروني</label>
                 <input type="email" value={editData.email}
                   onChange={(e) => setEditData({ ...editData, email: e.target.value })}
-                  className="input-light w-full rounded-xl px-4 py-2.5" />
+                  className="input-light w-full rounded-xl px-4 py-2.5"  autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light block text-sm mb-1">العنوان</label>
                 <input type="text" value={editData.address}
                   onChange={(e) => setEditData({ ...editData, address: e.target.value })}
-                  className="input-light w-full rounded-xl px-4 py-2.5" />
+                  className="input-light w-full rounded-xl px-4 py-2.5"  autoComplete="off"/>
               </div>
             </div>
             <div className="flex gap-3">

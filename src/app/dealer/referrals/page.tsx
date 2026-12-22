@@ -156,7 +156,7 @@ export default function DealerReferralsPage() {
                 setPage(1);
               }}
               className="input-light w-full rounded-xl py-2.5 pr-10 pl-4"
-            />
+             autoComplete="off"/>
           </div>
           <SelectList
             value={statusFilter}

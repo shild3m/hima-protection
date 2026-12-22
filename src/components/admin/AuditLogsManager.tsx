@@ -82,7 +82,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl py-2.5 pr-10 pl-4 text-[#111214] text-sm placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
- />
+  autoComplete="off"/>
  </div>
  </div>
 

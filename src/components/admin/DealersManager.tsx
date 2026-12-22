@@ -248,7 +248,7 @@ export default function DealersManager({ initialDealers }: {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl py-2.5 pr-10 pl-4 text-[#111214] text-sm placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
-          />
+           autoComplete="off"/>
         </div>
       </div>
 
@@ -475,24 +475,24 @@ export default function DealersManager({ initialDealers }: {
               <h3 className="text-[#111214] font-black">{editingDealer ? 'تعديل الوكيل' : 'وكيل جديد'}</h3>
               <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
             </div>
-            <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]">
+            <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]" autoComplete="off">
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">اسم النشاط *</label>
-                <input type="text" value={formData.business_name} onChange={e => setFormData(p => ({ ...p, business_name: e.target.value }))} className={`w-full bg-white border ${formErrors.business_name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="اسم النشاط التجاري" />
+                <input type="text" value={formData.business_name} onChange={e => setFormData(p => ({ ...p, business_name: e.target.value }))} className={`w-full bg-white border ${formErrors.business_name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="اسم النشاط التجاري"  autoComplete="off"/>
                 {formErrors.business_name && <p className="text-[#DC2626] text-xs mt-1">{formErrors.business_name}</p>}
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">رقم الهاتف *</label>
-                <input type="tel" value={formData.phone} onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))} className={`w-full bg-white border ${formErrors.phone ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="05XXXXXXXX" dir="ltr" />
+                <input type="tel" value={formData.phone} onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))} className={`w-full bg-white border ${formErrors.phone ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="05XXXXXXXX" dir="ltr"  autoComplete="off"/>
                 {formErrors.phone && <p className="text-[#DC2626] text-xs mt-1">{formErrors.phone}</p>}
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد الإلكتروني</label>
-                <input type="email" value={formData.email} onChange={e => setFormData(p => ({ ...p, email: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="email@example.com" dir="ltr" />
+                <input type="email" value={formData.email} onChange={e => setFormData(p => ({ ...p, email: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="email@example.com" dir="ltr"  autoComplete="off"/>
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">العنوان</label>
-                <input type="text" value={formData.address} onChange={e => setFormData(p => ({ ...p, address: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="العنوان" />
+                <input type="text" value={formData.address} onChange={e => setFormData(p => ({ ...p, address: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="العنوان"  autoComplete="off"/>
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">ملاحظات</label>

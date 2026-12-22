@@ -155,7 +155,7 @@ export default function DealersPage() {
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               className="input-light w-full pr-10 pl-4"
-            />
+             autoComplete="off"/>
           </div>
           <div className="flex gap-3">
             <SelectList
@@ -317,7 +317,7 @@ export default function DealersPage() {
                   onChange={(e) => setNewDealer({ ...newDealer, business_name: e.target.value })}
                   className="input-light w-full"
                   placeholder="اسم النشاط التجاري"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">رقم الهاتف *</label>
@@ -327,7 +327,7 @@ export default function DealersPage() {
                   onChange={(e) => setNewDealer({ ...newDealer, phone: e.target.value })}
                   className="input-light w-full"
                   placeholder="05XXXXXXXX"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">البريد الإلكتروني</label>
@@ -337,7 +337,7 @@ export default function DealersPage() {
                   onChange={(e) => setNewDealer({ ...newDealer, email: e.target.value })}
                   className="input-light w-full"
                   placeholder="dealer@example.com"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">العنوان</label>
@@ -347,7 +347,7 @@ export default function DealersPage() {
                   onChange={(e) => setNewDealer({ ...newDealer, address: e.target.value })}
                   className="input-light w-full"
                   placeholder="المدينة، المنطقة"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">ملاحظات</label>

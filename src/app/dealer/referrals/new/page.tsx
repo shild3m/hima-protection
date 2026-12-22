@@ -113,7 +113,7 @@ export default function NewReferralPage() {
           <p className="text-[#62666D] text-sm mt-1">أدخل بيانات العميل المراد إحالته</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4" autoComplete="off">
           {error && (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl p-3 text-red-600">
               <FaExclamationTriangle /> {error}
@@ -129,7 +129,7 @@ export default function NewReferralPage() {
               onChange={(e) => setForm({ ...form, customer_name: e.target.value })}
               className="input-light w-full rounded-xl px-4 py-2.5"
               placeholder="الاسم الكامل"
-            />
+             autoComplete="off"/>
           </div>
 
           <div>
@@ -141,7 +141,7 @@ export default function NewReferralPage() {
               onChange={(e) => setForm({ ...form, customer_phone: e.target.value })}
               className="input-light w-full rounded-xl px-4 py-2.5"
               placeholder="05XXXXXXXX"
-            />
+             autoComplete="off"/>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -153,7 +153,7 @@ export default function NewReferralPage() {
                 onChange={(e) => setForm({ ...form, car_make: e.target.value })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
                 placeholder="مثال: Toyota"
-              />
+               autoComplete="off"/>
             </div>
             <div>
               <label className="label-light block text-sm mb-1">الموديل</label>
@@ -163,7 +163,7 @@ export default function NewReferralPage() {
                 onChange={(e) => setForm({ ...form, car_model: e.target.value })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
                 placeholder="مثال: Camry"
-              />
+               autoComplete="off"/>
             </div>
           </div>
 
@@ -178,7 +178,7 @@ export default function NewReferralPage() {
                 onChange={(e) => setForm({ ...form, car_year: e.target.value.replace(/[^0-9]/g, '') })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
                 placeholder="2024"
-              />
+               autoComplete="off"/>
             </div>
             <div>
               <label className="label-light block text-sm mb-1">اللون</label>
@@ -188,7 +188,7 @@ export default function NewReferralPage() {
                 onChange={(e) => setForm({ ...form, car_color: e.target.value })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
                 placeholder="أبيض"
-              />
+               autoComplete="off"/>
             </div>
           </div>
 

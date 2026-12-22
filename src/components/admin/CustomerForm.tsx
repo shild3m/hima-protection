@@ -118,7 +118,7 @@ export function CustomerForm({ initialData, onCancel, onSaved }: CustomerFormPro
  }
 
  return (
- <form onSubmit={handleSubmit} className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-4 sm:p-6">
+ <form onSubmit={handleSubmit} className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-4 sm:p-6" autoComplete="off">
  <div className="flex items-center justify-between mb-6">
  <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
  <div className="w-7 h-7 rounded-lg bg-[#FEF2F2] flex items-center justify-center">
@@ -149,7 +149,7 @@ export function CustomerForm({ initialData, onCancel, onSaved }: CustomerFormPro
  onChange={(e) => setFullName(e.target.value)}
  className="input-light"
  placeholder="أدخل اسم العميل"
- />
+  autoComplete="off"/>
  {errors.fullName && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.fullName}</p>}
  </div>
 
@@ -164,7 +164,7 @@ export function CustomerForm({ initialData, onCancel, onSaved }: CustomerFormPro
  maxLength={10}
  inputMode="numeric"
  dir="rtl"
- />
+  autoComplete="off"/>
  {errors.phone && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.phone}</p>}
  {!errors.phone && <p className="text-[#9A9DA3] text-[11px] mt-1">يبدأ بـ 0 · 10 أرقام</p>}
  </div>
@@ -177,7 +177,7 @@ export function CustomerForm({ initialData, onCancel, onSaved }: CustomerFormPro
  onChange={(e) => setEmail(e.target.value)}
  className="input-light"
  placeholder="example@email.com"
- />
+  autoComplete="off"/>
  {errors.email && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.email}</p>}
  </div>
 
@@ -212,7 +212,7 @@ export function CustomerForm({ initialData, onCancel, onSaved }: CustomerFormPro
  checked={isActive}
  onChange={(e) => setIsActive(e.target.checked)}
  className="peer w-5 h-5 appearance-none rounded-lg border border-[#E7E8EA] checked:bg-gradient-to-br checked:from-red-600 checked:to-red-700 checked:border-red-600 cursor-pointer transition-all duration-200"
- />
+  autoComplete="off"/>
  <FaSave className="absolute inset-0 flex items-center justify-center text-[10px] text-[#111214] opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" />
  </div>
  <span className="text-[#111214] text-sm font-bold">العميل نشط</span>

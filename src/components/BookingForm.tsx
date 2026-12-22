@@ -454,7 +454,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-6">
+              <form onSubmit={handleSubmit} className="card p-6 sm:p-8 space-y-6" autoComplete="off">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label className="label">
@@ -469,7 +469,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                       className={`input ${errors.customerName ? '!border-[#EF4444]/50' : ''}`}
                       placeholder="مثال: محمد أحمد"
                       maxLength={60}
-                      autoComplete="name"
+                      autoComplete="off"
                     />
                     {errors.customerName && (
                       <p className="error-text">{errors.customerName}</p>
@@ -489,7 +489,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                       placeholder="05XXXXXXXX"
                       inputMode="numeric"
                       maxLength={10}
-                      autoComplete="tel"
+                      autoComplete="off"
                       dir="ltr"
                     />
                     {errors.customerPhone && (

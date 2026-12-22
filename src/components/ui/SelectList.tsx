@@ -166,7 +166,7 @@ export default function SelectList({
               onChange={e => { setQuery(e.target.value); setHighlight(0) }}
               placeholder={searchPlaceholder}
               className="w-full h-9 pr-8 pl-3 rounded-lg bg-[#F7F7F5] border border-transparent text-[#111214] text-xs transition-colors focus:outline-none focus:border-[#DC2626] focus:bg-white"
-            />
+             autoComplete="off"/>
           </div>
         </div>
       )}

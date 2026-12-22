@@ -319,10 +319,10 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  <h3 className="text-[#111214] font-black">{editingRule ? 'تعديل القاعدة' : 'قاعدة جديدة'}</h3>
  <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
  </div>
- <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]">
+ <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]" autoComplete="off">
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">اسم القاعدة *</label>
- <input type="text" value={formData.name} onChange={e => setFormData(p => ({ ...p, name: e.target.value }))} className={`w-full bg-white border ${formErrors.name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="اسم القاعدة" />
+ <input type="text" value={formData.name} onChange={e => setFormData(p => ({ ...p, name: e.target.value }))} className={`w-full bg-white border ${formErrors.name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="اسم القاعدة"  autoComplete="off"/>
  {formErrors.name && <p className="text-[#DC2626] text-xs mt-1">{formErrors.name}</p>}
  </div>
  <div className="grid grid-cols-2 gap-3">
@@ -340,7 +340,7 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">قيمة العمولة *</label>
- <input type="number" min="0" step="0.01" value={formData.rate_value} onChange={e => setFormData(p => ({ ...p, rate_value: parseFloat(e.target.value) || 0 }))} className={`w-full bg-white border ${formErrors.rate_value ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} dir="ltr" />
+ <input type="number" min="0" step="0.01" value={formData.rate_value} onChange={e => setFormData(p => ({ ...p, rate_value: parseFloat(e.target.value) || 0 }))} className={`w-full bg-white border ${formErrors.rate_value ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} dir="ltr"  autoComplete="off"/>
  {formErrors.rate_value && <p className="text-[#DC2626] text-xs mt-1">{formErrors.rate_value}</p>}
  </div>
  </div>
@@ -370,7 +370,7 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الأولوية</label>
- <input type="number" value={formData.priority} onChange={e => setFormData(p => ({ ...p, priority: parseInt(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr" />
+ <input type="number" value={formData.priority} onChange={e => setFormData(p => ({ ...p, priority: parseInt(e.target.value) || 0 }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">ملاحظات</label>

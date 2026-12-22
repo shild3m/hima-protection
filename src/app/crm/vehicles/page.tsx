@@ -65,7 +65,7 @@ export default function VehiclesPage() {
               }}
               className="input-light w-full pr-10"
               dir="rtl"
-            />
+             autoComplete="off"/>
           </div>
           <div className="flex items-center gap-2">
             <button

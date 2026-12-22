@@ -334,7 +334,7 @@ export default function VehicleDetailPage() {
                     setEditData({ ...editData, make: e.target.value })
                   }
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div>
                 <label className="label-light">
@@ -347,7 +347,7 @@ export default function VehicleDetailPage() {
                     setEditData({ ...editData, model: e.target.value })
                   }
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -364,7 +364,7 @@ export default function VehicleDetailPage() {
                     }
                     className="input-light w-full"
                     dir="ltr"
-                  />
+                   autoComplete="off"/>
                 </div>
                 <div>
                   <label className="label-light">
@@ -377,7 +377,7 @@ export default function VehicleDetailPage() {
                       setEditData({ ...editData, color: e.target.value })
                     }
                     className="input-light w-full"
-                  />
+                   autoComplete="off"/>
                 </div>
               </div>
               <div>
@@ -391,7 +391,7 @@ export default function VehicleDetailPage() {
                     setEditData({ ...editData, plate_number: e.target.value })
                   }
                   className="input-light w-full"
-                />
+                 autoComplete="off"/>
               </div>
             </div>
             <div className="flex gap-3 mt-6">

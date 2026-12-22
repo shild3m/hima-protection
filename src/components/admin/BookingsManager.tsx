@@ -88,7 +88,7 @@ interface Stats {
  total: number
 }
 
-type Notification = { type: 'success' | 'error'; message: string; action?: { label: string; href: string } } | null
+type Notification = { type: 'success' | 'error'; message: string } | null
 
 function NotificationBanner({
   notification,
@@ -113,11 +113,6 @@ function NotificationBanner({
       {notification.type === 'success' ? <FaCheckCircle className="text-lg" /> : <FaExclamationTriangle className="text-lg" />}
       </div>
        <p className="flex-1 min-w-0 font-black text-[15px] text-[#111214]">{notification.message}</p>
-       {notification.action && (
-       <a href={notification.action.href} className="shrink-0 rounded-lg bg-[#DC2626] px-3 py-2 text-xs font-black text-white hover:bg-[#B91C1C] transition-colors">
-       {notification.action.label}
-       </a>
-       )}
        <button onClick={onClose} className="opacity-40 hover:opacity-100 transition shrink-0" aria-label="إغلاق">
       <FaTimes className="text-sm" />
       </button>
@@ -464,9 +459,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
    } else {
    setNotification({
      type: 'error',
-     message: result.error || 'حدث خطأ غير متوقع',
-     action: result.inventoryShortage ? { label: 'الذهاب للمخزون', href: '/admin/inventory' } : undefined,
-   })
+     message: result.error || 'حدث خطأ غير متوقع',   })
   return false
   }
   } catch {
@@ -477,11 +470,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
   }
   }
 
-  const inventoryAction = (message?: string) => message?.includes('المخزون غير كافٍ')
-    ? { label: 'الذهاب للمخزون', href: '/admin/inventory' }
-    : undefined
-
-  const handleStatusUpdate = (bookingId: string, newStatus: string) => {
+  const handleStatusUpdate = async (bookingId: string, newStatus: string): Promise<boolean> => {
   const booking = bookings.find(b => b.id === bookingId)
 
   // No car registered yet → collect it first, then continue the same flow.
@@ -495,22 +484,21 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     setVehicleForm({ vin: '', make: '', model: '', size: 'medium', year: '', color: '', plate: '' })
     setVehicleFormErrors({})
     setVehiclePrompt({ bookingId })
-    return
+    return true
   }
 
   const linkedInvoice = (booking as BookingDetail)?.linked_invoice
   const decision = decideBookingFlow({ targetStatus: newStatus, linkedInvoice })
 
   if (decision.type === 'apply_status') {
-    applyStatusUpdate(bookingId, newStatus)
-    return
+    return applyStatusUpdate(bookingId, newStatus)
   }
 
   if (decision.type === 'complete_prompt') {
     setCompleteWarrantyYears(1)
     setCompleteNoWarranty(false)
     setCompletePrompt({ bookingId })
-    return
+    return true
   }
 
   if (decision.type === 'payment_prompt') {
@@ -520,7 +508,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     setPaymentType('full')
     setDepositAmount('')
     setPaymentPrompt({ bookingId, serviceName, basePrice })
-    return
+    return true
   }
 
   // invoice_prompt — the invoice is live (draft/issued/partially_paid/paid).
@@ -532,7 +520,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     setPaymentType('full')
     setDepositAmount('')
     setPaymentPrompt({ bookingId, serviceName, basePrice })
-    return
+    return true
   }
 
   setInvoiceStatusPrompt({
@@ -544,6 +532,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     mode: decision.mode,
     step: 1,
   })
+  return true
   }
 
   const submitVehiclePrompt = () => {
@@ -583,9 +572,12 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
         plate_number: vehicleForm.plate.trim() || null,
       },
     }
-    setVehiclePrompt(null)
-    // Continue exactly where the flow stopped (payment/warranty prompts, …).
-    handleStatusUpdate(bookingId, 'in_progress')
+    // Keep the popup open while the stock check runs: on a shortage the error
+    // appears on top of this popup and the same data can be retried directly.
+    void (async () => {
+      const ok = await handleStatusUpdate(bookingId, 'in_progress')
+      if (ok) setVehiclePrompt(null)
+    })()
   }
 
   const handleCompleteWithCheck = async (bookingId: string, invoiceId: string) => {
@@ -649,7 +641,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
       if (result.success) {
         setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
       } else {
-        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة', action: inventoryAction(result.error) })
+        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
       }
     } catch {
       setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
@@ -664,7 +656,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
       if (result.success) {
         setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
       } else {
-        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة', action: inventoryAction(result.error) })
+        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
       }
     } catch {
       setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
@@ -747,7 +739,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
         const { recordRemainingPayment } = await import('@/app/actions/invoice-draft')
         const result = await recordRemainingPayment(invoiceStatusPrompt.invoiceId, unpaidMethod as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara')
         if (!result.success) {
-          setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة', action: inventoryAction(result.error) })
+          setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
           setInvoiceSubmitting(false)
           return
         }
@@ -790,7 +782,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
           paymentInput.amount,
         )
         if (!result.success) {
-          setNotification({ type: 'error', message: result.error || 'تعذر إنشاء الفاتورة', action: inventoryAction(result.error) })
+          setNotification({ type: 'error', message: result.error || 'تعذر إنشاء الفاتورة' })
           setPaymentSubmitting(false)
           return
         }
@@ -841,7 +833,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
         setCompletePrompt({ bookingId: unpaidPrompt.bookingId })
         setUnpaidPrompt(null)
       } else {
-        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة', action: inventoryAction(result.error) })
+        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
       }
     } catch {
       setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
@@ -1108,6 +1100,19 @@ const anyPopupOpen = Boolean(
   unpaidPrompt || invoiceStatusPrompt,
 )
 
+// Errors shown while a popup is open must not linger on the page afterwards.
+const popupWasOpen = useRef(false)
+useEffect(() => {
+  if (anyPopupOpen) {
+    popupWasOpen.current = true
+    return
+  }
+  if (popupWasOpen.current) {
+    popupWasOpen.current = false
+    setNotification(prev => prev?.type === 'error' ? null : prev)
+  }
+}, [anyPopupOpen])
+
 return (
   <div className="space-y-6">
 
@@ -1173,6 +1178,7 @@ return (
   <input
   type="text"
   placeholder="بحث بالاسم أو الجوال أو الماركة أو رقم اللوحة..."
+  autoComplete="off"
   value={search}
   onChange={(e) => setSearch(e.target.value)}
   className="w-full bg-white border border-[#E7E8EA] shadow-sm shadow-black/[0.02] rounded-2xl pr-11 pl-11 py-4 text-[17px] font-semibold text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all placeholder:text-[17px] placeholder:text-[#62666D] placeholder:font-medium"
@@ -1211,7 +1217,7 @@ return (
               return next
             })
           }}
-        />
+         autoComplete="off"/>
         <span className="text-xs font-bold text-[#62666D]">تحديد الكل</span>
         {selectedIds.size > 0 && (
           <span className="text-[11px] font-black text-[#DC2626]">({selectedIds.size} محدد)</span>
@@ -1301,7 +1307,7 @@ return (
            return next
          })
        }}
-     />
+      autoComplete="off"/>
    </label>
  )}
  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border border-black/[0.04] ${meta.iconBg} ${meta.iconColor} group-hover:scale-105 transition-transform duration-200`}>
@@ -1971,7 +1977,7 @@ return (
   </div>
   )}
 
- <form onSubmit={handleCreateBookingSubmit} className="space-y-4">
+ <form onSubmit={handleCreateBookingSubmit} className="space-y-4" autoComplete="off">
  <div className="rounded-2xl border border-[#E7E8EA] overflow-hidden">
  <div className="px-4 py-2.5 bg-[#FBFBFA] border-b border-[#E7E8EA] flex items-center gap-2">
  <FaUser className="text-[#DC2626] text-xs" />
@@ -1980,12 +1986,12 @@ return (
  <div className="px-4 py-4 space-y-3">
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">اسم العميل *</label>
- <input type="text" value={createFormData.customerName} onChange={e => { const v = e.target.value.replace(/[^a-zA-Z\u0600-\u06FF\u0750-\u077F ]/g, '').slice(0, 40); setCreateFormData(p => ({ ...p, customerName: v })); setCreateErrors(err => ({ ...err, customerName: '' })) }} className={`w-full bg-white border ${createErrors.customerName ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all`} placeholder="الاسم الكامل" />
+ <input type="text" value={createFormData.customerName} onChange={e => { const v = e.target.value.replace(/[^a-zA-Z\u0600-\u06FF\u0750-\u077F ]/g, '').slice(0, 40); setCreateFormData(p => ({ ...p, customerName: v })); setCreateErrors(err => ({ ...err, customerName: '' })) }} className={`w-full bg-white border ${createErrors.customerName ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all`} placeholder="الاسم الكامل"  autoComplete="off"/>
  {createErrors.customerName && <p className="text-[#DC2626] text-xs mt-1.5">{createErrors.customerName}</p>}
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">رقم الهاتف *</label>
-<input type="tel" inputMode="numeric" value={createFormData.customerPhone} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 10); setCreateFormData(p => ({ ...p, customerPhone: v })); setCreateErrors(err => ({ ...err, customerPhone: '' })) }} className={`w-full bg-white border ${createErrors.customerPhone ? 'border-[#DC2626] focus:ring-red-500/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 transition-all`} placeholder="05XXXXXXXX" dir="ltr" />
+<input type="tel" inputMode="numeric" value={createFormData.customerPhone} onChange={e => { const v = e.target.value.replace(/[^0-9]/g, '').slice(0, 10); setCreateFormData(p => ({ ...p, customerPhone: v })); setCreateErrors(err => ({ ...err, customerPhone: '' })) }} className={`w-full bg-white border ${createErrors.customerPhone ? 'border-[#DC2626] focus:ring-red-500/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 transition-all`} placeholder="05XXXXXXXX" dir="ltr"  autoComplete="off"/>
   {createErrors.customerPhone ? (
   <p className="text-[#DC2626] text-xs mt-1.5 flex items-center gap-1.5"><FaExclamationTriangle className="shrink-0" /> {createErrors.customerPhone}</p>
   ) : (
@@ -1994,7 +2000,7 @@ return (
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">البريد الإلكتروني (اختياري)</label>
- <input type="email" value={createFormData.customerEmail} onChange={e => setCreateFormData(p => ({ ...p, customerEmail: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all" placeholder="email@example.com" dir="ltr" />
+ <input type="email" value={createFormData.customerEmail} onChange={e => setCreateFormData(p => ({ ...p, customerEmail: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all" placeholder="email@example.com" dir="ltr"  autoComplete="off"/>
  </div>
  </div>
  </div>
@@ -2030,7 +2036,7 @@ return (
   onChange={e => setServiceSearch(e.target.value)}
   placeholder="ابحث عن خدمة..."
   className="w-full bg-transparent text-sm text-[#111214] focus:outline-none placeholder:text-[#9CA1A6]"
-  />
+   autoComplete="off"/>
   </div>
   </div>
   <div className="overflow-y-auto">
@@ -2138,6 +2144,7 @@ return (
  <div className="relative">
  <input
  type={showDeleteToken ? 'text' : 'password'}
+  autoComplete="new-password"
  value={deleteToken}
  onChange={e => { setDeleteToken(e.target.value); setDeleteError('') }}
  className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 pl-10 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
@@ -2293,7 +2300,7 @@ return (
             inputMode="numeric"
             className={`w-full bg-white border ${vehicleFormErrors.vin ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
             placeholder="أرقام فقط"
-          />
+           autoComplete="off"/>
           {vehicleFormErrors.vin && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.vin}</p>}
         </div>
 
@@ -2306,7 +2313,7 @@ return (
               onChange={e => { setVehicleForm(p => ({ ...p, make: e.target.value })); setVehicleFormErrors(err => ({ ...err, make: '' })) }}
               className={`w-full bg-white border ${vehicleFormErrors.make ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
               placeholder="تويوتا"
-            />
+             autoComplete="off"/>
             {vehicleFormErrors.make && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.make}</p>}
           </div>
           <div>
@@ -2317,7 +2324,7 @@ return (
               onChange={e => { setVehicleForm(p => ({ ...p, model: e.target.value })); setVehicleFormErrors(err => ({ ...err, model: '' })) }}
               className={`w-full bg-white border ${vehicleFormErrors.model ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
               placeholder="كامري"
-            />
+             autoComplete="off"/>
             {vehicleFormErrors.model && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.model}</p>}
           </div>
           <div>
@@ -2341,7 +2348,7 @@ return (
               onChange={e => { setVehicleForm(p => ({ ...p, year: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, year: '' })) }}
               className={`w-full bg-white border ${vehicleFormErrors.year ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
               placeholder="2024"
-            />
+             autoComplete="off"/>
             {vehicleFormErrors.year && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.year}</p>}
           </div>
           <div>
@@ -2352,7 +2359,7 @@ return (
               onChange={e => setVehicleForm(p => ({ ...p, color: e.target.value }))}
               className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all"
               placeholder="أبيض"
-            />
+             autoComplete="off"/>
           </div>
           <div>
             <label className="text-xs font-bold text-[#62666D] mb-1.5 block">رقم اللوحة</label>
@@ -2362,7 +2369,7 @@ return (
               onChange={e => setVehicleForm(p => ({ ...p, plate: e.target.value }))}
               className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all"
               placeholder="أ ب ج 1234"
-            />
+             autoComplete="off"/>
           </div>
         </div>
       </div>
@@ -2395,7 +2402,7 @@ return (
   <p className="text-sm text-[#4B4F55] font-semibold">تم تنفيذ الخدمة. اختر مدة الضمان (يبدأ من تاريخ الإكمال):</p>
   <div className="space-y-2.5">
   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
-  <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4" />
+  <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
   يوجد ضمان
   </label>
   {!completeNoWarranty && (
@@ -2428,7 +2435,7 @@ return (
   </div>
   )}
   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
-  <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4" />
+  <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
   لا يوجد ضمان
   </label>
   </div>
@@ -2498,7 +2505,7 @@ return (
   </button>
  </div>
  {paymentType === 'deposit' && (
-  <input type="number" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="أدخل مبلغ الجزء المدفوع" className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 outline-none transition-all mt-2" />
+  <input type="number" value={depositAmount} onChange={e => setDepositAmount(e.target.value)} placeholder="أدخل مبلغ الجزء المدفوع" className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 outline-none transition-all mt-2"  autoComplete="off"/>
  )}
  </>
  )}
@@ -2660,7 +2667,7 @@ return (
    onChange={e => setNewProgressPaidAmount(e.target.value)}
    placeholder="0"
    className="w-full bg-white border border-[#E7E8EA] rounded-xl px-4 py-3 text-sm font-bold text-[#111214] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
-   />
+    autoComplete="off"/>
    </div>
    <div className="space-y-1.5">
    <label className="text-xs font-bold text-[#62666D]">طريقة الدفع</label>
@@ -2751,7 +2758,7 @@ return (
    <p className="text-sm text-[#4B4F55] font-semibold">اختر مدة الضمان (يبدأ من تاريخ الإكمال):</p>
    <div className="space-y-2.5">
    <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
-   <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4" />
+   <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
    يوجد ضمان
    </label>
    {!completeNoWarranty && (
@@ -2784,7 +2791,7 @@ return (
    </div>
    )}
    <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
-   <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4" />
+   <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
    لا يوجد ضمان
    </label>
    </div>

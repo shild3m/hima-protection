@@ -248,7 +248,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  value={search}
  onChange={e => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
- />
+  autoComplete="off"/>
  </div>
 
  {loading ? (
@@ -543,7 +543,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">المبلغ *</label>
-  <input type="number" min="0.01" step="0.01" value={paymentForm.amount || ''} onChange={e => setPaymentForm(p => ({ ...p, amount: parseFloat(e.target.value) || 0 }))} className={`w-full bg-white border ${paymentErrors.amount ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="0.00" dir="ltr" />
+  <input type="number" min="0.01" step="0.01" value={paymentForm.amount || ''} onChange={e => setPaymentForm(p => ({ ...p, amount: parseFloat(e.target.value) || 0 }))} className={`w-full bg-white border ${paymentErrors.amount ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="0.00" dir="ltr"  autoComplete="off"/>
   {paymentErrors.amount && <p className="text-[#DC2626] text-xs mt-1">{paymentErrors.amount}</p>}
   </div>
   <div>
@@ -565,7 +565,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">رقم المرجع</label>
-  <input type="text" value={paymentForm.reference_number} onChange={e => setPaymentForm(p => ({ ...p, reference_number: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="اختياري" />
+  <input type="text" value={paymentForm.reference_number} onChange={e => setPaymentForm(p => ({ ...p, reference_number: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="اختياري"  autoComplete="off"/>
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block">ملاحظات</label>
