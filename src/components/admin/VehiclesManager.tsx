@@ -572,11 +572,6 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  <div className="flex justify-center">
  <SaudiPlate plate={viewingVehicle.plate_number} />
  </div>
- {(viewingVehicle.previous_plates || []).length > 0 && (
- <p className="text-[10px] font-bold text-[#9A9DA3] text-center mt-3" dir="rtl">
- لوحات سابقة: <span className="text-[#62666D]" dir="ltr">{(viewingVehicle.previous_plates || []).join(' · ')}</span>
- </p>
- )}
  </div>
  )}
 
