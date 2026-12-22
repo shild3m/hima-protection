@@ -613,3 +613,145 @@ export async function exportInvoice(input: {
     return { success: false as const, error: 'حدث خطأ غير متوقع' }
   }
 }
+
+/**
+ * The single system-wide delete code (same code used for bookings/customers).
+ * Only the super admin may hard-delete invoices, and only with that code.
+ */
+async function verifyDeleteToken(tokenHash: string): Promise<{ ok: boolean; error?: string }> {
+  const supabase = await createClient()
+  const { data: setting } = await supabase
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'booking_delete_secret')
+    .maybeSingle()
+
+  if (!setting?.value || tokenHash !== setting.value) {
+    return { ok: false, error: 'رمز الحذف غير صحيح' }
+  }
+  return { ok: true }
+}
+
+export async function deleteInvoice(id: string, tokenHash: string) {
+  const user = await requireAuth()
+  if (user.role_name !== 'super_admin') {
+    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+  }
+
+  try {
+    const tokenCheck = await verifyDeleteToken(tokenHash)
+    if (!tokenCheck.ok) return { success: false as const, error: tokenCheck.error }
+
+    const rl = await checkRateLimit('invoices:delete')
+    if (!rl.ok) return { success: false as const, error: rl.error }
+
+    const supabase = await createClient()
+    const { data: existing } = await supabase
+      .from('invoices')
+      .select('id, status, invoice_number')
+      .eq('id', id)
+      .maybeSingle()
+
+    if (!existing) {
+      return { success: false as const, error: 'الفاتورة غير موجودة' }
+    }
+
+    const admin = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
+    // payments.invoice_id is RESTRICT, invoice_items cascade, notifications
+    // have no foreign key.
+    await admin.from('notifications').delete().eq('resource_id', id).eq('resource_type', 'invoices')
+    await admin.from('payments').delete().eq('invoice_id', id)
+
+    const { error } = await admin.from('invoices').delete().eq('id', id)
+    if (error) {
+      console.error('Delete invoice error:', error)
+      return { success: false as const, error: 'تعذر حذف الفاتورة' }
+    }
+
+    await logAudit({
+      userId: user.auth_user_id,
+      action: 'admin_invoice_deleted',
+      resourceType: 'invoices',
+      resourceId: id,
+      oldValues: { status: existing.status, invoice_number: existing.invoice_number },
+    })
+
+    return { success: true as const }
+  } catch {
+    return { success: false as const, error: 'حدث خطأ غير متوقع' }
+  }
+}
+
+export async function deleteInvoices(ids: string[], tokenHash: string) {
+  const user = await requireAuth()
+  if (user.role_name !== 'super_admin') {
+    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+  }
+
+  const uniqueIds = Array.from(
+    new Set((ids || []).filter((id): id is string => typeof id === 'string' && id.length > 0))
+  )
+  if (uniqueIds.length === 0) {
+    return { success: false as const, error: 'لم يتم تحديد أي فاتورة' }
+  }
+
+  try {
+    const tokenCheck = await verifyDeleteToken(tokenHash)
+    if (!tokenCheck.ok) return { success: false as const, error: tokenCheck.error }
+
+    const rl = await checkRateLimit('invoices:delete')
+    if (!rl.ok) return { success: false as const, error: rl.error }
+
+    const supabase = await createClient()
+    const { data: existing, error: loadError } = await supabase
+      .from('invoices')
+      .select('id, status, invoice_number')
+      .in('id', uniqueIds)
+
+    if (loadError) {
+      return { success: false as const, error: 'تعذر تحميل الفواتير المحددة' }
+    }
+
+    const found = existing || []
+    if (found.length === 0) {
+      return { success: false as const, error: 'الفواتير المحددة غير موجودة' }
+    }
+
+    const admin = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
+    const foundIds = found.map((inv) => inv.id)
+
+    await admin.from('notifications').delete().in('resource_id', foundIds).eq('resource_type', 'invoices')
+
+    const { error: paymentsError } = await admin.from('payments').delete().in('invoice_id', foundIds)
+    if (paymentsError) {
+      console.error('Bulk delete invoice payments error:', paymentsError)
+      return { success: false as const, error: 'تعذر حذف مدفوعات الفواتير المحددة' }
+    }
+
+    const { error } = await admin.from('invoices').delete().in('id', foundIds)
+    if (error) {
+      console.error('Bulk delete invoices error:', error)
+      return { success: false as const, error: 'تعذر حذف الفواتير المحددة' }
+    }
+
+    await Promise.all(found.map((inv) => logAudit({
+      userId: user.auth_user_id,
+      action: 'admin_invoice_deleted',
+      resourceType: 'invoices',
+      resourceId: inv.id,
+      oldValues: { status: inv.status, invoice_number: inv.invoice_number, bulk: true, bulk_count: found.length },
+    })))
+
+    return { success: true as const, deleted: found.length }
+  } catch {
+    return { success: false as const, error: 'حدث خطأ غير متوقع' }
+  }
+}

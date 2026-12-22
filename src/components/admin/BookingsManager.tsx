@@ -978,20 +978,20 @@ const handleWarrantyYearsChange = (y: number) => {
         const { deleteBookings } = await import('@/app/actions/bookings')
         const result = await deleteBookings(ids, tokenHash)
         if (result.success) {
-          setNotification({ type: 'success', message: `?? ??? ${result.deleted ?? ids.length} ??? ?????` })
+          setNotification({ type: 'success', message: `تم حذف ${result.deleted ?? ids.length} حجز بنجاح` })
           setBulkDeleteOpen(false)
           setDeleteToken('')
           setSelectedIds(new Set())
           fetchBookings()
           fetchStats()
         } else {
-          setDeleteError(result.error || '??? ???')
+          setDeleteError(result.error || 'تعذر الحذف')
         }
       } else {
         const { deleteBooking } = await import('@/app/actions/bookings')
         const result = await deleteBooking(deleteTarget!.id, tokenHash)
         if (result.success) {
-          setNotification({ type: 'success', message: '?? ??? ????? ?????' })
+          setNotification({ type: 'success', message: 'تم حذف الحجز بنجاح' })
           setDeleteTarget(null)
           setDeleteToken('')
           setSelectedIds((prev) => {
@@ -1002,11 +1002,11 @@ const handleWarrantyYearsChange = (y: number) => {
           fetchBookings()
           fetchStats()
         } else {
-          setDeleteError(result.error || '??? ???')
+          setDeleteError(result.error || 'تعذر الحذف')
         }
       }
     } catch {
-      setDeleteError('??? ??? ??? ?????')
+      setDeleteError('حدث خطأ غير متوقع')
     } finally {
       setDeleteLoading(false)
     }

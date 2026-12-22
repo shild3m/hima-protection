@@ -8,6 +8,7 @@ import {
  FaFileInvoiceDollar,
  FaSearch,
  FaEye,
+ FaEyeSlash,
  FaTimes,
  FaExclamationTriangle,
  FaSpinner,
@@ -112,7 +113,8 @@ export default function InvoicesManager({ initialInvoices, initialPagination, in
   initialPagination?: Pagination
   initialStats?: Stats
 } = {}) {
- const { hasPermission } = useAuth()
+ const { hasPermission, staffInfo } = useAuth()
+ const isSuperAdmin = staffInfo?.role === 'super_admin'
  const skipInitialInvoicesFetch = useRef(initialInvoices !== undefined)
  const skipInitialStatsFetch = useRef(initialStats !== undefined)
  const [invoices, setInvoices] = useState<Invoice[]>(initialInvoices ?? [])
@@ -158,6 +160,12 @@ const [showRefundModal, setShowRefundModal] = useState(false)
   const [refundSubmitting, setRefundSubmitting] = useState(false)
 
   const [exportTarget, setExportTarget] = useState<Invoice | null>(null)
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [deleteToken, setDeleteToken] = useState('')
+  const [showDeleteToken, setShowDeleteToken] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
    const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara'>('cash')
   const [exporting, setExporting] = useState(false)
 
@@ -334,6 +342,32 @@ const [showRefundModal, setShowRefundModal] = useState(false)
  setActionLoading(null)
  }
  }
+
+ const handleDeleteInvoices = async () => {
+    if (selectedIds.size === 0) return
+    setDeleteLoading(true)
+    setDeleteError('')
+    try {
+      const { sha256 } = await import('@/lib/crypto')
+      const tokenHash = await sha256(deleteToken)
+      const { deleteInvoices } = await import('@/app/actions/invoices')
+      const result = await deleteInvoices(Array.from(selectedIds), tokenHash)
+      if (result.success) {
+        setNotification({ type: 'success', message: `تم حذف ${result.deleted ?? selectedIds.size} فاتورة بنجاح` })
+        setBulkDeleteOpen(false)
+        setDeleteToken('')
+        setSelectedIds(new Set())
+        fetchInvoices()
+        fetchStats()
+      } else {
+        setDeleteError(result.error || 'تعذر الحذف')
+      }
+    } catch {
+      setDeleteError('حدث خطأ غير متوقع')
+    } finally {
+      setDeleteLoading(false)
+    }
+  }
 
  const handleOpenEdit = async (invoice: Invoice) => {
    setActionLoading(invoice.id)
@@ -539,6 +573,54 @@ const handleOpenRefund = (invoiceId: string) => {
  />
  </div>
 
+ {/* ===== Bulk selection bar (super admin) ===== */}
+ {isSuperAdmin && !loading && invoices.length > 0 && (
+   <div className="flex items-center justify-between gap-3 bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3">
+     <label className="flex items-center gap-2.5 cursor-pointer select-none">
+       <input
+         type="checkbox"
+         className="w-4 h-4 rounded border-[#D1D5DB] text-[#DC2626] focus:ring-[#DC2626]/20"
+         checked={invoices.length > 0 && invoices.every((inv) => selectedIds.has(inv.id))}
+         onChange={(e) => {
+           const checked = e.target.checked
+           setSelectedIds((prev) => {
+             const next = new Set(prev)
+             for (const inv of invoices) {
+               if (checked) next.add(inv.id)
+               else next.delete(inv.id)
+             }
+             return next
+           })
+         }}
+         autoComplete="off"
+       />
+       <span className="text-xs font-bold text-[#62666D]">تحديد الكل</span>
+       {selectedIds.size > 0 && (
+         <span className="text-[11px] font-black text-[#DC2626]">({selectedIds.size} محدد)</span>
+       )}
+     </label>
+     {selectedIds.size > 0 && (
+       <div className="flex items-center gap-2">
+         <button
+           type="button"
+           onClick={() => setSelectedIds(new Set())}
+           className="px-3 py-2 rounded-xl text-xs font-bold text-[#62666D] hover:bg-[#F7F7F5] border border-transparent hover:border-[#E7E8EA] transition-all"
+         >
+           إلغاء التحديد
+         </button>
+         <button
+           type="button"
+           onClick={() => { setDeleteError(''); setDeleteToken(''); setBulkDeleteOpen(true) }}
+           className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] hover:bg-[#DC2626] hover:text-white transition-all flex items-center gap-1.5"
+         >
+           <FaTrash className="text-[10px]" />
+           حذف المحدد ({selectedIds.size})
+         </button>
+       </div>
+     )}
+   </div>
+ )}
+
  {loading ? (
  <div className="flex items-center justify-center py-16">
  <div className="w-10 h-10 border-2 border-[#FECACA] border-t-red-500 rounded-full animate-spin"></div>
@@ -553,6 +635,25 @@ const handleOpenRefund = (invoiceId: string) => {
  <div className="space-y-2 sm:space-y-3">
  {invoices.map(invoice => (
  <div key={invoice.id} className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-3 sm:p-4 hover:border-[#FECACA] transition-all group">
+ {isSuperAdmin && (
+   <label className="inline-flex items-center gap-2 cursor-pointer select-none mb-2">
+     <input
+       type="checkbox"
+       className="w-4 h-4 rounded border-[#D1D5DB] text-[#DC2626] focus:ring-[#DC2626]/20 cursor-pointer"
+       checked={selectedIds.has(invoice.id)}
+       onChange={() => {
+         setSelectedIds((prev) => {
+           const next = new Set(prev)
+           if (next.has(invoice.id)) next.delete(invoice.id)
+           else next.add(invoice.id)
+           return next
+         })
+       }}
+       autoComplete="off"
+     />
+     <span className="text-[10px] font-bold text-[#62666D]">تحديد</span>
+   </label>
+ )}
  <div className="flex items-start justify-between gap-3">
  <div className="flex-1 min-w-0">
  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -1241,6 +1342,70 @@ const handleOpenRefund = (invoiceId: string) => {
  </div>
  </div>
  </div>
+ )}
+
+ {/* ===== Delete Modal (bulk, super admin) ===== */}
+ {bulkDeleteOpen && (
+   <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => { setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}>
+     <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border-t-4 border-t-[#DC2626]" onClick={e => e.stopPropagation()}>
+       <div className="px-6 pt-6 pb-4 flex items-center gap-3.5">
+         <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] flex items-center justify-center shrink-0 shadow-lg shadow-red-500/25">
+           <FaTrash className="text-white" />
+         </div>
+         <div>
+           <h3 className="text-base font-black text-[#111214]">تأكيد الحذف</h3>
+           <p className="text-xs text-[#62666D] mt-0.5">لا يمكن التراجع عن هذا الإجراء</p>
+         </div>
+       </div>
+
+       <div className="px-6 mb-4">
+         <div className="p-3.5 bg-[#FEF2F2] rounded-2xl border border-[#FECACA] flex items-center gap-2.5">
+           <FaExclamationTriangle className="text-[#DC2626] shrink-0" />
+           <div>
+             <p className="text-xs text-[#DC2626] font-bold">سيتم حذف {selectedIds.size} فاتورة محددة</p>
+             <p className="text-[10px] text-[#DC2626]/70 mt-0.5">هذا الإجراء يحذف الفواتير المحددة ودفعاتها نهائياً</p>
+           </div>
+         </div>
+       </div>
+
+       <div className="px-6 mb-3">
+         <label className="text-xs font-bold text-[#62666D] mb-1.5 block">أدخل الرمز الخاص</label>
+         <div className="relative">
+           <input
+             type={showDeleteToken ? 'text' : 'password'}
+             autoComplete="new-password"
+             value={deleteToken}
+             onChange={e => { setDeleteToken(e.target.value); setDeleteError('') }}
+             className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 pl-10 text-sm text-[#111214] text-right focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
+             placeholder="الرمز الخاص..."
+             autoFocus
+             onKeyDown={e => { if (e.key === 'Enter' && deleteToken.trim()) handleDeleteInvoices() }}
+             dir="ltr"
+           />
+           <button type="button" onClick={() => setShowDeleteToken(v => !v)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#62666D] hover:text-[#111214]" aria-label={showDeleteToken ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+             {showDeleteToken ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+           </button>
+         </div>
+         {deleteError && <p className="text-xs text-[#DC2626] mt-2 font-bold">{deleteError}</p>}
+       </div>
+
+       <div className="px-6 pb-6 pt-2 flex gap-3">
+         <button
+           onClick={handleDeleteInvoices}
+           disabled={!deleteToken.trim() || deleteLoading}
+           className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#DC2626] to-[#9B1B30] hover:from-[#9B1B30] hover:to-[#7A1526] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-red-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2"
+         >
+           {deleteLoading ? <><FaSpinner className="animate-spin" /> جاري الحذف...</> : `حذف ${selectedIds.size} فاتورة نهائياً`}
+         </button>
+         <button
+           onClick={() => { setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}
+           className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all"
+         >
+           إلغاء
+         </button>
+       </div>
+     </div>
+   </div>
  )}
  </div>
  )
