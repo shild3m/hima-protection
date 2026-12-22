@@ -166,7 +166,7 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
         <CharRow value={arabicDigits} gap="0.3em" />
       </span>
       <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-normal text-[#0A0A0A]"
+        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-bold text-[#0A0A0A]"
         style={{ left: '20cqi', top: '16cqi', fontSize: '7cqi', lineHeight: 1.45 }}
       >
         <CharRow value={latinDigits} gap="0.3em" />
@@ -174,13 +174,13 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
 
       {/* Letters — right side, Arabic above and English below (same direction so each Arabic letter sits above its matching Latin letter) */}
       <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-bold text-[#0A0A0A]"
+        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-normal text-[#0A0A0A]"
         style={{ left: '75cqi', top: '6cqi', fontSize: '7cqi', lineHeight: 1.45 }}
       >
         <CharRow value={arabicLetters} reverse gap="0.42em" />
       </span>
       <span
-        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-semibold text-[#0A0A0A]"
+        className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-normal text-[#0A0A0A]"
         style={{ left: '75cqi', top: '16cqi', fontSize: '7cqi', lineHeight: 1.45 }}
       >
         <CharRow value={latinLetters} reverse gap="0.42em" />
