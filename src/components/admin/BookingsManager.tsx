@@ -112,7 +112,7 @@ function NotificationBanner({
       }`}>
       {notification.type === 'success' ? <FaCheckCircle className="text-lg" /> : <FaExclamationTriangle className="text-lg" />}
       </div>
-       <p className="flex-1 min-w-0 font-black text-[15px] text-[#111214]">{notification.message}</p>
+       <p className="flex-1 min-w-0 font-black text-[14px] text-[#111214] whitespace-nowrap overflow-hidden text-ellipsis" title={notification.message}>{notification.message}</p>
        <button onClick={onClose} className="opacity-40 hover:opacity-100 transition shrink-0" aria-label="إغلاق">
       <FaTimes className="text-sm" />
       </button>

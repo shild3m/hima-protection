@@ -56,16 +56,17 @@ function validatePageSize(value: unknown): number {
 function formatInventoryShortage(result: { error?: string; shortages?: Array<{ name?: string; required?: number; available?: number; unit?: string }> } | null, rpcError?: { message?: string } | null): string {
   const shortages = result?.shortages || []
   if (shortages.length > 0) {
+    // Compact single line: «المخزون غير كافٍ: فيلمCS — مطلوب 15، متاح 3»
     const details = shortages
-      .map(item => `${item.name || 'مادة'}: المطلوب ${item.required ?? 0} ${item.unit || ''}، المتاح ${item.available ?? 0} ${item.unit || ''}`.trim())
-      .join(' — ')
+      .map(item => `${item.name || 'مادة'} — مطلوب ${item.required ?? 0}، متاح ${item.available ?? 0}`)
+      .join('، ')
     return `المخزون غير كافٍ: ${details}`
   }
 
   const raw = result?.error || rpcError?.message || ''
   const match = raw.match(/INSUFFICIENT_STOCK\|([^|]+)\|([0-9.]+)\|([0-9.]+)/i)
   if (match) {
-    return `المخزون غير كافٍ لمادة ${match[1].trim()} — المطلوب ${match[2]}، المتاح ${match[3]}`
+    return `المخزون غير كافٍ: ${match[1].trim()} — مطلوب ${match[2]}، متاح ${match[3]}`
   }
   return raw.includes('INSUFFICIENT_STOCK')
     ? 'المخزون غير كافٍ للمواد المطلوبة'
