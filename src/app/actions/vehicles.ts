@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireAuth } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
+import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
@@ -40,11 +41,11 @@ function validatePageSize(value: unknown): number {
 
 const VehicleSchema = z.object({
   customer_id: z.string().uuid('معرف العميل غير صحيح'),
-  make: z.string().min(1, 'شركة الصنع مطلوبة').max(100),
-  model: z.string().min(1, 'الموديل مطلوب').max(100),
+  make: z.string().min(1, 'شركة الصنع مطلوبة').max(100).refine(isArabicText, ARABIC_ONLY_ERROR),
+  model: z.string().min(1, 'الموديل مطلوب').max(100).refine(isArabicText, ARABIC_ONLY_ERROR),
   size: z.enum(['small', 'medium', 'large']).default('medium'),
   year: z.number().int().min(1900).max(new Date().getFullYear() + 2).optional().nullable(),
-  color: z.string().max(50).optional().nullable(),
+  color: z.string().max(50).optional().nullable().refine(isArabicTextOrNull, ARABIC_ONLY_ERROR),
   plate_number: z.string().max(20).optional().nullable(),
   // The serial number is the vehicle identity: mandatory, never duplicated.
   vin: z.string().trim().min(3, 'الرقم التسلسلي مطلوب').max(32, 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)').regex(/^[0-9]+$/, 'الرقم التسلسلي يقبل أرقاماً فقط'),

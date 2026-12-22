@@ -16,6 +16,7 @@ import type {
   SortConfig,
 } from "@/lib/types";
 import { isValidSaudiPhone, normalizeSaudiPhone } from "@/lib/phone";
+import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from "@/lib/arabic-text";
 
 // ============================================================
 // CONSTANTS
@@ -75,19 +76,34 @@ function validateVehicleInput(input: {
   make?: string;
   model?: string;
   year?: number;
+  color?: string | null;
   vin?: string | null;
 }): string | null {
-  if (!input.make || input.make.trim().length < 1) {
-    return "ماركة السيارة مطلوبة";
+  // Only the provided fields are validated: an update may change one field.
+  if (input.make !== undefined) {
+    if (!input.make || input.make.trim().length < 1) {
+      return "ماركة السيارة مطلوبة";
+    }
+    if (input.make.trim().length > 100) {
+      return "ماركة السيارة طويلة جداً";
+    }
+    if (!isArabicText(input.make)) {
+      return ARABIC_ONLY_ERROR;
+    }
   }
-  if (input.make.trim().length > 100) {
-    return "ماركة السيارة طويلة جداً";
+  if (input.model !== undefined) {
+    if (!input.model || input.model.trim().length < 1) {
+      return "موديل السيارة مطلوب";
+    }
+    if (input.model.trim().length > 100) {
+      return "موديل السيارة طويل جداً";
+    }
+    if (!isArabicText(input.model)) {
+      return ARABIC_ONLY_ERROR;
+    }
   }
-  if (!input.model || input.model.trim().length < 1) {
-    return "موديل السيارة مطلوب";
-  }
-  if (input.model.trim().length > 100) {
-    return "موديل السيارة طويل جداً";
+  if (input.color !== undefined && !isArabicTextOrNull(input.color)) {
+    return ARABIC_ONLY_ERROR;
   }
   if (
     input.year &&
@@ -957,11 +973,12 @@ export async function updateVehicle(
       return { success: false, error: "معرف السيارة غير صحيح" };
     }
 
-    if (input.make !== undefined || input.model !== undefined) {
+    if (input.make !== undefined || input.model !== undefined || input.color !== undefined) {
       const validationError = validateVehicleInput({
         make: input.make,
         model: input.model,
         year: input.year,
+        color: input.color,
       });
       if (validationError) {
         return { success: false, error: validationError };

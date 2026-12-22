@@ -10,6 +10,7 @@ import {
  FaSpinner,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
+import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 
 interface Vehicle {
  id: string
@@ -107,12 +108,20 @@ const [make, setMake] = useState(initialData?.make || '')
  newErrors.make = 'شركة الصنع مطلوبة'
  } else if (make.trim().length > 100) {
  newErrors.make = 'اسم الشركة طويل جداً'
+ } else if (!isArabicText(make)) {
+ newErrors.make = ARABIC_ONLY_ERROR
  }
 
  if (!model.trim()) {
  newErrors.model = 'الموديل مطلوب'
  } else if (model.trim().length > 100) {
  newErrors.model = 'اسم الموديل طويل جداً'
+ } else if (!isArabicText(model)) {
+ newErrors.model = ARABIC_ONLY_ERROR
+ }
+
+ if (!isArabicTextOrNull(color)) {
+ newErrors.color = ARABIC_ONLY_ERROR
  }
 
  if (year) {
@@ -309,8 +318,9 @@ customer_id: customerId,
  value={color}
  onChange={(e) => setColor(e.target.value)}
  className="input-light"
- placeholder="مثال: أبيض, أسود"
+ placeholder="مثال: أبيض أسود"
   autoComplete="off"/>
+ {errors.color && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.color}</p>}
  </div>
 
  <div>

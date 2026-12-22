@@ -9,6 +9,7 @@ import {
   FaArrowRight,
 } from "react-icons/fa";
 import { createReferral } from "@/app/actions/referral";
+import { isArabicTextOrNull, ARABIC_ONLY_ERROR } from "@/lib/arabic-text";
 
 export default function NewReferralPage() {
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +28,16 @@ export default function NewReferralPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (
+      !isArabicTextOrNull(form.car_make) ||
+      !isArabicTextOrNull(form.car_model) ||
+      !isArabicTextOrNull(form.car_color)
+    ) {
+      setError(ARABIC_ONLY_ERROR);
+      return;
+    }
+
     setSubmitting(true);
     setError("");
 

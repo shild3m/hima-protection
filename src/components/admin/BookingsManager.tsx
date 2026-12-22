@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import { decideBookingFlow, availableBookingStatuses } from '@/lib/booking-flow'
+import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 import type { VehicleCompletionInput } from '@/app/actions/bookings'
 import SaudiPlate from '@/components/ui/SaudiPlate'
 import SelectList from '@/components/ui/SelectList'
@@ -564,7 +565,10 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     else if (vin.length > 32) errs.vin = 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)'
     else if (!/^[0-9]+$/.test(vin)) errs.vin = 'الرقم التسلسلي يقبل أرقاماً فقط'
     if (!make) errs.make = 'الشركة الصانعة مطلوبة'
+    else if (!isArabicText(make)) errs.make = ARABIC_ONLY_ERROR
     if (!model) errs.model = 'نوع السيارة مطلوب'
+    else if (!isArabicText(model)) errs.model = ARABIC_ONLY_ERROR
+    if (!isArabicTextOrNull(vehicleForm.color)) errs.color = ARABIC_ONLY_ERROR
     const yearNum = yearRaw ? parseInt(yearRaw, 10) : null
     if (yearRaw && (!/^[0-9]+$/.test(yearRaw) || !yearNum || isNaN(yearNum) || yearNum < 1900 || yearNum > new Date().getFullYear() + 2)) {
       errs.year = 'سنة الصنع تقبل أرقاماً فقط (1900 فأحدث)'
@@ -2379,9 +2383,10 @@ return (
               type="text"
               value={vehicleForm.color}
               onChange={e => setVehicleForm(p => ({ ...p, color: e.target.value }))}
-              className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all"
+              className={`w-full bg-white border ${vehicleFormErrors.color ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
               placeholder="أبيض"
              autoComplete="off"/>
+            {vehicleFormErrors.color && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.color}</p>}
           </div>
           <div>
             <label className="text-xs font-bold text-[#62666D] mb-1.5 block">رقم اللوحة</label>

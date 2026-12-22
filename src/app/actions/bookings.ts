@@ -7,6 +7,7 @@ import { requireAuth } from '@/lib/auth'
 import { availableBookingStatuses, pickLiveInvoice } from '@/lib/booking-flow'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
+import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 import { createNotificationsForRole } from '@/app/actions/notifications'
 
 export interface AdminBookingInput {
@@ -469,6 +470,12 @@ export async function updateBookingStatus(
         if (!/^[0-9]+$/.test(serial)) {
           await releaseOwnReservation()
           return { success: false as const, error: 'الرقم التسلسلي يقبل أرقاماً فقط' }
+        }
+
+        // Manufacturer, model and colour: Arabic letters and spaces only.
+        if (!isArabicText(make) || !isArabicText(model) || !isArabicTextOrNull(vehicleInput.color)) {
+          await releaseOwnReservation()
+          return { success: false as const, error: ARABIC_ONLY_ERROR }
         }
 
         const match = await findBySerial(serial)
@@ -1308,6 +1315,11 @@ export async function checkBookingInventory(
       }
       if (!/^[0-9]+$/.test(serial)) {
         return { success: false, error: 'الرقم التسلسلي يقبل أرقاماً فقط' }
+      }
+
+      // Manufacturer, model and colour: Arabic letters and spaces only.
+      if (!isArabicText(make) || !isArabicText(model) || !isArabicTextOrNull(vehicleInput.color)) {
+        return { success: false, error: ARABIC_ONLY_ERROR }
       }
 
       const match = await findVehicleBySerial(serial)

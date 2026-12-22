@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/auth";
 import { getActionUser } from "@/lib/action-auth";
+import { isArabicTextOrNull, ARABIC_ONLY_ERROR } from "@/lib/arabic-text";
 import { createNotificationsForRole } from "@/app/actions/notifications";
 import type {
   Referral,
@@ -155,6 +156,14 @@ export async function createReferral(input: {
       if (y < 1900 || y > new Date().getFullYear() + 1) {
         return { success: false, error: "سنة الصنع غير صحيحة" };
       }
+    }
+    // Car fields: Arabic letters and spaces only (no digits, no dashes).
+    if (
+      !isArabicTextOrNull(input.car_make) ||
+      !isArabicTextOrNull(input.car_model) ||
+      !isArabicTextOrNull(input.car_color)
+    ) {
+      return { success: false, error: ARABIC_ONLY_ERROR };
     }
 
     // Validate offer_id exists if provided
