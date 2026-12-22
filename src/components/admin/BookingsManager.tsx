@@ -233,6 +233,7 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [vehiclePrompt, setVehiclePrompt] = useState<{ bookingId: string } | null>(null)
  const [vehicleForm, setVehicleForm] = useState({ vin: '', make: '', model: '', size: 'medium', year: '', color: '', plate: '' })
  const [vehicleFormErrors, setVehicleFormErrors] = useState<Record<string, string>>({})
+ const [vehicleSubmitting, setVehicleSubmitting] = useState(false)
  const pendingVehicleRef = useRef<{ bookingId: string; input: VehicleCompletionInput } | null>(null)
  const [completeWarrantyYears, setCompleteWarrantyYears] = useState(1)
  const [completeNoWarranty, setCompleteNoWarranty] = useState(false)
@@ -575,6 +576,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     }
 
     const bookingId = vehiclePrompt.bookingId
+    if (vehicleSubmitting) return
     pendingVehicleRef.current = {
       bookingId,
       input: {
@@ -589,9 +591,14 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     }
     // Keep the popup open while the stock check runs: on a shortage the error
     // appears on top of this popup and the same data can be retried directly.
+    setVehicleSubmitting(true)
     void (async () => {
-      const ok = await handleStatusUpdate(bookingId, 'in_progress')
-      if (ok) setVehiclePrompt(null)
+      try {
+        const ok = await handleStatusUpdate(bookingId, 'in_progress')
+        if (ok) setVehiclePrompt(null)
+      } finally {
+        setVehicleSubmitting(false)
+      }
     })()
   }
 
@@ -2390,10 +2397,17 @@ return (
       </div>
 
       <div className="px-6 pb-6 pt-2 flex gap-3">
-        <button onClick={submitVehiclePrompt} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2">
-          متابعة
+        <button onClick={submitVehiclePrompt} disabled={vehicleSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+          {vehicleSubmitting ? (
+            <>
+              <FaSpinner className="animate-spin text-xs" />
+              جاري التحقق من المخزون...
+            </>
+          ) : (
+            'متابعة'
+          )}
         </button>
-        <button onClick={() => setVehiclePrompt(null)} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
+        <button onClick={() => setVehiclePrompt(null)} disabled={vehicleSubmitting} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
           إلغاء
         </button>
       </div>
