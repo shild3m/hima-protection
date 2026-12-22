@@ -488,6 +488,21 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
   }
 
   const linkedInvoice = (booking as BookingDetail)?.linked_invoice
+
+  // Stock is verified before any payment/warranty tab opens: pressing
+  // «متابعة» must never reach the payment tab while materials are short.
+  if (newStatus === 'in_progress' || newStatus === 'completed') {
+    const pendingVehicle = pendingVehicleRef.current?.bookingId === bookingId
+      ? pendingVehicleRef.current.input
+      : undefined
+    const { checkBookingInventory } = await import('@/app/actions/bookings')
+    const check = await checkBookingInventory(bookingId, pendingVehicle)
+    if (!check.success) {
+      setNotification({ type: 'error', message: check.error })
+      return false
+    }
+  }
+
   const decision = decideBookingFlow({ targetStatus: newStatus, linkedInvoice })
 
   if (decision.type === 'apply_status') {

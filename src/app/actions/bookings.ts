@@ -353,6 +353,35 @@ export type VehicleCompletionInput = {
   plate_number?: string | null
 }
 
+const getAdminClient = () => createAdminClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+)
+
+/**
+ * Finds the vehicle that already owns this serial number.
+ * Uses the `vehicles_by_serial` helper (RLS respected), and falls back to a
+ * local comparison when that helper is not deployed yet.
+ */
+async function findVehicleBySerial(serial: string): Promise<{ id: string; plate_number: string | null } | null> {
+  const admin = getAdminClient()
+  try {
+    const { data, error } = await admin.rpc('vehicles_by_serial', { p_serial: serial })
+    if (error) throw error
+    const row = Array.isArray(data) ? data[0] : data
+    if (row) return row as { id: string; plate_number: string | null }
+  } catch {
+    // Helper not deployed yet — fall back to a local comparison.
+    const { data } = await admin.from('vehicles').select('id, vin, plate_number').limit(1000)
+    const target = serial.trim().replace(/[\s-]/g, '').toLowerCase()
+    const row = (data || []).find(
+      (v) => String(v.vin || '').trim().replace(/[\s-]/g, '').toLowerCase() === target,
+    )
+    if (row) return row as { id: string; plate_number: string | null }
+  }
+  return null
+}
+
 export async function updateBookingStatus(
   id: string,
   newStatus: string,
@@ -407,32 +436,12 @@ export async function updateBookingStatus(
     // "new" / "contacted" never register a car. The car appears only when the
     // booking enters service, and only with its serial number — the serial
     // number is the identity (same serial = same car, plate may change).
-    const getAdmin = () => createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const getAdmin = getAdminClient
 
     let registeredVehicleId: string | null = null // created during this call
     let targetVehicleId: string | null = (existing.vehicle_id as string | null) || null
 
-    const findBySerial = async (serial: string): Promise<{ id: string; plate_number: string | null } | null> => {
-      const admin = getAdmin()
-      try {
-        const { data, error } = await admin.rpc('vehicles_by_serial', { p_serial: serial })
-        if (error) throw error
-        const row = Array.isArray(data) ? data[0] : data
-        if (row) return row as { id: string; plate_number: string | null }
-      } catch {
-        // Helper not deployed yet — fall back to a local comparison.
-        const { data } = await admin.from('vehicles').select('id, vin, plate_number').limit(1000)
-        const target = serial.trim().replace(/[\s-]/g, '').toLowerCase()
-        const row = (data || []).find(
-          (v) => String(v.vin || '').trim().replace(/[\s-]/g, '').toLowerCase() === target,
-        )
-        if (row) return row as { id: string; plate_number: string | null }
-      }
-      return null
-    }
+    const findBySerial = findVehicleBySerial
 
     // Reserving materials happens before this block, so any early return here
     // must give the reservation back (same rule as the failed status update).
@@ -1268,5 +1277,148 @@ export async function setDeleteToken(currentTokenHash: string, newTokenHash: str
     return { success: true as const }
   } catch {
     return { success: false as const, error: 'حدث خطأ' }
+  }
+}
+
+export type CheckInventoryResult =
+  | { success: true }
+  | { success: false; error: string; inventoryShortage?: true }
+
+/**
+ * Stock check that runs the moment the admin presses «متابعة» in the vehicle
+ * completion popup — before the payment tab is opened.
+ *
+ * The vehicle is linked first because the required quantities depend on its
+ * size. The reservation created by the check is released immediately after a
+ * successful check, so a booking that has not entered service yet never holds
+ * stock; the real transition reserves again.
+ */
+export async function checkBookingInventory(
+  id: string,
+  vehicleInput?: VehicleCompletionInput,
+): Promise<CheckInventoryResult> {
+  const user = await requireAuth()
+  if (!user.permissions.includes('bookings:update')) {
+    return { success: false, error: 'غير مصرح' }
+  }
+
+  const rl = await checkRateLimit('bookings:update')
+  if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة — حاول لاحقًا' }
+
+  try {
+    const supabase = await createClient()
+
+    const { data: existing } = await supabase
+      .from('bookings')
+      .select('id, status, customer_id, vehicle_id')
+      .eq('id', id)
+      .maybeSingle()
+
+    if (!existing) {
+      return { success: false, error: 'الحجز غير موجود' }
+    }
+
+    const admin = getAdminClient()
+    const previousVehicleId = (existing.vehicle_id as string | null) || null
+    let targetVehicleId = previousVehicleId
+    let registeredVehicleId: string | null = null
+
+    // ── Resolve the vehicle (same rules as the real transition) ───────
+    if (vehicleInput) {
+      const serial = (vehicleInput.vin || '').trim()
+      const make = (vehicleInput.make || '').trim()
+      const model = (vehicleInput.model || '').trim()
+
+      if (!serial || !make || !model) {
+        return { success: false, error: 'أكمل بيانات السيارة: الرقم التسلسلي والشركة الصانعة ونوع السيارة مطلوبة' }
+      }
+      if (!/^[0-9]+$/.test(serial)) {
+        return { success: false, error: 'الرقم التسلسلي يقبل أرقاماً فقط' }
+      }
+
+      const match = await findVehicleBySerial(serial)
+
+      if (match) {
+        targetVehicleId = match.id
+      } else {
+        const { data: created, error: createError } = await admin
+          .from('vehicles')
+          .insert({
+            customer_id: existing.customer_id,
+            make,
+            model,
+            size: vehicleInput.size || 'medium',
+            year: vehicleInput.year ?? null,
+            color: vehicleInput.color?.trim() || null,
+            plate_number: vehicleInput.plate_number?.trim() || null,
+            vin: serial,
+            status: 'tentative',
+            is_active: true,
+          })
+          .select('id')
+          .single()
+
+        if (createError || !created) {
+          if (createError?.code === '23505') {
+            return { success: false, error: 'هذا الرقم التسلسلي مسجّل لسيارة أخرى' }
+          }
+          return { success: false, error: 'تعذر تسجيل السيارة' }
+        }
+
+        registeredVehicleId = created.id
+        targetVehicleId = created.id
+      }
+    } else if (!targetVehicleId) {
+      return { success: false, error: 'أكمل بيانات السيارة أولًا (الرقم التسلسلي إلزامي) قبل بدء التنفيذ' }
+    }
+
+    const rollback = async () => {
+      if (targetVehicleId !== previousVehicleId) {
+        try {
+          await supabase.from('bookings').update({ vehicle_id: previousVehicleId }).eq('id', id)
+        } catch { /* best effort */ }
+      }
+      if (registeredVehicleId) {
+        try { await admin.from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
+      }
+    }
+
+    // Required quantities read the size from the linked vehicle.
+    if (targetVehicleId !== previousVehicleId) {
+      const { error: linkError } = await supabase
+        .from('bookings')
+        .update({ vehicle_id: targetVehicleId })
+        .eq('id', id)
+        .eq('status', existing.status)
+
+      if (linkError) {
+        await rollback()
+        return { success: false, error: 'تعذر ربط السيارة بالحجز' }
+      }
+    }
+
+    const { data: inventoryResult, error: inventoryError } = await supabase.rpc(
+      'reserve_booking_materials',
+      { p_booking_id: id },
+    )
+
+    if (inventoryError || !inventoryResult?.success) {
+      await rollback()
+      return {
+        success: false,
+        error: formatInventoryShortage(inventoryResult, inventoryError),
+        inventoryShortage: true,
+      }
+    }
+
+    // Check only — hand the reservation straight back so a booking that has
+    // not entered service yet does not hold stock.
+    try { await supabase.rpc('release_booking_materials', { p_booking_id: id }) } catch { /* best effort */ }
+
+    // Success: keep the vehicle link so the size stays known for the payment
+    // step that follows, and for any later retry.
+    return { success: true }
+  } catch {
+    return { success: false, error: 'حدث خطأ غير متوقع' }
   }
 }
