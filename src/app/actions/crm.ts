@@ -103,8 +103,8 @@ function validateVehicleInput(input: {
     if (input.vin.trim().length > 32) {
       return "الرقم التسلسلي طويل (32 حرفاً كحد أقصى)";
     }
-    if (!/^[A-Za-z0-9]+$/.test(input.vin.trim())) {
-      return "الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط";
+    if (!/^[0-9]+$/.test(input.vin.trim())) {
+      return "الرقم التسلسلي يقبل أرقاماً فقط";
     }
   }
   return null;
@@ -1012,10 +1012,10 @@ export async function updateVehicle(
       if (serial.length < 3) {
         return { success: false, error: "الرقم التسلسلي مطلوب" };
       }
-      if (!/^[A-Za-z0-9]+$/.test(serial)) {
+      if (!/^[0-9]+$/.test(serial)) {
         return {
           success: false,
-          error: "الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط",
+          error: "الرقم التسلسلي يقبل أرقاماً فقط",
         };
       }
       updateData.vin = serial;

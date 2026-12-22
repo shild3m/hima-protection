@@ -451,14 +451,14 @@ export async function updateBookingStatus(
           await releaseOwnReservation()
           return {
             success: false as const,
-            error: 'أكمل بيانات السيارة: الرقم التسلسلي والماركة والموديل مطلوبة',
+            error: 'أكمل بيانات السيارة: الرقم التسلسلي والشركة الصانعة ونوع السيارة مطلوبة',
           }
         }
 
-        // English letters and digits only — same rule as the vehicle forms.
-        if (!/^[A-Za-z0-9]+$/.test(serial)) {
+        // Digits only — same rule as the vehicle forms.
+        if (!/^[0-9]+$/.test(serial)) {
           await releaseOwnReservation()
-          return { success: false as const, error: 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط' }
+          return { success: false as const, error: 'الرقم التسلسلي يقبل أرقاماً فقط' }
         }
 
         const match = await findBySerial(serial)

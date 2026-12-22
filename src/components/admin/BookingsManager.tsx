@@ -557,12 +557,12 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
 
     if (!vin) errs.vin = 'الرقم التسلسلي مطلوب'
     else if (vin.length > 32) errs.vin = 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)'
-    else if (!/^[A-Za-z0-9]+$/.test(vin)) errs.vin = 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط'
-    if (!make) errs.make = 'الماركة مطلوبة'
-    if (!model) errs.model = 'الموديل مطلوبة'
+    else if (!/^[0-9]+$/.test(vin)) errs.vin = 'الرقم التسلسلي يقبل أرقاماً فقط'
+    if (!make) errs.make = 'الشركة الصانعة مطلوبة'
+    if (!model) errs.model = 'نوع السيارة مطلوب'
     const yearNum = yearRaw ? parseInt(yearRaw, 10) : null
-    if (yearRaw && (!yearNum || isNaN(yearNum) || yearNum < 1900 || yearNum > new Date().getFullYear() + 2)) {
-      errs.year = 'سنة الصنع غير صحيحة'
+    if (yearRaw && (!/^[0-9]+$/.test(yearRaw) || !yearNum || isNaN(yearNum) || yearNum < 1900 || yearNum > new Date().getFullYear() + 2)) {
+      errs.year = 'سنة الصنع تقبل أرقاماً فقط (1900 فأحدث)'
     }
 
     if (Object.keys(errs).length > 0) {
@@ -2282,10 +2282,6 @@ return (
       </div>
 
       <div className="px-5 py-5 space-y-3">
-        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl px-3.5 py-3 text-[11px] font-bold text-[#B45309] leading-relaxed">
-          تُسجَّل السيارة عند بدء التنفيذ. الرقم التسلسلي أساس التمييز: نفس الرقم = نفس السيارة حتى لو تغيّرت اللوحة، ولا يجوز تكراره.
-        </div>
-
         <div>
           <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الرقم التسلسلي *</label>
           <input
@@ -2293,16 +2289,17 @@ return (
             dir="ltr"
             maxLength={32}
             value={vehicleForm.vin}
-            onChange={e => { setVehicleForm(p => ({ ...p, vin: e.target.value })); setVehicleFormErrors(err => ({ ...err, vin: '' })) }}
+            onChange={e => { setVehicleForm(p => ({ ...p, vin: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, vin: '' })) }}
+            inputMode="numeric"
             className={`w-full bg-white border ${vehicleFormErrors.vin ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-            placeholder="حروف إنجليزية وأرقام فقط"
+            placeholder="أرقام فقط"
           />
           {vehicleFormErrors.vin && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.vin}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الماركة *</label>
+            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الشركة الصانعة *</label>
             <input
               type="text"
               value={vehicleForm.make}
@@ -2313,7 +2310,7 @@ return (
             {vehicleFormErrors.make && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.make}</p>}
           </div>
           <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الموديل *</label>
+            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">نوع السيارة *</label>
             <input
               type="text"
               value={vehicleForm.model}
@@ -2336,12 +2333,12 @@ return (
           <div>
             <label className="text-xs font-bold text-[#62666D] mb-1.5 block">سنة الصنع</label>
             <input
-              type="number"
-              min="1900"
-              max={new Date().getFullYear() + 2}
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
               dir="ltr"
               value={vehicleForm.year}
-              onChange={e => { setVehicleForm(p => ({ ...p, year: e.target.value })); setVehicleFormErrors(err => ({ ...err, year: '' })) }}
+              onChange={e => { setVehicleForm(p => ({ ...p, year: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, year: '' })) }}
               className={`w-full bg-white border ${vehicleFormErrors.year ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
               placeholder="2024"
             />

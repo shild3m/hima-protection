@@ -171,11 +171,11 @@ export default function NewReferralPage() {
             <div>
               <label className="label-light block text-sm mb-1">سنة الصنع</label>
               <input
-                type="number"
-                min={1900}
-                max={new Date().getFullYear() + 1}
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
                 value={form.car_year}
-                onChange={(e) => setForm({ ...form, car_year: e.target.value })}
+                onChange={(e) => setForm({ ...form, car_year: e.target.value.replace(/[^0-9]/g, '') })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
                 placeholder="2024"
               />

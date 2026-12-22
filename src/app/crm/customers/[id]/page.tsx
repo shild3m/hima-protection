@@ -549,10 +549,12 @@ export default function CustomerDetailPage() {
                     السنة
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
                     value={newVehicle.year}
                     onChange={(e) =>
-                      setNewVehicle({ ...newVehicle, year: e.target.value })
+                      setNewVehicle({ ...newVehicle, year: e.target.value.replace(/[^0-9]/g, '') })
                     }
                     className="input-light w-full"
                     placeholder="2024"
@@ -599,10 +601,11 @@ export default function CustomerDetailPage() {
                   type="text"
                   value={newVehicle.vin}
                   onChange={(e) =>
-                    setNewVehicle({ ...newVehicle, vin: e.target.value })
+                    setNewVehicle({ ...newVehicle, vin: e.target.value.replace(/[^0-9]/g, '') })
                   }
+                  inputMode="numeric"
                   className="input-light w-full"
-                  placeholder="حروف إنجليزية وأرقام فقط"
+                  placeholder="أرقام فقط"
                   dir="ltr"
                   maxLength={32}
                 />

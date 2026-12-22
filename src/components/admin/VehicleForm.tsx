@@ -117,8 +117,8 @@ const [make, setMake] = useState(initialData?.make || '')
 
  if (year) {
  const yearNum = parseInt(year)
- if (isNaN(yearNum) || yearNum < 1900 || yearNum > new Date().getFullYear() + 2) {
- newErrors.year = 'السنة غير صحيحة'
+ if (!/^[0-9]+$/.test(year) || isNaN(yearNum) || yearNum < 1900 || yearNum > new Date().getFullYear() + 2) {
+ newErrors.year = 'السنة تقبل أرقاماً فقط (1900 فأحدث)'
  }
  }
 
@@ -126,8 +126,8 @@ const [make, setMake] = useState(initialData?.make || '')
  newErrors.vin = 'الرقم التسلسلي مطلوب'
  } else if (vin.trim().length > 32) {
  newErrors.vin = 'الرقم التسلسلي طويل (32 حرفاً كحد أقصى)'
- } else if (!/^[A-Za-z0-9]+$/.test(vin.trim())) {
- newErrors.vin = 'الرقم التسلسلي يقبل حروف إنجليزية وأرقام فقط'
+ } else if (!/^[0-9]+$/.test(vin.trim())) {
+ newErrors.vin = 'الرقم التسلسلي يقبل أرقاماً فقط'
  }
 
  if (plateNumber.trim() && plateNumber.trim().length > 20) {
@@ -291,11 +291,11 @@ customer_id: customerId,
   <div>
   <label className="label-light">السنة</label>
  <input
- type="number"
- min="1900"
- max={new Date().getFullYear() + 2}
+ type="text"
+ inputMode="numeric"
+ maxLength={4}
  value={year}
- onChange={(e) => setYear(e.target.value)}
+ onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ''))}
  className="input-light"
  placeholder="2024"
  />
@@ -330,10 +330,11 @@ customer_id: customerId,
  <input
  type="text"
  value={vin}
- onChange={(e) => setVin(e.target.value)}
+ onChange={(e) => setVin(e.target.value.replace(/[^0-9]/g, ''))}
+ inputMode="numeric"
  maxLength={32}
  className="input-light"
- placeholder="حروف إنجليزية وأرقام فقط"
+ placeholder="أرقام فقط"
  />
  {errors.vin && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.vin}</p>}
  </div>

@@ -355,10 +355,12 @@ export default function VehicleDetailPage() {
                     السنة
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
                     value={editData.year}
                     onChange={(e) =>
-                      setEditData({ ...editData, year: e.target.value })
+                      setEditData({ ...editData, year: e.target.value.replace(/[^0-9]/g, '') })
                     }
                     className="input-light w-full"
                     dir="ltr"
