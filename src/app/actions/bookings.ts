@@ -589,14 +589,9 @@ export async function updateBookingStatus(
 
     const updatePayload: Record<string, unknown> = { status: newStatus }
 
-    // Rolling back to "new"/"contacted" releases the registration again.
-    const serviceToUnregistered =
-      (existing.status === 'in_progress' || existing.status === 'completed') &&
-      (newStatus === 'new' || newStatus === 'contacted')
-
-    if (serviceToUnregistered) {
-      updatePayload.vehicle_id = null
-    }
+    // Rolling back to "new"/"contacted" keeps the car registered: its data is
+    // already saved in `vehicles`, so the next «متابعة» does not ask for it
+    // again, and nothing about the stock changes.
 
     if (newStatus === 'completed' && warrantyInput) {
       if (warrantyInput.years && warrantyInput.years >= 1 && warrantyInput.years <= 10) {
@@ -757,29 +752,8 @@ export async function updateBookingStatus(
       }
     }
 
-    // Rolling back to "new"/"contacted" releases the registration: a tentative
-    // car nothing references anymore disappears (it was never actually served).
-    if (serviceToUnregistered && existing.vehicle_id) {
-      try {
-        const admin = getAdmin()
-        const { count } = await admin
-          .from('bookings')
-          .select('id', { count: 'exact', head: true })
-          .eq('vehicle_id', existing.vehicle_id)
-        if ((count ?? 0) === 0) {
-          const { data: vehicleRow } = await admin
-            .from('vehicles')
-            .select('status')
-            .eq('id', existing.vehicle_id)
-            .maybeSingle()
-          if (vehicleRow?.status === 'tentative') {
-            await admin.from('vehicles').delete().eq('id', existing.vehicle_id)
-          }
-        }
-      } catch (e) {
-        console.error('Release tentative vehicle error:', e)
-      }
-    }
+    // Rolling back no longer unregisters the car: a tentative car that a
+    // booking already entered stays in the fleet with its data intact.
 
     const STATUS_NOTIFICATIONS: Record<string, { type: string; title: string; msg: string }> = {
       cancelled: { type: 'booking_cancelled', title: 'تم إلغاء الحجز', msg: `تم إلغاء الحجز ${id.slice(0, 8)}` },
