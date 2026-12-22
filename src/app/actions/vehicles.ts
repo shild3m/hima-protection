@@ -460,7 +460,7 @@ export async function getVehicleServiceHistory(vehicleId: string) {
         id, status, preferred_date, warranty_start_date, warranty_end_date, created_at,
         service_name_snapshot,
         service:services(id, name, base_price),
-        booking_items(id, quantity, unit_price, total, service_name_snapshot, service:services(id, name)),
+        booking_items(id, quantity, unit_price, total, service:services(id, name)),
         invoices(id, invoice_number, status, total, paid_amount, created_at),
         booking_status_history(created_at, new_status)
       `)
@@ -483,7 +483,7 @@ export async function getVehicleServiceHistory(vehicleId: string) {
       created_at: string
       service_name_snapshot?: string | null
       service?: { id: string; name: string; base_price: number | null } | null
-      booking_items?: { quantity: number; total: number; service_name_snapshot?: string | null; service?: { name: string } | null }[] | null
+      booking_items?: { quantity: number; total: number; service?: { name: string } | null }[] | null
       invoices?: EmbeddedInvoice[] | null
       booking_status_history?: { created_at: string; new_status: string }[] | null
     }
@@ -515,7 +515,7 @@ export async function getVehicleServiceHistory(vehicleId: string) {
             }]
           : []),
         ...(b.booking_items || []).map((item) => ({
-          name: item.service_name_snapshot || item.service?.name || 'خدمة إضافية',
+          name: item.service?.name || 'خدمة إضافية',
           qty: Number(item.quantity || 1),
           total: Number(item.total || 0),
         })),
