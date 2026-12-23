@@ -100,17 +100,23 @@ function DealerStats({ dealerId }: { dealerId: string }) {
           </div>
         )}
       </Link>
-      <div className="card-light rounded-xl p-4 border border-[#E7E8EA]">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center">
-            <FaCheckCircle className="text-green-500" />
-          </div>
-          <div>
-            <div className="text-[#62666D] text-sm">العمولات</div>
-            <div className="text-2xl font-bold text-[#111214]">
-              {loading ? "—" : commStats.total_amount.toLocaleString("en-GB")} <span className="text-sm font-normal text-[#62666D]">ر.س</span>
+      <Link
+        href="/dealer/commissions"
+        className="card-light rounded-xl p-4 border border-[#E7E8EA] hover:border-[#C4121A]/50 transition-colors"
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-green-500/10 rounded-xl flex items-center justify-center">
+              <FaCheckCircle className="text-green-500" />
+            </div>
+            <div>
+              <div className="text-[#62666D] text-sm">العمولات</div>
+              <div className="text-2xl font-bold text-[#111214]">
+                {loading ? "—" : commStats.total_amount.toLocaleString("en-GB")} <span className="text-sm font-normal text-[#62666D]">ر.س</span>
+              </div>
             </div>
           </div>
+          <FaArrowLeft className="text-[#62666D]" />
         </div>
         {!loading && (
           <div className="flex gap-4 mt-3 text-xs text-[#62666D]">
@@ -119,7 +125,7 @@ function DealerStats({ dealerId }: { dealerId: string }) {
             <span>تم الدفع: {commStats.paid}</span>
           </div>
         )}
-      </div>
+      </Link>
     </div>
   );
 }

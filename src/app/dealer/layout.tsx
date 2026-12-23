@@ -9,7 +9,7 @@ export default async function DealerLayout({
 }) {
   const user = await getCurrentUser()
   if (!user) {
-    redirect('/dealers/login')
+    redirect('/staff-login')
   }
   if (user.role_name !== 'dealer') {
     redirect('/staff-login')
@@ -27,6 +27,7 @@ export default async function DealerLayout({
           <nav className="space-y-2">
             <NavLink href="/dealer">الرئيسية</NavLink>
             <NavLink href="/dealer/referrals">الإحالات</NavLink>
+            <NavLink href="/dealer/commissions">عمولاتي</NavLink>
             <NavLink href="/dealer/profile">الملف الشخصي</NavLink>
             <NavLink href="/dealers">شركاؤنا</NavLink>
           </nav>
