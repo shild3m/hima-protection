@@ -32,6 +32,8 @@ interface ReferralRow {
   car_model: string | null
   car_year: number | null
   car_color: string | null
+  vin?: string | null
+  size?: 'small' | 'medium' | 'large' | null
   status: ReferralStatus
   redeemed_at: string | null
   completed_at: string | null
@@ -361,6 +363,8 @@ export default function ReferralsManager() {
                 <InfoRow icon={<FaUser className="text-[#DC2626] text-[11px]" />} label="العميل" value={selected.customer_name} />
                 <InfoRow icon={<FaPhone className="text-[#059669] text-[11px]" />} label="الجوال" value={selected.customer_phone} ltr />
                 <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="السيارة" value={[selected.car_make, selected.car_model, selected.car_year, selected.car_color].filter(Boolean).join(' ') || '—'} />
+                {selected.vin && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="الرقم التسلسلي" value={selected.vin} ltr />}
+                {selected.size && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="حجم السيارة" value={selected.size === 'small' ? 'صغير' : selected.size === 'large' ? 'كبير' : 'متوسط'} />}
                 <InfoRow icon={<FaCalendarAlt className="text-[#D97706] text-[11px]" />} label="تاريخ الإنشاء" value={new Date(selected.created_at).toLocaleDateString('en-GB')} />
                 <InfoRow icon={<FaHandshake className="text-[#0891B2] text-[11px]" />} label="عدد الخدمات" value={String(selected.referral_services?.length || 0)} />
               </div>

@@ -20,6 +20,7 @@ import {
  FaPhone,
  FaChevronRight,
  FaChevronLeft,
+ FaArrowRight,
  FaChevronDown,
  FaClock,
  FaPlus,
@@ -38,6 +39,7 @@ FaUserTag,
 FaShieldAlt,
   FaEdit,
   FaCheck,
+  FaHandshake,
 } from 'react-icons/fa'
 
 interface Booking {
@@ -55,6 +57,19 @@ status: string
   created_at: string
   updated_at: string
   created_by_name?: string | null
+  referral_id?: string | null
+  referral?: {
+    id: string
+    referral_code: string
+    status: string
+    dealer_name: string | null
+    vin: string | null
+    size: 'small' | 'medium' | 'large' | null
+    car_make: string | null
+    car_model: string | null
+    car_year: number | null
+    car_color: string | null
+  } | null
  customer?: { id: string; full_name: string; phone: string }
  vehicle?: { id: string; make: string; model: string; year: number | null; plate_number: string | null }
  service?: { id: string; name: string; base_price: number }
@@ -221,6 +236,7 @@ export default function BookingsManager({ initialBookings, initialPagination, in
  const [search, setSearch] = useState('')
  const [debouncedSearch, setDebouncedSearch] = useState('')
  const [statusFilter, setStatusFilter] = useState('all')
+ const [referralsOnly, setReferralsOnly] = useState(false)
  const [page, setPage] = useState(1)
  const [pagination, setPagination] = useState<Pagination | null>(initialPagination ?? null)
  const [stats, setStats] = useState<Stats | null>(initialStats ?? null)
@@ -292,6 +308,19 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [createErrors, setCreateErrors] = useState<Record<string, string>>({})
  const [createSubmitting, setCreateSubmitting] = useState(false)
  const [createNotification, setCreateNotification] = useState<Notification>(null)
+ const [referralConvertOpen, setReferralConvertOpen] = useState(false)
+ const [convertibleReferrals, setConvertibleReferrals] = useState<{
+  id: string; referral_code: string; customer_name: string; customer_phone: string;
+  car_make: string | null; car_model: string | null; car_year: number | null;
+  car_color: string | null; vin: string | null; size: 'small' | 'medium' | 'large' | null;
+  status: string; dealer_name: string | null; created_at: string;
+ }[]>([])
+ const [convertibleLoading, setConvertibleLoading] = useState(false)
+ const [convertibleSearch, setConvertibleSearch] = useState('')
+ const [convertingReferral, setConvertingReferral] = useState<typeof convertibleReferrals[number] | null>(null)
+ const [convertServiceId, setConvertServiceId] = useState('')
+ const [convertSubmitting, setConvertSubmitting] = useState(false)
+ const [convertError, setConvertError] = useState('')
 
  useEffect(() => {
    if (canCreate && window.location.search.includes('create=true')) {
@@ -314,10 +343,35 @@ useEffect(() => {
   }, [showCreateForm, services.length])
 
  useEffect(() => {
+  if (!referralConvertOpen || services.length > 0) return
+  import('@/app/actions/services').then(({ getServices }) => {
+   getServices().then(res => {
+    if (res.success) setServices(res.data || [])
+   })
+  })
+ }, [referralConvertOpen, services.length])
+
+ useEffect(() => {
    if (!createNotification) return
    const t = setTimeout(() => setCreateNotification(null), 4000)
    return () => clearTimeout(t)
  }, [createNotification])
+
+ useEffect(() => {
+  if (!referralConvertOpen) return
+  let cancelled = false
+  setConvertibleLoading(true)
+  const t = setTimeout(async () => {
+   try {
+    const { getConvertibleReferrals } = await import('@/app/actions/referral')
+    const res = await getConvertibleReferrals(convertibleSearch)
+    if (!cancelled && res.success) setConvertibleReferrals(res.data || [])
+   } finally {
+    if (!cancelled) setConvertibleLoading(false)
+   }
+  }, 200)
+  return () => { cancelled = true; clearTimeout(t) }
+ }, [referralConvertOpen, convertibleSearch])
 
  useEffect(() => {
  if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -334,7 +388,7 @@ useEffect(() => {
  try {
  setLoading(true)
  const { getBookings } = await import('@/app/actions/bookings')
- const result = await getBookings(debouncedSearch, statusFilter, page)
+ const result = await getBookings(debouncedSearch, statusFilter, page, undefined, referralsOnly)
  if (result.success) {
  setBookings(result.data)
  if (result.pagination) {
@@ -348,7 +402,7 @@ useEffect(() => {
  } finally {
  setLoading(false)
  }
- }, [debouncedSearch, statusFilter, page])
+ }, [debouncedSearch, statusFilter, page, referralsOnly])
 
  const fetchStats = useCallback(async () => {
  try {
@@ -483,7 +537,18 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     !hasVehicle &&
     pendingVehicleRef.current?.bookingId !== bookingId
   ) {
-    setVehicleForm({ vin: '', make: '', model: '', size: 'medium', year: '', color: '', plate: '' })
+    // Referral vehicle intake (VIN + size + car details) prefills the form;
+    // the serial check on submit still links an existing car or creates once.
+    const ref = booking?.referral
+    setVehicleForm({
+      vin: ref?.vin || '',
+      make: ref?.car_make || '',
+      model: ref?.car_model || '',
+      size: ref?.size || 'medium',
+      year: ref?.car_year ? String(ref.car_year) : '',
+      color: ref?.car_color || '',
+      plate: '',
+    })
     setVehicleFormErrors({})
     setVehiclePrompt({ bookingId })
     return true
@@ -1115,6 +1180,33 @@ const statusIcon = (status: string) => {
   return prev && !TERMINAL_STATUSES.includes(prev) ? prev : 'new'
   }
 
+ const handleConvertReferral = async () => {
+  if (!convertingReferral || !convertServiceId) return
+  setConvertError('')
+  setConvertSubmitting(true)
+  try {
+   const { createBookingFromReferral } = await import('@/app/actions/bookings')
+   const res = await createBookingFromReferral({
+    referralId: convertingReferral.id,
+    serviceId: convertServiceId,
+   })
+   if (!res.success) {
+    setConvertError(res.error || 'تعذر إنشاء الحجز من الإحالة')
+    return
+   }
+   setReferralConvertOpen(false)
+   setConvertingReferral(null)
+   setConvertServiceId('')
+   setNotification({ type: 'success', message: 'تم إنشاء الحجز من الإحالة بنجاح' })
+   fetchBookings()
+   fetchStats()
+  } catch {
+   setConvertError('حدث خطأ غير متوقع')
+  } finally {
+   setConvertSubmitting(false)
+  }
+ }
+
  const totalPages = pagination?.totalPages || 1
 
  const invoicePayments = invoiceView.data?.payments || []
@@ -1123,7 +1215,7 @@ const statusIcon = (status: string) => {
 const anyPopupOpen = Boolean(
   viewingBooking || showCreateForm || deleteTarget || bulkDeleteOpen ||
   invoiceView.data || vehiclePrompt || completePrompt || paymentPrompt ||
-  unpaidPrompt || invoiceStatusPrompt,
+  unpaidPrompt || invoiceStatusPrompt || referralConvertOpen,
 )
 
 // Errors shown while a popup is open must not linger on the page afterwards.
@@ -1154,6 +1246,14 @@ return (
  </div>
  </div>
  {canCreate && (
+ <div className="flex flex-wrap items-center gap-2.5">
+ <button
+ onClick={() => { setConvertError(''); setConvertingReferral(null); setConvertServiceId(''); setReferralConvertOpen(true) }}
+ className="px-4 py-2.5 bg-white border border-[#E7E8EA] hover:border-[#C4121A] hover:text-[#C4121A] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 flex items-center justify-center gap-2"
+ >
+ <FaHandshake className="text-xs" />
+ حجز من إحالة
+ </button>
  <button
  onClick={() => setShowCreateForm(true)}
  className="px-5 py-2.5 bg-gradient-to-br from-[#DC2626] to-[#9B1B30] hover:from-[#9B1B30] hover:to-[#7A1526] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-red-500/25 hover:shadow-red-500/30 flex items-center justify-center gap-2"
@@ -1161,6 +1261,7 @@ return (
  <FaPlus className="text-xs" />
  حجز جديد
  </button>
+ </div>
  )}
  </div>
 
@@ -1199,11 +1300,12 @@ return (
  )}
 
 {/* ===== Search ===== */}
-<div className="relative max-w-xl w-full">
+<div className="flex flex-wrap items-center gap-3 w-full">
+<div className="relative flex-1 min-w-[260px] max-w-xl">
   <FaSearch className="absolute right-4 top-1/2 -translate-y-1/2 text-[#62666D] text-base" />
   <input
   type="text"
-  placeholder="بحث بالاسم أو الجوال أو الماركة أو رقم اللوحة..."
+  placeholder="بحث بالاسم أو الجوال أو الماركة أو كود الإحالة..."
   autoComplete="off"
   value={search}
   onChange={(e) => setSearch(e.target.value)}
@@ -1214,6 +1316,19 @@ return (
   <FaTimes className="text-sm" />
   </button>
   )}
+  </div>
+  <button
+    type="button"
+    onClick={() => { setReferralsOnly(v => !v); setPage(1) }}
+    className={`h-[58px] px-4 rounded-2xl border text-sm font-bold flex items-center gap-2 transition-all ${
+      referralsOnly
+        ? 'bg-[#C4121A]/10 border-[#C4121A] text-[#C4121A]'
+        : 'bg-white border-[#E7E8EA] text-[#62666D] hover:border-[#D4D6DA]'
+    }`}
+  >
+    <FaHandshake className="text-xs" />
+    الإحالات فقط
+  </button>
   </div>
 
   {/* ===== Toast (under search, or above an open popup) ===== */}
@@ -1401,6 +1516,13 @@ return (
    {new Date(booking.created_at).toLocaleDateString('en-GB')}
    </span>
    )}
+  {booking.referral && (
+  <span className="flex items-center gap-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] px-2 py-0.5 font-black text-[11px] text-[#B45309]" title={booking.referral.dealer_name ? `الوكيل: ${booking.referral.dealer_name}` : 'إحالة'}>
+  <FaHandshake className="text-[10px]" />
+  إحالة <span dir="ltr">{booking.referral.referral_code}</span>
+  {booking.referral.dealer_name ? ` · ${booking.referral.dealer_name}` : ''}
+  </span>
+  )}
   {booking.created_by_name ? (
   <span className="flex items-center gap-1.5 font-bold">
   <FaUserTag className="text-[#059669] text-[10px]" />
@@ -1746,6 +1868,28 @@ return (
   {viewingBooking.source === 'online' ? 'أونلاين' : viewingBooking.source || '---'}
   </span>
   </div>
+  {viewingBooking.referral && (
+  <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3.5 space-y-2 text-sm">
+  <div className="flex items-center justify-between gap-2">
+  <span className="flex items-center gap-1.5 font-black text-[#B45309]"><FaHandshake className="text-xs" /> حجز من إحالة</span>
+  <span className="font-black text-[#111214]" dir="ltr">{viewingBooking.referral.referral_code}</span>
+  </div>
+  {viewingBooking.referral.dealer_name && (
+  <div className="flex justify-between text-xs"><span className="text-[#4B4F55] font-bold">الوكيل:</span><span className="font-bold text-[#111214]">{viewingBooking.referral.dealer_name}</span></div>
+  )}
+  {(viewingBooking.referral.vin || viewingBooking.referral.size || viewingBooking.referral.car_make) && (
+  <div className="flex flex-wrap gap-1.5 pt-1">
+  {viewingBooking.referral.vin && <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1 text-[11px] font-bold text-[#62666D]">الرقم التسلسلي: <span dir="ltr">{viewingBooking.referral.vin}</span></span>}
+  {viewingBooking.referral.size && <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1 text-[11px] font-bold text-[#62666D]">الحجم: {viewingBooking.referral.size === 'small' ? 'صغير' : viewingBooking.referral.size === 'large' ? 'كبير' : 'متوسط'}</span>}
+  {[viewingBooking.referral.car_make, viewingBooking.referral.car_model, viewingBooking.referral.car_year, viewingBooking.referral.car_color].filter(Boolean).join(' ') && (
+  <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1 text-[11px] font-bold text-[#62666D]">
+  {[viewingBooking.referral.car_make, viewingBooking.referral.car_model, viewingBooking.referral.car_year, viewingBooking.referral.car_color].filter(Boolean).join(' ')}
+  </span>
+  )}
+  </div>
+  )}
+  </div>
+  )}
   {viewingBooking.created_by_name && (
   <div className="flex justify-between text-[16px]">
   <span className="text-[#4B4F55] font-bold">تم الحجز بواسطة:</span>
@@ -2315,6 +2459,16 @@ return (
       </div>
 
       <div className="px-5 py-5 space-y-3">
+        {bookings.find(b => b.id === vehiclePrompt.bookingId)?.referral && (
+          <div className="flex items-center gap-2 bg-[#FFFBEB] border border-[#FDE68A] rounded-xl px-3 py-2 text-[11px] font-bold text-[#B45309]">
+            <FaHandshake className="text-xs shrink-0" />
+            <span>
+              بيانات من إحالة{' '}
+              <span dir="ltr">{bookings.find(b => b.id === vehiclePrompt.bookingId)!.referral!.referral_code}</span>
+              {' — '}تأكد من الرقم التسلسلي والحجم قبل المتابعة
+            </span>
+          </div>
+        )}
         <div>
           <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الرقم التسلسلي *</label>
           <input
@@ -2843,6 +2997,119 @@ return (
 
    </div>
    </div>
+   )}
+
+   {referralConvertOpen && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setReferralConvertOpen(false)}>
+     <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
+      <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
+       <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
+        <FaHandshake className="text-[#C4121A] text-sm" />
+        حجز من إحالة
+       </h3>
+       <button onClick={() => setReferralConvertOpen(false)} aria-label="إغلاق" className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
+        <FaTimes className="text-sm" />
+       </button>
+      </div>
+
+      {convertError && (
+       <div className="mx-5 mt-4 flex items-center gap-2 bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-3 text-xs font-bold text-[#DC2626]">
+        <FaExclamationTriangle className="shrink-0" /> {convertError}
+       </div>
+      )}
+
+      {convertingReferral ? (
+       <div className="p-5 space-y-4 overflow-y-auto">
+        <button onClick={() => { setConvertingReferral(null); setConvertError('') }} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#62666D] hover:text-[#111214]">
+         <FaArrowRight className="text-[10px]" /> العودة لقائمة الإحالات
+        </button>
+        <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 space-y-2 text-sm">
+         <div className="flex items-center justify-between gap-2">
+          <span className="font-black text-[#B45309]">إحالة <span dir="ltr">{convertingReferral.referral_code}</span></span>
+          {convertingReferral.dealer_name && <span className="text-xs font-bold text-[#62666D]">{convertingReferral.dealer_name}</span>}
+         </div>
+         <div className="font-bold text-[#111214]">{convertingReferral.customer_name} <span className="text-[#62666D] font-medium" dir="ltr">{convertingReferral.customer_phone}</span></div>
+         <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-[#62666D]">
+          {convertingReferral.vin && <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1">الرقم التسلسلي: <span dir="ltr">{convertingReferral.vin}</span></span>}
+          {convertingReferral.size && <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1">الحجم: {convertingReferral.size === 'small' ? 'صغير' : convertingReferral.size === 'large' ? 'كبير' : 'متوسط'}</span>}
+          {[convertingReferral.car_make, convertingReferral.car_model, convertingReferral.car_year, convertingReferral.car_color].filter(Boolean).join(' ') && (
+           <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1">
+            {[convertingReferral.car_make, convertingReferral.car_model, convertingReferral.car_year, convertingReferral.car_color].filter(Boolean).join(' ')}
+           </span>
+          )}
+         </div>
+        </div>
+        <div>
+         <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الخدمة *</label>
+         <SelectList
+          value={convertServiceId}
+          onChange={v => setConvertServiceId(String(v || ''))}
+          options={services.map(s => ({ value: s.id, label: s.name }))}
+          placeholder="اختر الخدمة"
+          ariaLabel="الخدمة"
+          portal
+         />
+        </div>
+        <p className="text-[11px] text-[#9A9DA3] leading-relaxed">
+         يُنشأ الحجز ضمن قائمة الحجوزات موسوماً بالإحالة. إذا كان الرقم التسلسلي مسجلاً مسبقاً تُربط السيارة الموجودة، وإلا تُسجَّل سيارة واحدة فقط عند بدء التنفيذ بالحجم المُرسل من الشريك.
+        </p>
+        <div className="flex gap-3 pt-1">
+         <button onClick={handleConvertReferral} disabled={convertSubmitting || !convertServiceId} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+          {convertSubmitting ? <FaSpinner className="animate-spin text-xs" /> : <FaCheck className="text-xs" />}
+          {convertSubmitting ? 'جاري الإنشاء...' : 'إنشاء الحجز'}
+         </button>
+         <button onClick={() => setConvertingReferral(null)} disabled={convertSubmitting} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all disabled:opacity-50">
+          إلغاء
+         </button>
+        </div>
+       </div>
+      ) : (
+       <>
+        <div className="px-5 py-3 border-b border-[#F1F2F3]">
+         <div className="relative">
+          <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
+          <input
+           type="text"
+           value={convertibleSearch}
+           onChange={e => setConvertibleSearch(e.target.value)}
+           placeholder="بحث بكود الإحالة أو اسم العميل..."
+           className="w-full bg-white border border-[#E7E8EA] rounded-xl pr-9 pl-3 py-2.5 text-sm focus:outline-none focus:border-[#DC2626]"
+           autoComplete="off"
+          />
+         </div>
+        </div>
+        <div className="p-5 overflow-y-auto space-y-2.5 flex-1">
+         {convertibleLoading ? (
+          <div className="flex items-center justify-center py-12"><FaSpinner className="animate-spin text-[#C4121A] text-xl" /></div>
+         ) : convertibleReferrals.length === 0 ? (
+          <div className="text-center py-12 text-sm font-bold text-[#62666D]">لا توجد إحالات قابلة للتحويل</div>
+         ) : convertibleReferrals.map(r => (
+          <button
+           key={r.id}
+           type="button"
+           onClick={() => { setConvertingReferral(r); setConvertError('') }}
+           className="w-full text-right border border-[#E7E8EA] hover:border-[#C4121A] rounded-xl p-3.5 transition-all flex items-center justify-between gap-3"
+          >
+           <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+             <span className="font-black text-[#111214] text-sm">{r.customer_name}</span>
+             <span className="text-[11px] font-bold text-[#B45309] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg px-2 py-0.5" dir="ltr">{r.referral_code}</span>
+            </div>
+            <div className="text-xs text-[#62666D] flex flex-wrap items-center gap-2">
+             <span dir="ltr">{r.customer_phone}</span>
+             {r.dealer_name && <span>· {r.dealer_name}</span>}
+             {r.vin && <span>· تسلسلي <span dir="ltr">{r.vin}</span></span>}
+             {r.size && <span>· {r.size === 'small' ? 'صغير' : r.size === 'large' ? 'كبير' : 'متوسط'}</span>}
+            </div>
+           </div>
+           <FaChevronLeft className="text-[#9A9DA3] text-xs shrink-0" />
+          </button>
+         ))}
+        </div>
+       </>
+      )}
+     </div>
+    </div>
    )}
 
    </div>

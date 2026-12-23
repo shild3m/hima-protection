@@ -55,6 +55,7 @@ export default function DealersPage() {
     business_name: "",
     phone: "",
     email: "",
+    password: "",
     address: "",
     notes: "",
   });
@@ -89,7 +90,7 @@ export default function DealersPage() {
     setCreating(false);
     if (result.success) {
       setCreateSuccess(true);
-      setNewDealer({ business_name: "", phone: "", email: "", address: "", notes: "" });
+      setNewDealer({ business_name: "", phone: "", email: "", password: "", address: "", notes: "" });
       setTimeout(() => {
         setShowCreate(false);
         setCreateSuccess(false);
@@ -330,7 +331,7 @@ export default function DealersPage() {
                  autoComplete="off"/>
               </div>
               <div>
-                <label className="label-light">البريد الإلكتروني</label>
+                <label className="label-light">البريد الإلكتروني *</label>
                 <input
                   type="email"
                   value={newDealer.email}
@@ -338,6 +339,16 @@ export default function DealersPage() {
                   className="input-light w-full"
                   placeholder="dealer@example.com"
                  autoComplete="off"/>
+              </div>
+              <div>
+                <label className="label-light">كلمة المرور *</label>
+                <input
+                  type="password"
+                  value={newDealer.password}
+                  onChange={(e) => setNewDealer({ ...newDealer, password: e.target.value })}
+                  className="input-light w-full"
+                  placeholder="8 أحرف على الأقل"
+                  autoComplete="new-password"/>
               </div>
               <div>
                 <label className="label-light">العنوان</label>
@@ -363,7 +374,7 @@ export default function DealersPage() {
             <div className="flex gap-3 px-6 py-4 border-t border-[#E7E8EA]">
               <button
                 onClick={handleCreate}
-                disabled={creating || !newDealer.business_name || !newDealer.phone}
+                disabled={creating || !newDealer.business_name || !newDealer.phone || !newDealer.email || !newDealer.password}
                 className="flex-1 bg-[#C4121A] hover:bg-[#A00F16] text-white py-2.5 rounded-xl font-medium disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 {creating ? <FaSpinner className="animate-spin" /> : <FaPlus />}

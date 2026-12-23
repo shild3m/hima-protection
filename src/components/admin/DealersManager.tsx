@@ -134,17 +134,16 @@ export default function DealersManager({ initialDealers }: {
     if (!formData.email.trim()) errs.email = 'البريد الإلكتروني مطلوب للدخول'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) errs.email = 'البريد الإلكتروني غير صحيح'
     const pw = formData.password.trim()
-    if (pw) {
-      if (pw.length < 8 || pw.length > 72) errs.password = 'كلمة المرور من 8 إلى 72 حرفاً'
-      else if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(pw)) errs.password = 'حروف إنجليزية وأرقام ورموز فقط (@ $ ! % * ? & _)'
-      else if (!/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/[0-9]/.test(pw) || !/[@$!%*?&_]/.test(pw)) errs.password = 'لازم تحتوي على حرف كبير وصغير ورقم ورمز خاص'
-    }
+    if (!pw) errs.password = 'كلمة المرور مطلوبة'
+    else if (pw.length < 8 || pw.length > 72) errs.password = 'كلمة المرور من 8 إلى 72 حرفاً'
+    else if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(pw)) errs.password = 'حروف إنجليزية وأرقام ورموز فقط (@ $ ! % * ? & _)'
+    else if (!/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/[0-9]/.test(pw) || !/[@$!%*?&_]/.test(pw)) errs.password = 'لازم تحتوي على حرف كبير وصغير ورقم ورمز خاص'
     if (Object.keys(errs).length > 0) { setFormErrors(errs); return }
     setFormSubmitting(true)
     try {
       if (editingDealer) {
         const { updateDealer } = await import('@/app/actions/dealer')
-        const result = await updateDealer(editingDealer.id, { business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), ...(pw ? { password: pw } : {}), address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await updateDealer(editingDealer.id, { business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
         if (result.success) {
           if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
           else setNotification({ type: 'success', message: pw ? 'تم تحديث الوكيل وكلمة المرور بنجاح' : 'تم تحديث الوكيل بنجاح' })
@@ -155,7 +154,7 @@ export default function DealersManager({ initialDealers }: {
         }
       } else {
         const { createDealer } = await import('@/app/actions/dealer')
-        const result = await createDealer({ business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), ...(pw ? { password: pw } : {}), address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await createDealer({ business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
         if (result.success) {
           if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
           else setNotification({ type: 'success', message: 'تم إنشاء الوكيل بنجاح' })
@@ -530,6 +529,7 @@ export default function DealersManager({ initialDealers }: {
                     placeholder="8 أحرف على الأقل"
                     dir="ltr"
                     autoComplete="new-password"
+                    required
                   />
                   <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] hover:text-[#62666D]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
                     {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}

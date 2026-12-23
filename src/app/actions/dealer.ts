@@ -283,7 +283,7 @@ export async function createDealer(input: {
   business_name: string;
   phone: string;
   email: string;
-  password?: string;
+  password: string;
   address?: string;
   status?: string;
   notes?: string;
@@ -303,7 +303,10 @@ export async function createDealer(input: {
     }
 
     const email = input.email.trim();
-    const password = input.password?.trim() || generateInitialPassword();
+    const password = input.password?.trim() || "";
+    if (!password) {
+      return { success: false, error: "كلمة المرور مطلوبة" };
+    }
     const passwordError = validatePassword(password);
     if (passwordError) {
       return { success: false, error: passwordError };
@@ -349,7 +352,7 @@ export async function createDealer(input: {
       if (pwError) {
         return { success: false, error: "تعذّر تعيين كلمة مرور لحساب الدخول" };
       }
-      if (input.password?.trim()) initialPassword = password;
+      initialPassword = password;
     } else {
       const { data: createdAuth, error: authError } =
         await admin.auth.admin.createUser({

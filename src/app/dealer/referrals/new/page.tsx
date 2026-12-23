@@ -8,8 +8,9 @@ import {
   FaExclamationTriangle,
   FaArrowRight,
 } from "react-icons/fa";
-import { createReferral } from "@/app/actions/referral";
+import { createReferral, type VehicleSize } from "@/app/actions/referral";
 import { isArabicTextOrNull, ARABIC_ONLY_ERROR } from "@/lib/arabic-text";
+import SelectList from "@/components/ui/SelectList";
 
 export default function NewReferralPage() {
   const [submitting, setSubmitting] = useState(false);
@@ -23,6 +24,8 @@ export default function NewReferralPage() {
     car_model: "",
     car_year: "",
     car_color: "",
+    vin: "",
+    size: "",
     notes: "",
   });
 
@@ -48,6 +51,8 @@ export default function NewReferralPage() {
       car_model: form.car_model || undefined,
       car_year: form.car_year ? Number(form.car_year) : undefined,
       car_color: form.car_color || undefined,
+      vin: form.vin || undefined,
+      size: (form.size || undefined) as VehicleSize | undefined,
       notes: form.notes || undefined,
     });
 
@@ -94,6 +99,8 @@ export default function NewReferralPage() {
                   car_model: "",
                   car_year: "",
                   car_color: "",
+                  vin: "",
+                  size: "",
                   notes: "",
                 });
               }}
@@ -163,7 +170,7 @@ export default function NewReferralPage() {
                 value={form.car_make}
                 onChange={(e) => setForm({ ...form, car_make: e.target.value })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
-                placeholder="مثال: Toyota"
+                placeholder="مثال: تويوتا"
                autoComplete="off"/>
             </div>
             <div>
@@ -173,7 +180,7 @@ export default function NewReferralPage() {
                 value={form.car_model}
                 onChange={(e) => setForm({ ...form, car_model: e.target.value })}
                 className="input-light w-full rounded-xl px-4 py-2.5"
-                placeholder="مثال: Camry"
+                placeholder="مثال: كامري"
                autoComplete="off"/>
             </div>
           </div>
@@ -200,6 +207,38 @@ export default function NewReferralPage() {
                 className="input-light w-full rounded-xl px-4 py-2.5"
                 placeholder="أبيض"
                autoComplete="off"/>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label-light block text-sm mb-1">الرقم التسلسلي</label>
+              <input
+                type="text"
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={32}
+                value={form.vin}
+                onChange={(e) => setForm({ ...form, vin: e.target.value.replace(/[^0-9]/g, "") })}
+                className="input-light w-full rounded-xl px-4 py-2.5 text-left"
+                placeholder="أرقام فقط"
+                autoComplete="off"/>
+            </div>
+            <div>
+              <label className="label-light block text-sm mb-1">حجم السيارة</label>
+              <SelectList
+                value={form.size}
+                onChange={(v) => setForm({ ...form, size: String(v || "") })}
+                options={[
+                  { value: "", label: "بدون تحديد" },
+                  { value: "small", label: "صغيرة" },
+                  { value: "medium", label: "متوسطة" },
+                  { value: "large", label: "كبيرة" },
+                ]}
+                placeholder="بدون تحديد"
+                ariaLabel="حجم السيارة"
+                portal
+              />
             </div>
           </div>
 

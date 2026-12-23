@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import {
@@ -14,6 +15,7 @@ import {
   FaSpinner,
   FaSearch,
   FaCalendarAlt,
+  FaUserPlus,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
 import { getMyCommissions, getMyCommissionStats } from '@/app/actions/commission'
@@ -156,13 +158,21 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               <div className="text-[11px] text-[#9A9DA3] truncate">{businessName}</div>
             </div>
           </div>
-          <button
-            onClick={logout}
-            disabled={loggingOut}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#E7E8EA] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#DC2626] text-xs font-bold text-[#62666D] transition-all disabled:opacity-50"
-          >
-            <FaSignOutAlt className="text-[11px]" /> تسجيل الخروج
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/partner/new-customer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#C4121A] hover:bg-[#9E0E15] text-white text-xs font-bold transition-all shadow-sm"
+            >
+              <FaUserPlus className="text-[11px]" /> إضافة زبون جديد
+            </Link>
+            <button
+              onClick={logout}
+              disabled={loggingOut}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#E7E8EA] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#DC2626] text-xs font-bold text-[#62666D] transition-all disabled:opacity-50"
+            >
+              <FaSignOutAlt className="text-[11px]" /> تسجيل الخروج
+            </button>
+          </div>
         </div>
       </header>
 
@@ -246,6 +256,12 @@ export default function PartnerPortal({ businessName }: { businessName: string }
             <FaBoxOpen className="text-4xl mb-3" />
             <p className="text-sm font-bold text-[#62666D]">لا توجد عمولات مطابقة</p>
             <p className="text-xs mt-1">ستظهر عمولاتك هنا بعد اكتمال الإحالات المسجّلة باسمك</p>
+            <Link
+              href="/partner/new-customer"
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C4121A] hover:bg-[#9E0E15] text-white text-xs font-bold transition-colors"
+            >
+              <FaUserPlus className="text-[11px]" /> إضافة زبون جديد
+            </Link>
           </div>
         ) : (
           <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">

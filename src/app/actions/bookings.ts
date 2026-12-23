@@ -78,11 +78,69 @@ const StatusSchema = z.enum([
   'new', 'contacted', 'in_progress', 'completed', 'cancelled',
 ])
 
+export interface BookingReferralInfo {
+  id: string
+  referral_code: string
+  status: string
+  dealer_name: string | null
+  vin: string | null
+  size: 'small' | 'medium' | 'large' | null
+  car_make: string | null
+  car_model: string | null
+  car_year: number | null
+  car_color: string | null
+}
+
+/** Referral staging data attached to a booking, so every booking lives in one list. */
+async function getReferralInfoMap(
+  admin: any,
+  referralIds: string[],
+): Promise<Record<string, BookingReferralInfo>> {
+  const ids = [...new Set(referralIds.filter(Boolean))]
+  if (ids.length === 0) return {}
+
+  const selectFull = 'id, referral_code, status, vin, size, car_make, car_model, car_year, car_color, dealer_id'
+  let refs: any[] | null = (await admin.from('referrals').select(selectFull).in('id', ids)).data
+  // Migration 059 not applied yet: retry without the staging columns.
+  if (!refs) {
+    refs = (await admin
+      .from('referrals')
+      .select('id, referral_code, status, car_make, car_model, car_year, car_color, dealer_id')
+      .in('id', ids)).data
+  }
+  if (!refs || refs.length === 0) return {}
+
+  const dealerIds = [...new Set(refs.map((r: any) => r.dealer_id).filter(Boolean))] as string[]
+  const { data: dealers }: { data: any[] | null } = dealerIds.length
+    ? await admin.from('dealers').select('id, business_name').in('id', dealerIds)
+    : { data: [] }
+  const dealerNames: Record<string, string> = {}
+  for (const d of dealers || []) dealerNames[d.id] = d.business_name
+
+  const map: Record<string, BookingReferralInfo> = {}
+  for (const r of refs) {
+    map[r.id] = {
+      id: r.id,
+      referral_code: r.referral_code,
+      status: r.status,
+      dealer_name: r.dealer_id ? dealerNames[r.dealer_id] || null : null,
+      vin: r.vin ?? null,
+      size: r.size ?? null,
+      car_make: r.car_make ?? null,
+      car_model: r.car_model ?? null,
+      car_year: r.car_year ?? null,
+      car_color: r.car_color ?? null,
+    }
+  }
+  return map
+}
+
 export async function getBookings(
   search?: string,
   status?: string,
   page?: number,
   pageSize?: number,
+  referralsOnly?: boolean,
 ) {
   const user = await requireAuth()
   if (!user.permissions.includes('bookings:read')) {
@@ -103,7 +161,7 @@ export async function getBookings(
      * normal listing keeps the plain join so a user who can read bookings but
      * not customers still sees their rows.
      */
-    const buildQuery = (inner: 'customer' | 'vehicle' | null = null) => {
+    const buildQuery = (inner: 'customer' | 'vehicle' | null = null, referralIds?: string[]) => {
       const customerRel = inner === 'customer' ? 'customers!inner' : 'customers'
       const vehicleRel = inner === 'vehicle' ? 'vehicles!inner' : 'vehicles'
 
@@ -123,14 +181,27 @@ export async function getBookings(
       if (status && status !== 'all') {
         query = query.eq('status', status)
       }
+      if (referralsOnly) {
+        query = query.not('referral_id', 'is', null)
+      }
+      if (referralIds) {
+        query = referralIds.length > 0
+          ? query.in('referral_id', referralIds)
+          : query.eq('id', '00000000-0000-0000-0000-000000000000')
+      }
 
       return query
     }
 
+    const admin = createAdminClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    )
+
     /**
      * PostgREST rejects `or=(customer.full_name,vehicle.make)` (PGRST100), so the
-     * search runs as two parallel branches over the embedded resources — same
-     * round-trip cost as one query, then merged/deduped here.
+     * search runs as parallel branches over the embedded resources plus a
+     * referral-code/dealer-name branch, then merged/deduped here.
      */
     const runQuery = async (): Promise<{
       data: any[] | null
@@ -142,7 +213,25 @@ export async function getBookings(
       }
 
       const sanitized = sanitizeSearch(search)
-      const [byCustomer, byVehicle] = await Promise.all([
+
+      // Resolve matching referrals (code/customer name/dealer business name).
+      const { data: dealerMatches } = await admin
+        .from('dealers')
+        .select('id')
+        .ilike('business_name', `%${sanitized}%`)
+      const dealerIds = (dealerMatches || []).map(d => d.id)
+      const referralOr = [
+        `referral_code.ilike.%${sanitized}%`,
+        `customer_name.ilike.%${sanitized}%`,
+        ...(dealerIds.length ? [`dealer_id.in.(${dealerIds.join(',')})`] : []),
+      ].join(',')
+      const { data: referralMatches } = await admin
+        .from('referrals')
+        .select('id')
+        .or(referralOr)
+      const matchingReferralIds = (referralMatches || []).map(r => r.id)
+
+      const [byCustomer, byVehicle, byReferral] = await Promise.all([
         buildQuery('customer')
           .range(0, to)
           .or(`full_name.ilike.%${sanitized}%,phone.ilike.%${sanitized}%`, {
@@ -154,15 +243,17 @@ export async function getBookings(
             `make.ilike.%${sanitized}%,model.ilike.%${sanitized}%,plate_number.ilike.%${sanitized}%`,
             { referencedTable: 'vehicle' }
           ),
+        buildQuery(null, matchingReferralIds).range(0, to),
       ])
 
-      const error = byCustomer.error || byVehicle.error
+      const error = byCustomer.error || byVehicle.error || byReferral.error
       if (error) return { data: null, error, count: null }
 
       const seen = new Set<string>()
       const merged = [
         ...((byCustomer.data || []) as any[]),
         ...((byVehicle.data || []) as any[]),
+        ...((byReferral.data || []) as any[]),
       ].filter((row) => {
         const id = String(row.id)
         if (seen.has(id)) return false
@@ -175,18 +266,10 @@ export async function getBookings(
       return {
         data: merged.slice(from, to + 1),
         error: null,
-        // Upper bound: a row matching both branches is counted twice.
-        count: (byCustomer.count || 0) + (byVehicle.count || 0),
+        // Upper bound: a row matching multiple branches is counted more than once.
+        count: (byCustomer.count || 0) + (byVehicle.count || 0) + (byReferral.count || 0),
       }
     }
-
-    // This used to be four sequential round trips (bookings → staff names →
-    // status history → invoices). History and invoices now come embedded in the
-    // main query, and the staff lookup runs in parallel with it.
-    const admin = createAdminClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    )
 
     const [bookingsRes, staffRes] = await Promise.all([
       runQuery(),
@@ -206,6 +289,11 @@ export async function getBookings(
     }
 
     const rows = data || []
+    const referralMap = await getReferralInfoMap(
+      admin,
+      rows.map(r => r.referral_id).filter(Boolean),
+    )
+
     const mapped = rows.map((row) => {
       const { invoices, booking_status_history, ...booking } = row
       const history = (booking_status_history || []) as { created_at: string; new_status: string }[]
@@ -233,6 +321,7 @@ export async function getBookings(
         ...booking,
         service_date: serviceDate,
         created_by_name: booking.created_by ? creatorNames[booking.created_by] || null : null,
+        referral: booking.referral_id ? referralMap[booking.referral_id] || null : null,
         linked_invoice: invoice
           ? {
               id: invoice.id,
@@ -329,10 +418,170 @@ export async function getBooking(id: string) {
       created_at?: string | null
     }> | null)
 
-    return { success: true as const, data: { ...data, status_history: enrichedHistory, created_by_name: data.created_by ? staffNames[data.created_by] || null : null, linked_invoice: linkedInvoice || null } }
+    let referral: BookingReferralInfo | null = null
+    if (data.referral_id) {
+      const admin = createAdminClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      )
+      const map = await getReferralInfoMap(admin, [data.referral_id])
+      referral = map[data.referral_id] || null
+    }
+
+    return { success: true as const, data: { ...data, status_history: enrichedHistory, created_by_name: data.created_by ? staffNames[data.created_by] || null : null, linked_invoice: linkedInvoice || null, referral } }
   } catch {
     return { success: false as const, error: 'حدث خطأ غير متوقع' }
   }
+}
+
+/**
+ * Converts a partner referral into a regular booking inside the same bookings
+ * list, tagged with referral_id + source='referral'.
+ * Vehicle identity stays in public.vehicles: if the submitted serial already
+ * exists we link the existing car; otherwise the vehicle is registered once
+ * when the booking enters service (in_progress) using the referral's VIN/size.
+ */
+export async function createBookingFromReferral(input: {
+  referralId: string
+  serviceId: string
+  preferredDate?: string
+  preferredTime?: string
+  notes?: string
+}): Promise<{ success: true; booking_id: string } | { success: false; error: string }> {
+  const user = await requireAuth()
+  if (!user.permissions.includes('bookings:create')) {
+    return { success: false, error: 'غير مصرح' }
+  }
+
+  const rl = await checkRateLimit('bookings:create')
+  if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة — حاول لاحقًا' }
+
+  const admin = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  )
+
+  const selectFull = 'id, referral_code, dealer_id, customer_name, customer_phone, vin, size, car_make, car_model, car_year, car_color, status, is_active'
+  let { data: referral } = await admin
+    .from('referrals')
+    .select(selectFull)
+    .eq('id', input.referralId)
+    .maybeSingle()
+  if (!referral) {
+    const retry = await admin
+      .from('referrals')
+      .select('id, referral_code, dealer_id, customer_name, customer_phone, status, is_active')
+      .eq('id', input.referralId)
+      .maybeSingle()
+    referral = retry.data as typeof referral
+  }
+
+  if (!referral) return { success: false, error: 'الإحالة غير موجودة' }
+  if (!referral.is_active || ['cancelled', 'expired'].includes(referral.status)) {
+    return { success: false, error: 'لا يمكن تحويل إحالة ملغاة أو منتهية' }
+  }
+
+  const { data: service } = await admin
+    .from('services')
+    .select('id, name')
+    .eq('id', input.serviceId)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (!service) return { success: false, error: 'الخدمة غير موجودة أو غير متاحة' }
+
+  const { data: existingBooking } = await admin
+    .from('bookings')
+    .select('id')
+    .eq('referral_id', referral.id)
+    .maybeSingle()
+  if (existingBooking) {
+    return { success: false, error: 'هذه الإحالة محوّلة إلى حجز بالفعل' }
+  }
+
+  const phone = String(referral.customer_phone || '').replace(/[^0-9]/g, '')
+  let { data: customer } = await admin
+    .from('customers')
+    .select('id')
+    .eq('phone', phone)
+    .maybeSingle()
+
+  if (!customer) {
+    const { data: createdCustomer, error: customerError } = await admin
+      .from('customers')
+      .insert({
+        full_name: referral.customer_name,
+        phone,
+        source: 'referral',
+        referred_by_dealer_id: referral.dealer_id,
+      })
+      .select('id')
+      .single()
+    if (customerError || !createdCustomer) {
+      console.error('Create customer from referral error:', customerError)
+      return { success: false, error: 'تعذر إنشاء ملف العميل' }
+    }
+    customer = createdCustomer
+  }
+
+  // Look up the serial only — never create a duplicate vehicle here.
+  let linkedVehicleId: string | null = null
+  const vin = (referral as { vin?: string | null }).vin?.trim() || ''
+  if (vin) {
+    try {
+      const { data: found } = await admin.rpc('vehicles_by_serial', { p_serial: vin })
+      const row = Array.isArray(found) ? found[0] : found
+      if (row?.id) linkedVehicleId = row.id
+    } catch {
+      // Helper not deployed yet — skip linking; in_progress handles the serial check.
+    }
+  }
+
+  const supabase = await createClient()
+  const { data: booking, error: bookingError } = await supabase
+    .from('bookings')
+    .insert({
+      customer_id: customer.id,
+      vehicle_id: linkedVehicleId,
+      service_id: service.id,
+      status: 'new',
+      referral_id: referral.id,
+      source: 'referral',
+      preferred_date: input.preferredDate || null,
+      preferred_time: input.preferredTime || null,
+      customer_notes: input.notes?.trim() || null,
+      created_by: user.auth_user_id,
+    })
+    .select('id')
+    .single()
+
+  if (bookingError || !booking) {
+    console.error('Create booking from referral error:', bookingError)
+    return { success: false, error: 'تعذر إنشاء الحجز من الإحالة' }
+  }
+
+  await admin.from('booking_status_history').insert({
+    booking_id: booking.id,
+    old_status: null,
+    new_status: 'new',
+    notes: `تم إنشاء الحجز من الإحالة ${referral.referral_code}`,
+  })
+  await admin
+    .from('referrals')
+    .update({
+      customer_id: customer.id,
+      ...(linkedVehicleId ? { vehicle_id: linkedVehicleId } : {}),
+    })
+    .eq('id', referral.id)
+
+  logAudit({
+    userId: user.auth_user_id,
+    action: 'booking_created_from_referral',
+    resourceType: 'bookings',
+    resourceId: booking.id,
+    newValues: { referral_id: referral.id, referral_code: referral.referral_code, service_id: service.id },
+  }).catch(() => {})
+
+  return { success: true, booking_id: booking.id }
 }
 
 type UpdateBookingStatusResult =

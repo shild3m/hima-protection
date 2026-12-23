@@ -106,6 +106,8 @@ async function writeAuditLog(
 // DEALER ACTIONS
 // ============================================================
 
+export type VehicleSize = 'small' | 'medium' | 'large';
+
 export async function createReferral(input: {
   customer_name: string;
   customer_phone: string;
@@ -113,6 +115,8 @@ export async function createReferral(input: {
   car_model?: string;
   car_year?: number;
   car_color?: string;
+  vin?: string;
+  size?: VehicleSize;
   offer_id?: string;
   service_ids?: string[];
   primary_service_index?: number;
@@ -166,6 +170,16 @@ export async function createReferral(input: {
       return { success: false, error: ARABIC_ONLY_ERROR };
     }
 
+    // Vehicle serial (staging only): digits, up to 32 characters, same rule as vehicles.vin.
+    const vin = input.vin?.trim() || null;
+    if (vin && (!/^[0-9]+$/.test(vin) || vin.length > 32)) {
+      return { success: false, error: "الرقم التسلسلي يقبل أرقاماً فقط (32 حرفاً كحد أقصى)" };
+    }
+    const size =
+      input.size === 'small' || input.size === 'medium' || input.size === 'large'
+        ? input.size
+        : null;
+
     // Validate offer_id exists if provided
     if (input.offer_id && isValidUUID(input.offer_id)) {
       const admin = getSupabaseAdmin();
@@ -211,24 +225,38 @@ export async function createReferral(input: {
 
     const normalizedPhone = input.customer_phone.replace(/[^0-9]/g, "");
 
-    const { data: referral, error: insertError } = await supabase
+    const payload: Record<string, unknown> = {
+      referral_code: referralCode,
+      dealer_id: dealerId,
+      customer_name: input.customer_name.trim(),
+      customer_phone: normalizedPhone,
+      car_make: input.car_make?.trim() || null,
+      car_model: input.car_model?.trim() || null,
+      car_year: input.car_year || null,
+      car_color: input.car_color?.trim() || null,
+      ...(vin ? { vin } : {}),
+      ...(size ? { size } : {}),
+      offer_id: input.offer_id || null,
+      status: "created",
+      notes: input.notes?.trim() || null,
+      is_active: true,
+    };
+
+    let { data: referral, error: insertError } = await supabase
       .from("referrals")
-      .insert({
-        referral_code: referralCode,
-        dealer_id: dealerId,
-        customer_name: input.customer_name.trim(),
-        customer_phone: normalizedPhone,
-        car_make: input.car_make?.trim() || null,
-        car_model: input.car_model?.trim() || null,
-        car_year: input.car_year || null,
-        car_color: input.car_color?.trim() || null,
-        offer_id: input.offer_id || null,
-        status: "created",
-        notes: input.notes?.trim() || null,
-        is_active: true,
-      })
+      .insert(payload)
       .select()
       .single();
+
+    // Migration 059 not applied yet: keep referrals working without staging columns.
+    if (insertError?.code === "42703" && (vin || size)) {
+      const fallback = { ...payload };
+      delete fallback.vin;
+      delete fallback.size;
+      const retry = await supabase.from("referrals").insert(fallback).select().single();
+      referral = retry.data;
+      insertError = retry.error;
+    }
 
     if (insertError) {
       if (insertError.code === "23505") {
@@ -262,6 +290,8 @@ export async function createReferral(input: {
       customer_name: input.customer_name.trim(),
       dealer_id: dealerId,
       offer_id: input.offer_id || null,
+      vin: vin || null,
+      size: size || null,
     });
 
     createNotificationsForRole('referrals', 'read', 'referral_created', 'إحالة جديدة', `تم إنشاء إحالة ${referralCode}`, 'referrals', referral.id).catch(() => {});
@@ -711,5 +741,97 @@ export async function getReferral(
     return data as ReferralWithServices;
   } catch {
     return null;
+  }
+}
+
+// ============================================================
+// CONVERTIBLE REFERRALS (for creating a booking from a referral)
+// ============================================================
+
+export interface ConvertibleReferral {
+  id: string;
+  referral_code: string;
+  customer_name: string;
+  customer_phone: string;
+  car_make: string | null;
+  car_model: string | null;
+  car_year: number | null;
+  car_color: string | null;
+  vin: string | null;
+  size: VehicleSize | null;
+  status: string;
+  dealer_name: string | null;
+  created_at: string;
+}
+
+export async function getConvertibleReferrals(search?: string): Promise<{
+  success: boolean;
+  data?: ConvertibleReferral[];
+  error?: string;
+}> {
+  try {
+    const user = await getActionUser();
+    if (!user) return { success: false, error: "يجب تسجيل الدخول" };
+    if (!user.permissions.includes("bookings:create")) {
+      return { success: false, error: "ليس لديك صلاحية" };
+    }
+
+    const admin = getSupabaseAdmin();
+    const clean = sanitizeSearch(search || "");
+    let query = admin
+      .from("referrals")
+      .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, size, status, is_active, created_at")
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (clean) {
+      query = query.or(`referral_code.ilike.%${clean}%,customer_name.ilike.%${clean}%,customer_phone.ilike.%${clean}%`);
+    }
+    const initial = await query;
+    let rows: any[] | null = initial.data;
+    let error = initial.error;
+    // Migration 059 not applied yet.
+    if (error) {
+      const retry = await admin
+        .from("referrals")
+        .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, status, is_active, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      rows = retry.data;
+      error = retry.error;
+    }
+    if (error) return { success: false, error: "تعذر جلب الإحالات" };
+
+    const { data: booked } = await admin.from("bookings").select("referral_id").not("referral_id", "is", null);
+    const bookedIds = new Set((booked || []).map(b => b.referral_id));
+
+    const dealerIds = [...new Set((rows || []).map(r => r.dealer_id).filter(Boolean))] as string[];
+    const { data: dealers } = dealerIds.length
+      ? await admin.from("dealers").select("id, business_name").in("id", dealerIds)
+      : { data: [] };
+    const dealerNames: Record<string, string> = {};
+    for (const d of dealers || []) dealerNames[d.id] = d.business_name;
+
+    const data: ConvertibleReferral[] = (rows || [])
+      .filter(r => r.is_active && !["cancelled", "expired"].includes(r.status) && !bookedIds.has(r.id))
+      .map(r => ({
+        id: r.id,
+        referral_code: r.referral_code,
+        customer_name: r.customer_name,
+        customer_phone: r.customer_phone,
+        car_make: r.car_make ?? null,
+        car_model: r.car_model ?? null,
+        car_year: r.car_year ?? null,
+        car_color: r.car_color ?? null,
+        vin: (r as { vin?: string | null }).vin ?? null,
+        size: (r as { size?: VehicleSize | null }).size ?? null,
+        status: r.status,
+        dealer_name: r.dealer_id ? dealerNames[r.dealer_id] || null : null,
+        created_at: r.created_at,
+      }));
+
+    return { success: true, data };
+  } catch {
+    return { success: false, error: "حدث خطأ غير متوقع" };
   }
 }

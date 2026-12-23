@@ -58,6 +58,19 @@ export interface Booking {
   updated_at: string;
   idempotency_key: string | null;
   payment_method?: string;
+  referral_id?: string | null;
+  referral?: {
+    id: string;
+    referral_code: string;
+    status: string;
+    dealer_name: string | null;
+    vin: string | null;
+    size: 'small' | 'medium' | 'large' | null;
+    car_make: string | null;
+    car_model: string | null;
+    car_year: number | null;
+    car_color: string | null;
+  } | null;
 }
 
 export interface Service {
