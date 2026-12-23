@@ -519,7 +519,7 @@ export default function DealersManager({ initialDealers }: {
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">
-                  {editingDealer ? 'كلمة مرور جديدة (اتركها فارغة للإبقاء)' : 'كلمة المرور (اتركها فارغة لإنشاء كلمة تلقائية)'}
+                  كلمة المرور
                 </label>
                 <div className="relative">
                   <input
