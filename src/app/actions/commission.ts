@@ -108,9 +108,29 @@ export async function getCommissions(
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
       if (s.length > 0) {
-        query = query.or(
-          `notes.ilike.%${s}%,payment_notes.ilike.%${s}%`
-        );
+        // Also match dealer business name and referral customer/code by
+        // resolving IDs first, then combining them into the main query.
+        const admin = getSupabaseAdmin();
+        const [dealerMatches, referralMatches] = await Promise.all([
+          admin.from("dealers").select("id").ilike("business_name", `%${s}%`),
+          admin
+            .from("referrals")
+            .select("id")
+            .or(`customer_name.ilike.%${s}%,referral_code.ilike.%${s}%`),
+        ]);
+        const dealerIds = (dealerMatches.data || []).map((d) => d.id);
+        const referralIds = (referralMatches.data || []).map((r) => r.id);
+        const clauses = [
+          `notes.ilike.%${s}%`,
+          `payment_notes.ilike.%${s}%`,
+          ...(dealerIds.length
+            ? [`dealer_id.in.(${dealerIds.join(",")})`]
+            : []),
+          ...(referralIds.length
+            ? [`referral_id.in.(${referralIds.join(",")})`]
+            : []),
+        ];
+        query = query.or(clauses.join(","));
       }
     }
     if (filters.status) {

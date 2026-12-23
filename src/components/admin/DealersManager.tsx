@@ -13,6 +13,8 @@ import {
   FaTrash,
   FaCheckCircle,
   FaExclamationTriangle,
+  FaToggleOn,
+  FaToggleOff,
   FaUser,
   FaPhone,
   FaEnvelope,
@@ -294,14 +296,15 @@ export default function DealersManager({ initialDealers }: {
                             disabled={actionLoading === dealer.id}
                             title={dealer.is_active ? 'تعطيل الوكيل' : 'تفعيل الوكيل'}
                             aria-label={dealer.is_active ? 'تعطيل الوكيل' : 'تفعيل الوكيل'}
-                            className={`px-3.5 py-2 rounded-lg text-sm font-bold text-white transition-all disabled:opacity-50 inline-flex items-center gap-1.5 ${
-                              dealer.is_active
-                                ? 'bg-[#DC2626] hover:bg-[#9B1B30]'
-                                : 'bg-[#059669] hover:bg-[#047857]'
-                            }`}
+                            className="p-2 rounded-lg hover:bg-[#F1F2F3] disabled:opacity-50"
                           >
-                            {actionLoading === dealer.id && <FaSpinner className="animate-spin text-xs" />}
-                            {actionLoading === dealer.id ? 'جاري...' : dealer.is_active ? 'تعطيل' : 'تفعيل'}
+                            {actionLoading === dealer.id ? (
+                              <FaSpinner className="animate-spin text-base" />
+                            ) : dealer.is_active ? (
+                              <FaToggleOn className="text-[#059669] text-lg" />
+                            ) : (
+                              <FaToggleOff className="text-[#DC2626] text-lg" />
+                            )}
                           </button>
                         )}
                       </div>

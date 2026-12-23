@@ -316,32 +316,54 @@ export default function CommissionsManager() {
             ))}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-            <div className="relative flex-1">
-              <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs" />
-              <input
-                type="text"
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="بحث في الملاحظات..."
-                className="w-full bg-white border border-[#E7E8EA] rounded-xl pr-9 pl-4 py-2.5 text-sm text-[#111214] placeholder-[#9A9DA3] focus:outline-none focus:border-[#DC2626] transition-all"
-                autoComplete="off"
-              />
-            </div>
-            <div className="w-full sm:w-48">
-              <SelectList value={statusFilter} onChange={v => setStatusFilter(String(v || 'all'))} options={statusOptions} placeholder="الحالة" />
-            </div>
-            <div className="w-full sm:w-52">
-              <SelectList value={dealerFilter} onChange={v => setDealerFilter(String(v || 'all'))} options={dealerOptions} placeholder="الوكيل" />
-            </div>
-            <div className="w-full sm:w-44">
-              <input
-                type="month"
-                value={month}
-                onChange={e => setMonth(e.target.value)}
-                className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all"
-                aria-label="الشهر"
-              />
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-2 lg:col-span-5">
+                <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">البحث</label>
+                <div className="relative">
+                  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="بحث باسم الوكيل أو العميل..."
+                    className="w-full h-11 bg-white border border-[#E7E8EA] rounded-xl shadow-sm pr-9 pl-3 text-sm text-[#111214] placeholder-[#9A9DA3] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all"
+                    autoComplete="off"
+                    aria-label="بحث باسم الوكيل أو العميل"
+                  />
+                </div>
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">الحالة</label>
+                <SelectList value={statusFilter} onChange={v => setStatusFilter(String(v || 'all'))} options={statusOptions} placeholder="كل الحالات" />
+              </div>
+              <div className="lg:col-span-3">
+                <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">الوكيل</label>
+                <SelectList value={dealerFilter} onChange={v => setDealerFilter(String(v || 'all'))} options={dealerOptions} placeholder="كل الوكلاء" />
+              </div>
+              <div className="lg:col-span-2">
+                <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">الشهر</label>
+                <div className="relative">
+                  <FaCalendarAlt className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
+                  <input
+                    type="month"
+                    value={month}
+                    onChange={e => setMonth(e.target.value)}
+                    className="w-full h-11 bg-white border border-[#E7E8EA] rounded-xl shadow-sm pr-9 pl-3 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all"
+                    aria-label="شهر الإنشاء"
+                  />
+                </div>
+              </div>
+              {(search || statusFilter !== 'all' || dealerFilter !== 'all' || month) ? (
+                <div className="sm:col-span-2 lg:col-span-12 flex justify-end">
+                  <button
+                    onClick={() => { setSearch(''); setStatusFilter('all'); setDealerFilter('all'); setMonth(''); setPage(1) }}
+                    className="text-xs font-bold text-[#DC2626] hover:text-[#9B1B30] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-[#FEF2F2] transition-all"
+                  >
+                    <FaTimes /> مسح الفلاتر
+                  </button>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -405,14 +427,20 @@ export default function CommissionsManager() {
         </>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="text-xs font-bold text-[#62666D]">الشهر:</label>
-            <input
-              type="month"
-              value={reportMonth}
-              onChange={e => setReportMonth(e.target.value)}
-              className="bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
-            />
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl p-4 flex flex-wrap items-end gap-3">
+            <div className="w-48">
+              <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">شهر التقرير</label>
+              <div className="relative">
+                <FaCalendarAlt className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
+                <input
+                  type="month"
+                  value={reportMonth}
+                  onChange={e => setReportMonth(e.target.value)}
+                  className="w-full h-11 bg-white border border-[#E7E8EA] rounded-xl shadow-sm pr-9 pl-3 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all"
+                  aria-label="شهر التقرير"
+                />
+              </div>
+            </div>
           </div>
           {reportLoading ? (
             <div className="flex items-center justify-center py-20">
