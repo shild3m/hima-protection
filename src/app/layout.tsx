@@ -111,7 +111,7 @@ const localBusinessJsonLd = {
   },
 }
 
-const PUBLIC_PATHS = ['/', '/about', '/services', '/offers', '/booking', '/contact', '/dealers', '/staff-login'];
+const PUBLIC_PATHS = ['/', '/about', '/services', '/offers', '/booking', '/contact', '/dealers', '/staff-login', '/dealer-login', '/partner'];
 
 function isPublicPath(pathname: string) {
   if (PUBLIC_PATHS.includes(pathname)) return true;

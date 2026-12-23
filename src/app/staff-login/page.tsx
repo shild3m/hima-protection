@@ -22,7 +22,7 @@ export default function StaffLoginPage() {
           .then(r => r.json())
           .then(d => {
             if (d.isStaff) {
-              router.replace(d.role === 'dealer' ? '/dealer' : '/admin')
+              router.replace(d.role === 'dealer' ? '/partner' : '/admin')
             } else {
               setCheckingSession(false)
             }
@@ -63,7 +63,7 @@ export default function StaffLoginPage() {
       }
 
       if (data.role === 'dealer') {
-        router.replace('/dealer')
+        router.replace('/partner')
       } else {
         router.replace('/admin')
       }

@@ -11,6 +11,7 @@ export async function POST() {
   return NextResponse.json({
     isStaff: true,
     role: currentUser.role_name,
+    home: currentUser.role_name === 'dealer' ? '/partner' : '/admin',
     permissions: currentUser.permissions,
   })
 }

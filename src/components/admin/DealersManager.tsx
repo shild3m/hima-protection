@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import {
   FaSearch,
   FaEye,
+  FaEyeSlash,
   FaTimes,
   FaSpinner,
   FaBoxOpen,
@@ -59,9 +60,11 @@ export default function DealersManager({ initialDealers }: {
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editingDealer, setEditingDealer] = useState<Dealer | null>(null)
-  const [formData, setFormData] = useState({ business_name: '', phone: '', email: '', address: '', notes: '' })
+  const [formData, setFormData] = useState({ business_name: '', phone: '', email: '', password: '', address: '', notes: '' })
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [formSubmitting, setFormSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
   const canCreate = hasPermission('dealers', 'create')
@@ -112,12 +115,13 @@ export default function DealersManager({ initialDealers }: {
   const handleOpenForm = (dealer?: Dealer) => {
     if (dealer) {
       setEditingDealer(dealer)
-      setFormData({ business_name: dealer.business_name, phone: dealer.phone, email: dealer.email || '', address: (dealer as Dealer & { address?: string }).address || '', notes: (dealer as Dealer & { notes?: string }).notes || '' })
+      setFormData({ business_name: dealer.business_name, phone: dealer.phone, email: dealer.email || '', password: '', address: (dealer as Dealer & { address?: string }).address || '', notes: (dealer as Dealer & { notes?: string }).notes || '' })
     } else {
       setEditingDealer(null)
-      setFormData({ business_name: '', phone: '', email: '', address: '', notes: '' })
+      setFormData({ business_name: '', phone: '', email: '', password: '', address: '', notes: '' })
     }
     setFormErrors({})
+    setShowPassword(false)
     setShowForm(true)
   }
 
@@ -127,32 +131,42 @@ export default function DealersManager({ initialDealers }: {
     const errs: Record<string, string> = {}
     if (!formData.business_name.trim() || formData.business_name.trim().length < 2) errs.business_name = 'اسم النشاط مطلوب'
     if (!formData.phone.trim() || formData.phone.trim().length < 5) errs.phone = 'رقم الهاتف مطلوب'
+    if (!formData.email.trim()) errs.email = 'البريد الإلكتروني مطلوب للدخول'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) errs.email = 'البريد الإلكتروني غير صحيح'
+    const pw = formData.password.trim()
+    if (pw) {
+      if (pw.length < 8 || pw.length > 72) errs.password = 'كلمة المرور من 8 إلى 72 حرفاً'
+      else if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(pw)) errs.password = 'حروف إنجليزية وأرقام ورموز فقط (@ $ ! % * ? & _)'
+      else if (!/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/[0-9]/.test(pw) || !/[@$!%*?&_]/.test(pw)) errs.password = 'لازم تحتوي على حرف كبير وصغير ورقم ورمز خاص'
+    }
     if (Object.keys(errs).length > 0) { setFormErrors(errs); return }
     setFormSubmitting(true)
     try {
       if (editingDealer) {
         const { updateDealer } = await import('@/app/actions/dealer')
-        const result = await updateDealer(editingDealer.id, { business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim() || undefined, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await updateDealer(editingDealer.id, { business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), ...(pw ? { password: pw } : {}), address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
         if (result.success) {
-          setNotification({ type: 'success', message: 'تم تحديث الوكيل بنجاح' })
+          if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
+          else setNotification({ type: 'success', message: pw ? 'تم تحديث الوكيل وكلمة المرور بنجاح' : 'تم تحديث الوكيل بنجاح' })
           setShowForm(false)
           loadDealers()
         } else {
-          setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+          setFormErrors({ general: result.error || 'حدث خطأ' })
         }
       } else {
         const { createDealer } = await import('@/app/actions/dealer')
-        const result = await createDealer({ business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim() || undefined, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await createDealer({ business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), ...(pw ? { password: pw } : {}), address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
         if (result.success) {
-          setNotification({ type: 'success', message: 'تم إنشاء الوكيل بنجاح' })
+          if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
+          else setNotification({ type: 'success', message: 'تم إنشاء الوكيل بنجاح' })
           setShowForm(false)
           loadDealers()
         } else {
-          setNotification({ type: 'error', message: result.error || 'حدث خطأ' })
+          setFormErrors({ general: result.error || 'حدث خطأ' })
         }
       }
     } catch {
-      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+      setFormErrors({ general: 'حدث خطأ غير متوقع' })
     } finally {
       setFormSubmitting(false)
     }
@@ -499,8 +513,29 @@ export default function DealersManager({ initialDealers }: {
                 {formErrors.phone && <p className="text-[#DC2626] text-xs mt-1">{formErrors.phone}</p>}
               </div>
               <div>
-                <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد الإلكتروني</label>
-                <input type="email" value={formData.email} onChange={e => setFormData(p => ({ ...p, email: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="email@example.com" dir="ltr"  autoComplete="off"/>
+                <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد الإلكتروني للدخول *</label>
+                <input type="email" value={formData.email} onChange={e => setFormData(p => ({ ...p, email: e.target.value }))} className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="email@example.com" dir="ltr" autoComplete="off" required />
+                {formErrors.email && <p className="text-[#DC2626] text-xs mt-1">{formErrors.email}</p>}
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[#62666D] mb-1 block">
+                  {editingDealer ? 'كلمة مرور جديدة (اتركها فارغة للإبقاء)' : 'كلمة المرور (اتركها فارغة لإنشاء كلمة تلقائية)'}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={formData.password}
+                    onChange={e => setFormData(p => ({ ...p, password: e.target.value }))}
+                    className={`w-full bg-white border ${formErrors.password ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`}
+                    placeholder="8 أحرف على الأقل"
+                    dir="ltr"
+                    autoComplete="new-password"
+                  />
+                  <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] hover:text-[#62666D]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+                    {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+                  </button>
+                </div>
+                {formErrors.password && <p className="text-[#DC2626] text-xs mt-1">{formErrors.password}</p>}
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">العنوان</label>
@@ -510,6 +545,11 @@ export default function DealersManager({ initialDealers }: {
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">ملاحظات</label>
                 <textarea rows={2} value={formData.notes} onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] resize-none" placeholder="ملاحظات..." />
               </div>
+              {formErrors.general && (
+                <div className="bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold rounded-xl px-3 py-2.5 text-center">
+                  {formErrors.general}
+                </div>
+              )}
               <div className="flex gap-3 pt-2">
                 <button type="submit" disabled={formSubmitting} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2">
                   {formSubmitting ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : editingDealer ? 'تحديث' : 'إضافة'}
@@ -517,6 +557,32 @@ export default function DealersManager({ initialDealers }: {
                 <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all">إلغاء</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {createdCredentials && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E7E8EA] flex items-center justify-between">
+              <h3 className="text-[#111214] font-black flex items-center gap-2"><FaCheckCircle className="text-[#059669]" /> بيانات دخول الشريك</h3>
+              <button onClick={() => setCreatedCredentials(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-xs text-[#62666D] leading-relaxed">أعطِ هذه البيانات للشريك؛ تُعرض مرة واحدة فقط ويمكن تغيير كلمة المرور من صفحة الوكلاء في أي وقت.</p>
+              <div className="bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-4 space-y-3 text-sm">
+                <div>
+                  <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">البريد الإلكتروني</div>
+                  <div className="font-bold text-[#111214] select-all" dir="ltr">{createdCredentials.email}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">كلمة المرور</div>
+                  <div className="font-bold text-[#111214] select-all" dir="ltr">{createdCredentials.password}</div>
+                </div>
+              </div>
+              <div className="text-xs text-[#62666D]">صفحة دخول الشركاء: <span className="font-bold text-[#DC2626]" dir="ltr">/dealer-login</span></div>
+              <button onClick={() => setCreatedCredentials(null)} className="w-full px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all">تم، إغلاق</button>
+            </div>
           </div>
         </div>
       )}

@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await requireAuth()
 
   if (user.role_name === 'dealer') {
-    redirect('/dealer')
+    redirect('/partner')
   }
 
   // Rendered on the server (in parallel with the page below) so the bell badge

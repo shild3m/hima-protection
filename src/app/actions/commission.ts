@@ -488,6 +488,29 @@ export async function getMyCommissions(
       query = query.eq("status", filters.status);
     }
 
+    if (filters.search) {
+      const s = sanitizeSearch(filters.search);
+      if (s.length > 0) {
+        const admin = getSupabaseAdmin();
+        const [referralMatches, serviceMatches] = await Promise.all([
+          admin
+            .from("referrals")
+            .select("id")
+            .eq("dealer_id", dealer.id)
+            .or(`customer_name.ilike.%${s}%,referral_code.ilike.%${s}%`),
+          admin.from("services").select("id").ilike("name", `%${s}%`),
+        ]);
+        const referralIds = (referralMatches.data || []).map((r) => r.id);
+        const serviceIds = (serviceMatches.data || []).map((r) => r.id);
+        const clauses = [
+          `notes.ilike.%${s}%`,
+          ...(referralIds.length ? [`referral_id.in.(${referralIds.join(",")})`] : []),
+          ...(serviceIds.length ? [`service_id.in.(${serviceIds.join(",")})`] : []),
+        ];
+        query = query.or(clauses.join(","));
+      }
+    }
+
     const sortField = safeSortField(sort.field, COMMISSION_SORT_FIELDS);
     query = query.order(sortField, { ascending: sort.direction === "asc" });
     query = query.range(from, to);

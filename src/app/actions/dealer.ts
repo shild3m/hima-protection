@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin, getCurrentUser } from "@/lib/auth";
+import { validatePassword, generateInitialPassword } from "@/lib/password";
 import type {
   Dealer,
   DealerWithStats,
@@ -54,13 +55,14 @@ function validateDealerInput(input: {
   if (normalizePhone(input.phone).length > 20) {
     return "رقم الهاتف طويل جداً";
   }
-  if (input.email && input.email.trim()) {
-    if (input.email.trim().length > 254) {
-      return "البريد الإلكتروني طويل جداً";
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) {
-      return "البريد الإلكتروني غير صحيح";
-    }
+  if (!input.email || !input.email.trim()) {
+    return "البريد الإلكتروني مطلوب";
+  }
+  if (input.email.trim().length > 254) {
+    return "البريد الإلكتروني طويل جداً";
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) {
+    return "البريد الإلكتروني غير صحيح";
   }
   if (input.address && input.address.trim().length > 500) {
     return "العنوان طويل جداً (500 حرف كحد أقصى)";
@@ -280,11 +282,17 @@ export async function getDealer(
 export async function createDealer(input: {
   business_name: string;
   phone: string;
-  email?: string;
+  email: string;
+  password?: string;
   address?: string;
   status?: string;
   notes?: string;
-}): Promise<{ success: boolean; dealer?: Dealer; error?: string }> {
+}): Promise<{
+  success: boolean;
+  dealer?: Dealer;
+  initialPassword?: string;
+  error?: string;
+}> {
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "dealers", "create");
@@ -294,15 +302,77 @@ export async function createDealer(input: {
       return { success: false, error: validationError };
     }
 
+    const email = input.email.trim();
+    const password = input.password?.trim() || generateInitialPassword();
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      return { success: false, error: passwordError };
+    }
+
+    const admin = getSupabaseAdmin();
     const supabase = await createClient();
     const normalizedPhone = normalizePhone(input.phone);
+
+    // Email must be unique across dealers so each partner has their own login.
+    const { data: existingDealer } = await admin
+      .from("dealers")
+      .select("id")
+      .ilike("email", email)
+      .maybeSingle();
+    if (existingDealer) {
+      return { success: false, error: "هذا البريد الإلكتروني مسجل لشريك آخر" };
+    }
+
+    // Link an existing Auth account or create one so the partner can log in
+    // directly at /dealer-login with this email and password.
+    const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    });
+    if (usersError) {
+      return { success: false, error: "تعذّر التحقق من حسابات الدخول" };
+    }
+    const existingAuthUser = usersData.users.find(
+      (u) => u.email && u.email.toLowerCase() === email.toLowerCase()
+    );
+
+    let authUserId: string;
+    let initialPassword: string | undefined;
+    let createdAuthUser = false;
+
+    if (existingAuthUser) {
+      authUserId = existingAuthUser.id;
+      const { error: pwError } = await admin.auth.admin.updateUserById(authUserId, {
+        password,
+        email_confirm: true,
+      });
+      if (pwError) {
+        return { success: false, error: "تعذّر تعيين كلمة مرور لحساب الدخول" };
+      }
+      if (input.password?.trim()) initialPassword = password;
+    } else {
+      const { data: createdAuth, error: authError } =
+        await admin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: { business_name: input.business_name.trim(), role: "dealer" },
+        });
+      if (authError || !createdAuth.user) {
+        return { success: false, error: "تعذّر إنشاء حساب دخول للشريك" };
+      }
+      authUserId = createdAuth.user.id;
+      createdAuthUser = true;
+      initialPassword = password;
+    }
 
     const { data, error } = await supabase
       .from("dealers")
       .insert({
+        user_id: authUserId,
         business_name: input.business_name.trim(),
         phone: normalizedPhone,
-        email: input.email?.trim() || null,
+        email,
         address: input.address?.trim() || null,
         status: input.status || "active",
         notes: input.notes?.trim() || null,
@@ -314,8 +384,11 @@ export async function createDealer(input: {
       .single();
 
     if (error) {
+      if (!createdAuthUser) {
+        await admin.auth.admin.deleteUser(authUserId).catch(() => {});
+      }
       if (error.code === "23505") {
-        return { success: false, error: "رقم الهاتف مسجل مسبقاً" };
+        return { success: false, error: "رقم الهاتف أو البريد مسجل مسبقاً" };
       }
       console.error("createDealer DB error:", error.message);
       return { success: false, error: "حدث خطأ أثناء إنشاء الشريك" };
@@ -323,11 +396,12 @@ export async function createDealer(input: {
 
     await writeAuditLog(user.id, "dealer_created", "dealers", data.id, {
       business_name: data.business_name,
+      email,
       phone: data.phone,
       status: data.status,
     });
 
-    return { success: true, dealer: data };
+    return { success: true, dealer: data, initialPassword };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "UNKNOWN";
     if (msg === "UNAUTHORIZED") {
@@ -347,12 +421,18 @@ export async function updateDealer(
     business_name?: string;
     phone?: string;
     email?: string;
+    password?: string;
     address?: string;
     status?: string;
     notes?: string;
     is_active?: boolean;
   }
-): Promise<{ success: boolean; dealer?: Dealer; error?: string }> {
+): Promise<{
+  success: boolean;
+  dealer?: Dealer;
+  initialPassword?: string;
+  error?: string;
+}> {
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "dealers", "update");
@@ -361,24 +441,46 @@ export async function updateDealer(
       return { success: false, error: "معرف الشريك غير صحيح" };
     }
 
-    if (input.business_name !== undefined || input.phone !== undefined) {
-      const validationError = validateDealerInput({
-        business_name: input.business_name,
-        phone: input.phone,
-        email: input.email,
-        address: input.address,
-        status: input.status,
-      });
-      if (validationError) {
-        return { success: false, error: validationError };
+    const supabase = await createClient();
+    const admin = getSupabaseAdmin();
+
+    // Load the current row so required fields stay valid even on partial updates.
+    const { data: current } = await supabase
+      .from("dealers")
+      .select("id, user_id, business_name, phone, email, status")
+      .eq("id", dealerId)
+      .maybeSingle();
+    if (!current) {
+      return { success: false, error: "الشريك غير موجود" };
+    }
+
+    const mergedEmail = input.email !== undefined ? input.email.trim() : current.email || "";
+    const validationError = validateDealerInput({
+      business_name: input.business_name ?? current.business_name,
+      phone: input.phone ?? current.phone,
+      email: mergedEmail,
+      status: input.status ?? current.status,
+    });
+    if (validationError) {
+      return { success: false, error: validationError };
+    }
+
+    const newPassword = input.password?.trim() || undefined;
+    if (newPassword) {
+      const passwordError = validatePassword(newPassword);
+      if (passwordError) {
+        return { success: false, error: passwordError };
       }
     }
 
-    const supabase = await createClient();
-
-    const dealerExists = await assertDealerExists(supabase, dealerId);
-    if (!dealerExists) {
-      return { success: false, error: "الشريك غير موجود" };
+    // Email must stay unique across dealers.
+    const { data: emailOwner } = await admin
+      .from("dealers")
+      .select("id")
+      .ilike("email", mergedEmail)
+      .maybeSingle();
+    if (emailOwner && emailOwner.id !== dealerId) {
+      return { success: false, error: "هذا البريد الإلكتروني مسجل لشريك آخر" };
     }
 
     const ALLOWED_FIELDS = [
@@ -398,7 +500,7 @@ export async function updateDealer(
       }
     }
 
-    if (Object.keys(updateData).length === 0) {
+    if (Object.keys(updateData).length === 0 && !newPassword) {
       return { success: false, error: "لا توجد تغييرات" };
     }
 
@@ -407,11 +509,85 @@ export async function updateDealer(
     if (updateData.phone !== undefined)
       updateData.phone = normalizePhone(updateData.phone as string);
     if (updateData.email !== undefined)
-      updateData.email = (updateData.email as string)?.trim() || null;
+      updateData.email = mergedEmail;
     if (updateData.address !== undefined)
       updateData.address = (updateData.address as string)?.trim() || null;
     if (updateData.notes !== undefined)
       updateData.notes = (updateData.notes as string)?.trim() || null;
+
+    // Keep the Auth login (email + password) in sync with the partner record.
+    const emailChanged =
+      mergedEmail.toLowerCase() !== (current.email || "").toLowerCase();
+    let authUserId: string | null = current.user_id || null;
+    let initialPassword: string | undefined;
+
+    if (authUserId || emailChanged || newPassword) {
+      const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({
+        page: 1,
+        perPage: 1000,
+      });
+      if (usersError) {
+        return { success: false, error: "تعذّر التحقق من حسابات الدخول" };
+      }
+
+      if (authUserId) {
+        const authChanges: { email?: string; password?: string; email_confirm?: boolean } = {};
+        if (emailChanged) {
+          // Reject if another Auth account already owns the new email.
+          const owner = usersData.users.find(
+            (u) => u.id !== authUserId && u.email && u.email.toLowerCase() === mergedEmail.toLowerCase()
+          );
+          if (owner) {
+            return { success: false, error: "هذا البريد الإلكتروني مستخدم لحساب دخول آخر" };
+          }
+          authChanges.email = mergedEmail;
+          authChanges.email_confirm = true;
+        }
+        if (newPassword) authChanges.password = newPassword;
+        if (Object.keys(authChanges).length > 0) {
+          const { error: authUpdateError } = await admin.auth.admin.updateUserById(
+            authUserId,
+            authChanges
+          );
+          if (authUpdateError) {
+            return { success: false, error: "تعذّر تحديث حساب دخول الشريك" };
+          }
+        }
+      } else {
+        const existingAuthUser = usersData.users.find(
+          (u) => u.email && u.email.toLowerCase() === mergedEmail.toLowerCase()
+        );
+        const passwordToUse = newPassword || generateInitialPassword();
+        if (existingAuthUser) {
+          authUserId = existingAuthUser.id;
+          const { error: pwError } = await admin.auth.admin.updateUserById(authUserId, {
+            password: passwordToUse,
+            email_confirm: true,
+          });
+          if (pwError) {
+            return { success: false, error: "تعذّر تعيين كلمة مرور لحساب الدخول" };
+          }
+          if (!newPassword) initialPassword = passwordToUse;
+        } else {
+          const { data: createdAuth, error: authError } =
+            await admin.auth.admin.createUser({
+              email: mergedEmail,
+              password: passwordToUse,
+              email_confirm: true,
+              user_metadata: {
+                business_name: updateData.business_name || current.business_name,
+                role: "dealer",
+              },
+            });
+          if (authError || !createdAuth.user) {
+            return { success: false, error: "تعذّر إنشاء حساب دخول للشريك" };
+          }
+          authUserId = createdAuth.user.id;
+          if (!newPassword) initialPassword = passwordToUse;
+        }
+        updateData.user_id = authUserId;
+      }
+    }
 
     const { data, error } = await supabase
       .from("dealers")
@@ -424,7 +600,7 @@ export async function updateDealer(
 
     if (error) {
       if (error.code === "23505") {
-        return { success: false, error: "رقم الهاتف مسجل مسبقاً" };
+        return { success: false, error: "رقم الهاتف أو البريد مسجل مسبقاً" };
       }
       console.error("updateDealer DB error:", error.message);
       return { success: false, error: "حدث خطأ أثناء تحديث الشريك" };
@@ -432,9 +608,10 @@ export async function updateDealer(
 
     await writeAuditLog(user.id, "dealer_updated", "dealers", dealerId, {
       updated_fields: Object.keys(updateData),
+      password_changed: !!newPassword,
     });
 
-    return { success: true, dealer: data };
+    return { success: true, dealer: data, initialPassword };
   } catch (e) {
     const msg = e instanceof Error ? e.message : "UNKNOWN";
     if (msg === "UNAUTHORIZED") {

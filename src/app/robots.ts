@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/crm/', '/dealer/', '/api/', '/staff-login/'],
+        disallow: ['/admin/', '/crm/', '/dealer/', '/partner/', '/api/', '/staff-login/', '/dealer-login/'],
       },
     ],
     sitemap: 'https://www.himaprotection.com/sitemap.xml',

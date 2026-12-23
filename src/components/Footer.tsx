@@ -13,6 +13,7 @@ import {
   FaArrowLeft,
 } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
+import { usePathname } from 'next/navigation';
 import { useContact } from '@/components/ContactProvider';
 import { useSiteInfo } from '@/components/SiteInfoProvider';
 import { toTelHref, toWaHref } from '@/lib/contact-info';
@@ -40,9 +41,12 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
   const siteInfo = useSiteInfo();
   const year = new Date().getFullYear();
 
+  const pathname = usePathname();
   const enabledSocials = SOCIAL_ORDER
     .map((key) => ({ key, ...siteInfo.socials[key] }))
     .filter((s) => s.enabled && s.url);
+
+  if (pathname.startsWith('/dealer-login') || pathname.startsWith('/partner')) return null;
 
   return (
     <footer className="bg-[#0A0A0B] text-white relative">

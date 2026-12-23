@@ -21,6 +21,7 @@ function hasFreshSessionCookie(request: NextRequest): boolean {
 function isExemptFromMaintenance(pathname: string): boolean {
   if (pathname === '/maintenance' || pathname.startsWith('/maintenance/')) return true
   if (pathname === '/staff-login' || pathname.startsWith('/staff-login/')) return true
+  if (pathname === '/dealer-login' || pathname.startsWith('/dealer-login/')) return true
   if (pathname.startsWith('/api/')) return true
   return false
 }
@@ -50,11 +51,16 @@ export async function updateSession(request: NextRequest) {
     const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
     const isCrmRoute = pathname === '/crm' || pathname.startsWith('/crm/')
     const isDealerRoute = pathname === '/dealer' || pathname.startsWith('/dealer/')
+    const isPartnerRoute = pathname === '/partner' || pathname.startsWith('/partner/')
 
     if ((isAdminRoute || isCrmRoute || isDealerRoute) && pathname !== '/staff-login') {
       if (!hasFreshSessionCookie(request)) {
         return NextResponse.redirect(new URL('/staff-login', request.url))
       }
+    }
+
+    if (isPartnerRoute && !hasFreshSessionCookie(request)) {
+      return NextResponse.redirect(new URL('/dealer-login', request.url))
     }
 
     return NextResponse.next({ request })
@@ -64,6 +70,10 @@ export async function updateSession(request: NextRequest) {
     const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/')
     const isCrmRoute = pathname === '/crm' || pathname.startsWith('/crm/')
     const isDealerRoute = pathname === '/dealer' || pathname.startsWith('/dealer/')
+    const isPartnerRoute = pathname === '/partner' || pathname.startsWith('/partner/')
+    if (isPartnerRoute) {
+      return NextResponse.redirect(new URL('/dealer-login', request.url))
+    }
     if (isAdminRoute || isCrmRoute || isDealerRoute) {
       return NextResponse.redirect(new URL('/staff-login', request.url))
     }
