@@ -13,8 +13,6 @@ import {
   FaTrash,
   FaCheckCircle,
   FaExclamationTriangle,
-  FaToggleOn,
-  FaToggleOff,
   FaUser,
   FaPhone,
   FaEnvelope,
@@ -296,19 +294,13 @@ export default function DealersManager({ initialDealers }: {
                             disabled={actionLoading === dealer.id}
                             title={dealer.is_active ? 'تعطيل الوكيل' : 'تفعيل الوكيل'}
                             aria-label={dealer.is_active ? 'تعطيل الوكيل' : 'تفعيل الوكيل'}
-                            className={`px-3.5 py-2.5 rounded-xl text-xs font-black border transition-all disabled:opacity-50 flex items-center gap-1.5 shadow-sm ${
+                            className={`px-3.5 py-2 rounded-lg text-sm font-bold text-white transition-all disabled:opacity-50 inline-flex items-center gap-1.5 ${
                               dealer.is_active
-                                ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669] hover:bg-[#059669] hover:text-white hover:border-[#059669]'
-                                : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626] hover:bg-[#DC2626] hover:text-white hover:border-[#DC2626]'
+                                ? 'bg-[#DC2626] hover:bg-[#9B1B30]'
+                                : 'bg-[#059669] hover:bg-[#047857]'
                             }`}
                           >
-                            {actionLoading === dealer.id ? (
-                              <FaSpinner className="animate-spin text-sm" />
-                            ) : dealer.is_active ? (
-                              <FaToggleOn className="text-lg" />
-                            ) : (
-                              <FaToggleOff className="text-lg" />
-                            )}
+                            {actionLoading === dealer.id && <FaSpinner className="animate-spin text-xs" />}
                             {actionLoading === dealer.id ? 'جاري...' : dealer.is_active ? 'تعطيل' : 'تفعيل'}
                           </button>
                         )}
