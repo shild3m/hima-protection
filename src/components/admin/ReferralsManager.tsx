@@ -54,13 +54,21 @@ const STATUS_LABELS: Record<ReferralStatus, string> = {
   completed: 'مكتملة',
 }
 
+// Exact same status palette as BookingsManager.STATUS_CONFIG
 const STATUS_BADGE: Record<ReferralStatus, string> = {
   created: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-  contacted: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
-  redeemed: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
-  expired: 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]',
-  cancelled: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
-  completed: 'bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]',
+  contacted: 'bg-[#FAF5FF] text-[#7C3AED] border-[#DDD6FE]',
+  redeemed: 'bg-[#FFF7ED] text-[#EA580C] border-orange-500/20',
+  expired: 'bg-[#FAFAF9] text-[#9A9DA3] border-[#E7E8EA]',
+  cancelled: 'bg-[#F1F2F3] text-[#62666D] border-[#E7E8EA]',
+  completed: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
+}
+
+// Neutral stone scale for vehicle size — no overlap with status colors.
+const SIZE_BADGE: Record<string, string> = {
+  small: 'bg-[#FAFAF9] text-[#62666D] border-[#E7E8EA]',
+  medium: 'bg-[#F1F2F3] text-[#4B5057] border-[#D9DBDF]',
+  large: 'bg-[#E7E8EA] text-[#111214] border-[#C4C7CC]',
 }
 
 function statusBadge(status: ReferralStatus) {
@@ -190,9 +198,9 @@ export default function ReferralsManager() {
   const summary = [
     { key: 'all', label: 'الإجمالي', color: 'text-[#111214]' },
     { key: 'created', label: 'جديدة', color: 'text-[#2563EB]' },
-    { key: 'contacted', label: 'تم التواصل', color: 'text-[#D97706]' },
-    { key: 'redeemed', label: 'مُستخدمة', color: 'text-[#059669]' },
-    { key: 'completed', label: 'مكتملة', color: 'text-[#16A34A]' },
+    { key: 'contacted', label: 'تم التواصل', color: 'text-[#7C3AED]' },
+    { key: 'redeemed', label: 'مُستخدمة', color: 'text-[#EA580C]' },
+    { key: 'completed', label: 'مكتملة', color: 'text-[#059669]' },
   ]
 
   return (
@@ -274,34 +282,36 @@ export default function ReferralsManager() {
                 onClick={() => togglePartner(p.id)}
                 className="w-full px-4 py-3.5 flex flex-col gap-2.5 text-right hover:bg-[#FAFAF9] transition-colors"
               >
-                <div className="flex items-center gap-3">
-                  {/* Double-chevron fold indicator */}
-                  <span className={`w-8 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${expanded ? 'bg-[#DC2626]/10 border-[#FECACA] text-[#DC2626]' : 'bg-white border-[#E7E8EA] text-[#9A9DA3]'}`}>
-                    <span className={`flex flex-col items-center -space-y-1 transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                      <FaChevronDown className="text-[10px]" />
-                      <FaChevronDown className="text-[10px]" />
-                    </span>
+                <div className="flex items-center gap-2.5">
+                  {/* Bare double-chevron indicator, inline with the name */}
+                  <span className={`flex flex-col items-center -space-y-1 shrink-0 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                    <FaChevronDown className="text-[10px]" />
+                    <FaChevronDown className="text-[10px]" />
                   </span>
-                  {/* Partner name centered between the indicator and the total badge */}
-                  <div className="flex-1 min-w-0 text-center px-2">
-                    <div className="font-black text-[#111214] text-sm truncate">{p.business_name}</div>
-                    <div className="text-[11px] text-[#9A9DA3] flex items-center justify-center gap-1.5 mt-0.5">
+                  {/* Partner name + جديد/تواصل badge together in the center */}
+                  <div className="flex-1 min-w-0 flex flex-col items-center gap-0.5">
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                      <span className="font-black text-[#111214] text-sm truncate">{p.business_name}</span>
+                      <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[10px] font-bold text-[#2563EB] whitespace-nowrap">
+                        جديد/تواصل: {p.created + p.contacted}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-[#9A9DA3] flex items-center justify-center gap-1.5">
                       {p.phone && <span dir="ltr">{p.phone}</span>}
                       <span className="w-1 h-1 rounded-full bg-[#D4D6DA]" />
                       <span>{p.is_active ? 'نشط' : 'غير نشط'}</span>
                     </div>
                   </div>
-                  <span className="bg-[#111214] text-white rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0">
+                  <span className="bg-[#111214] text-white rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0">
                     العملاء: {p.total}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold">
-                  {filtering && <span className="bg-[#DC2626] text-white rounded-lg px-2.5 py-1">المطابق: {p.visibleCustomers.length}</span>}
-                  <span className="bg-[#EFF6FF] text-[#2563EB] rounded-lg px-2.5 py-1">جديد/تواصل: {p.created + p.contacted}</span>
-                  <span className="bg-[#FFFBEB] text-[#D97706] rounded-lg px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
-                  <span className="bg-[#ECFDF5] text-[#059669] rounded-lg px-2.5 py-1">مكتملة: {p.completed}</span>
-                  <span className="bg-[#FEF2F2] text-[#DC2626] rounded-lg px-2.5 py-1">ملغاة: {p.cancelled}</span>
-                  {p.expired > 0 && <span className="bg-[#F7F7F5] text-[#62666D] rounded-lg px-2.5 py-1">منتهية: {p.expired}</span>}
+                  {filtering && <span className="bg-[#DC2626] text-white rounded-full px-2.5 py-1">المطابق: {p.visibleCustomers.length}</span>}
+                  <span className="bg-[#FFF7ED] text-[#EA580C] border border-orange-500/20 rounded-full px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
+                  <span className="bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-full px-2.5 py-1">مكتملة: {p.completed}</span>
+                  <span className="bg-[#F1F2F3] text-[#62666D] border border-[#E7E8EA] rounded-full px-2.5 py-1">ملغاة: {p.cancelled}</span>
+                  {p.expired > 0 && <span className="bg-[#F7F7F5] text-[#62666D] border border-[#E7E8EA] rounded-full px-2.5 py-1">منتهية: {p.expired}</span>}
                 </div>
               </button>
 
@@ -344,7 +354,7 @@ export default function ReferralsManager() {
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 {size ? (
-                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${c.size === 'small' ? 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' : c.size === 'large' ? 'bg-[#F3E8FF] text-[#7C3AED] border-[#DDD6FE]' : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]'}`}>
+                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${SIZE_BADGE[c.size || ''] || SIZE_BADGE.medium}`}>
                                     {size}
                                   </span>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
