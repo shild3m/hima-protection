@@ -15,6 +15,7 @@ import {
  FaToggleOff,
  FaPercent,
  FaDollarSign,
+ FaTrash,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
 
@@ -69,9 +70,13 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
  const [formSubmitting, setFormSubmitting] = useState(false)
  const [actionLoading, setActionLoading] = useState<string | null>(null)
+ const [selectedIds, setSelectedIds] = useState<string[]>([])
+ const [confirmDelete, setConfirmDelete] = useState(false)
+ const [deleting, setDeleting] = useState(false)
 
  const canCreate = hasPermission('commission_rules', 'create')
  const canUpdate = hasPermission('commission_rules', 'update')
+ const canDelete = hasPermission('commission_rules', 'delete')
 
  const fetchRules = useCallback(async () => {
    try {
@@ -81,6 +86,8 @@ export default function CommissionRulesManager({ initialRules, initialPagination
      if (result.data) {
        setRules(result.data)
        setPagination({ page: result.page, total: result.total, totalPages: result.total_pages })
+       const visible = new Set(result.data.map(r => r.id))
+       setSelectedIds(prev => prev.filter(id => visible.has(id)))
      }
    } catch {
    } finally {
@@ -218,6 +225,38 @@ export default function CommissionRulesManager({ initialRules, initialPagination
    }
  }
 
+ const toggleOne = (id: string) => {
+   setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+ }
+
+ const toggleAll = () => {
+   const ids = rules.map(r => r.id)
+   setSelectedIds(prev => ids.every(id => prev.includes(id)) ? [] : ids)
+ }
+
+ const handleDeleteRules = async () => {
+   if (selectedIds.length === 0) return
+   setDeleting(true)
+   try {
+     const { deleteCommissionRules } = await import('@/app/actions/commission')
+     const result = await deleteCommissionRules(selectedIds)
+     if (result.success) {
+       setNotification({ type: 'success', message: `تم حذف ${result.deleted ?? selectedIds.length} قاعدة بنجاح` })
+       setSelectedIds([])
+       setConfirmDelete(false)
+       fetchRules()
+     } else {
+       setNotification({ type: 'error', message: result.error || 'حدث خطأ أثناء الحذف' })
+     }
+   } catch {
+     setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+   } finally {
+     setDeleting(false)
+   }
+ }
+
+ const selectedNames = rules.filter(r => selectedIds.includes(r.id)).map(r => r.name)
+
  return (
  <div className={embedded ? 'space-y-4' : 'p-4 md:p-6 lg:p-8'}>
  {notification && (
@@ -245,6 +284,21 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  )}
  </div>
 
+ {canDelete && selectedIds.length > 0 && (
+ <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FEF2F2] border border-[#FECACA] rounded-2xl px-4 py-3 text-sm">
+ <div className="flex items-center gap-2 font-bold text-[#DC2626]">
+ <FaTrash className="text-xs" />
+ <span>تم تحديد {selectedIds.length} {selectedIds.length === 1 ? 'قاعدة' : 'قواعد'}</span>
+ </div>
+ <div className="flex items-center gap-2">
+ <button onClick={() => setSelectedIds([])} className="px-3 py-1.5 rounded-lg bg-white border border-[#E7E8EA] text-xs font-bold text-[#62666D] hover:bg-[#F7F7F5]">إلغاء التحديد</button>
+ <button onClick={() => setConfirmDelete(true)} className="px-4 py-1.5 rounded-lg bg-[#DC2626] hover:bg-[#9B1B30] text-white text-xs font-bold inline-flex items-center gap-1.5">
+ <FaTrash className="text-[10px]" /> حذف المحدد
+ </button>
+ </div>
+ </div>
+ )}
+
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
  {loading ? (
  <div className="p-12 text-center">
@@ -260,7 +314,18 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  <div className="overflow-x-auto">
  <table className="w-full text-sm">
  <thead>
- <tr className="border-b border-[#E7E8EA]">
+ <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
+ {canDelete && (
+ <th className="text-center px-3 py-3">
+ <input
+ type="checkbox"
+ checked={rules.length > 0 && rules.every(r => selectedIds.includes(r.id))}
+ onChange={toggleAll}
+ aria-label="تحديد جميع القواعد"
+ className="w-4 h-4 accent-[#DC2626] cursor-pointer"
+ />
+ </th>
+ )}
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">الاسم</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">النوع</th>
  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">القيمة</th>
@@ -273,7 +338,18 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  </thead>
  <tbody>
  {rules.map(rule => (
- <tr key={rule.id} className="border-b border-[#E7E8EA] hover:bg-[#F1F2F3]">
+ <tr key={rule.id} className={`border-b border-[#E7E8EA] hover:bg-[#F1F2F3] ${selectedIds.includes(rule.id) ? 'bg-[#FEF2F2]/60' : ''}`}>
+ {canDelete && (
+ <td className="text-center px-3 py-3">
+ <input
+ type="checkbox"
+ checked={selectedIds.includes(rule.id)}
+ onChange={() => toggleOne(rule.id)}
+ aria-label={`تحديد ${rule.name}`}
+ className="w-4 h-4 accent-[#DC2626] cursor-pointer"
+ />
+ </td>
+ )}
  <td className="px-4 py-3 text-[#111214] font-bold">{rule.name}</td>
  <td className="px-4 py-3">
  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
@@ -295,11 +371,18 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  </button>
  </td>
  <td className="px-4 py-3">
+ <div className="flex items-center gap-1">
  {canUpdate && (
- <button onClick={() => handleOpenForm(rule)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D] hover:text-[#111214]">
+ <button onClick={() => handleOpenForm(rule)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D] hover:text-[#111214]" title="تعديل">
  <FaPen className="text-xs" />
  </button>
  )}
+ {canDelete && (
+ <button onClick={() => { setSelectedIds([rule.id]); setConfirmDelete(true) }} className="p-1.5 rounded-lg hover:bg-[#FEF2F2] text-[#62666D] hover:text-[#DC2626]" title="حذف">
+ <FaTrash className="text-xs" />
+ </button>
+ )}
+ </div>
  </td>
  </tr>
  ))}
@@ -388,6 +471,35 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all">إلغاء</button>
  </div>
  </form>
+ </div>
+ </div>
+ )}
+
+ {confirmDelete && selectedIds.length > 0 && (
+ <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => !deleting && setConfirmDelete(false)}>
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md overflow-hidden" onClick={e => e.stopPropagation()}>
+ <div className="flex items-center gap-3 px-6 py-4 border-b border-[#E7E8EA]">
+ <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0"><FaTrash /></div>
+ <h3 className="text-base font-black text-[#111214]">حذف {selectedIds.length} {selectedIds.length === 1 ? 'قاعدة' : 'قواعد'}؟</h3>
+ </div>
+ <div className="p-6 space-y-3">
+ <p className="text-sm text-[#62666D]">لا يمكن التراجع عن حذف القواعد المحددة:</p>
+ <div className="max-h-48 overflow-y-auto bg-[#FBFBFA] border border-[#E7E8EA] rounded-xl p-3 space-y-1.5">
+ {selectedNames.map(name => (
+ <div key={name} className="text-xs font-bold text-[#111214] flex items-center gap-2">
+ <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626] shrink-0" />
+ {name}
+ </div>
+ ))}
+ </div>
+ <div className="flex gap-3 pt-1">
+ <button onClick={handleDeleteRules} disabled={deleting} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold disabled:opacity-50 inline-flex items-center justify-center gap-2">
+ {deleting ? <FaSpinner className="animate-spin" /> : <FaTrash className="text-xs" />}
+ تأكيد الحذف
+ </button>
+ <button onClick={() => setConfirmDelete(false)} disabled={deleting} className="px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold disabled:opacity-50">إلغاء</button>
+ </div>
+ </div>
  </div>
  </div>
  )}

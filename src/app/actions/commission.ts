@@ -797,6 +797,55 @@ export async function updateCommissionRule(
   }
 }
 
+export async function deleteCommissionRules(
+  ruleIds: string[]
+): Promise<{ success: boolean; deleted?: number; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const user = await getActionUser();
+
+    if (!user) {
+      return { success: false, error: "يجب تسجيل الدخول" };
+    }
+
+    if (!user.permissions.includes("commission_rules:delete")) {
+      return { success: false, error: "ليس لديك صلاحية حذف القواعد" };
+    }
+
+    const ids = Array.from(new Set(ruleIds.filter(id => typeof id === "string" && isValidUUID(id))));
+    if (ids.length === 0) {
+      return { success: false, error: "لم يتم تحديد قواعد صالحة" };
+    }
+    if (ids.length > 100) {
+      return { success: false, error: "يمكن حذف 100 قاعدة كحد أقصى في المرة الواحدة" };
+    }
+
+    const admin = getSupabaseAdmin();
+    const { data, error } = await admin
+      .from("commission_rules")
+      .delete()
+      .in("id", ids)
+      .select("id, name");
+
+    if (error) {
+      console.error("deleteCommissionRules DB error:", error.message);
+      return { success: false, error: "حدث خطأ أثناء حذف القواعد" };
+    }
+
+    const deleted = data?.length || 0;
+    await writeAuditLog(user.id, "commission_rules_deleted", "commission_rules", ids.join(","), {
+      deleted_ids: ids,
+      deleted_names: data?.map(r => r.name) || [],
+    });
+
+    return { success: true, deleted };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "UNKNOWN";
+    console.error("deleteCommissionRules unexpected error:", msg);
+    return { success: false, error: "حدث خطأ غير متوقع" };
+  }
+}
+
 // ============================================================
 // COMMISSION REPORTS
 // ============================================================
