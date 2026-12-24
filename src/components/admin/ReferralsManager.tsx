@@ -280,39 +280,29 @@ export default function ReferralsManager() {
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="w-full px-4 py-3.5 flex flex-col gap-2.5 text-right hover:bg-[#FAFAF9] transition-colors"
+                className="w-full px-4 py-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-right hover:bg-[#FAFAF9] transition-colors"
               >
-                <div className="flex items-center gap-2.5">
-                  {/* Bare double-chevron indicator, inline with the name */}
-                  <span className={`flex flex-col items-center -space-y-1 shrink-0 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                    <FaChevronDown className="text-[10px]" />
-                    <FaChevronDown className="text-[10px]" />
-                  </span>
-                  {/* Partner name + جديد/تواصل badge together in the center */}
-                  <div className="flex-1 min-w-0 flex flex-col items-center gap-0.5">
-                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                      <span className="font-black text-[#111214] text-sm truncate">{p.business_name}</span>
-                      <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[10px] font-bold text-[#2563EB] whitespace-nowrap">
-                        جديد/تواصل: {p.created + p.contacted}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-[#9A9DA3] flex items-center justify-center gap-1.5">
-                      {p.phone && <span dir="ltr">{p.phone}</span>}
-                      <span className="w-1 h-1 rounded-full bg-[#D4D6DA]" />
-                      <span>{p.is_active ? 'نشط' : 'غير نشط'}</span>
-                    </div>
-                  </div>
-                  <span className="bg-[#111214] text-white rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0">
-                    العملاء: {p.total}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold">
-                  {filtering && <span className="bg-[#DC2626] text-white rounded-full px-2.5 py-1">المطابق: {p.visibleCustomers.length}</span>}
-                  <span className="bg-[#FFF7ED] text-[#EA580C] border border-orange-500/20 rounded-full px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
-                  <span className="bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] rounded-full px-2.5 py-1">مكتملة: {p.completed}</span>
-                  <span className="bg-[#F1F2F3] text-[#62666D] border border-[#E7E8EA] rounded-full px-2.5 py-1">ملغاة: {p.cancelled}</span>
-                  {p.expired > 0 && <span className="bg-[#F7F7F5] text-[#62666D] border border-[#E7E8EA] rounded-full px-2.5 py-1">منتهية: {p.expired}</span>}
-                </div>
+                {/* Bare double chevrons at the right edge, inline with the name */}
+                <span className={`flex flex-col items-center -space-y-1 shrink-0 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                  <FaChevronDown className="text-[10px]" />
+                  <FaChevronDown className="text-[10px]" />
+                </span>
+                {/* Partner name + all status badges, one cohesive inline group */}
+                <span className="font-black text-[#111214] text-sm whitespace-nowrap" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
+                  {p.business_name}
+                </span>
+                <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
+                <span className="inline-flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                  <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[#2563EB] whitespace-nowrap">جديد/تواصل: {p.created + p.contacted}</span>
+                  <span className="inline-flex items-center rounded-full border border-orange-500/20 bg-[#FFF7ED] px-2 py-0.5 text-[#EA580C] whitespace-nowrap">قيد التنفيذ: {p.redeemed}</span>
+                  <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[#059669] whitespace-nowrap">مكتملة: {p.completed}</span>
+                  <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#F1F2F3] px-2 py-0.5 text-[#62666D] whitespace-nowrap">ملغاة: {p.cancelled}</span>
+                  {p.expired > 0 && <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#FAFAF9] px-2 py-0.5 text-[#9A9DA3] whitespace-nowrap">منتهية: {p.expired}</span>}
+                  {filtering && <span className="inline-flex items-center rounded-full bg-[#DC2626] px-2 py-0.5 text-white whitespace-nowrap">المطابق: {p.visibleCustomers.length}</span>}
+                </span>
+                <span className="mr-auto bg-[#111214] text-white rounded-full px-2.5 py-1 text-[10px] font-bold whitespace-nowrap shrink-0">
+                  العملاء: {p.total}
+                </span>
               </button>
 
               {expanded && (
