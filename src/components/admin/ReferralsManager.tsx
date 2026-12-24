@@ -303,8 +303,8 @@ export default function ReferralsManager() {
                 </div>
                 {/* Bottom divider strip, 0.5 cm tall, rounded ends, fine dark-gray hatching, chevrons centered */}
                 <div
-                  className="mx-4 h-[0.5cm] rounded-full flex items-center justify-center bg-[#F1F1EF] border border-[#D4D6DA] hover:bg-[#EAEAE7] transition-colors"
-                  style={{ backgroundImage: 'repeating-linear-gradient(135deg, #3F434A 0px, #3F434A 1px, #62666D 1px, #62666D 2px, transparent 2px, transparent 7px)' }}
+                  className="mx-4 h-[0.5cm] rounded-full flex items-center justify-center bg-[#F7F7F6] border border-[#E7E8EA] hover:bg-[#F1F1EF] transition-colors"
+                  style={{ backgroundImage: 'repeating-linear-gradient(0deg, #62666D 0px, #62666D 1px, #9A9DA3 1px, #9A9DA3 2px, transparent 2px, transparent 4px)' }}
                 >
                   <span className={`flex flex-col items-center -space-y-0.5 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
                     <FaChevronDown className="text-[9px] leading-none" />
