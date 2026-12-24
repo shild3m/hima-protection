@@ -277,7 +277,7 @@ export default function ReferralsManager() {
                 <div className="flex items-center gap-3">
                   {/* Double-chevron fold indicator */}
                   <span className={`w-8 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${expanded ? 'bg-[#DC2626]/10 border-[#FECACA] text-[#DC2626]' : 'bg-white border-[#E7E8EA] text-[#9A9DA3]'}`}>
-                    <span className={`flex flex-col items-center -space-y-1 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>
+                    <span className={`flex flex-col items-center -space-y-1 transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
                       <FaChevronDown className="text-[10px]" />
                       <FaChevronDown className="text-[10px]" />
                     </span>
@@ -339,12 +339,12 @@ export default function ReferralsManager() {
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 {c.vin ? (
-                                  <span className="inline-block bg-[#F7F7F5] border border-[#E7E8EA] rounded-md px-2 py-0.5 font-mono text-[11px] font-bold text-[#111214]" dir="ltr">{c.vin}</span>
+                                  <span className="inline-flex items-center rounded-full border bg-[#F7F7F5] border-[#E7E8EA] px-2.5 py-1 font-mono text-[10px] font-bold text-[#111214]" dir="ltr">{c.vin}</span>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 {size ? (
-                                  <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${c.size === 'small' ? 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' : c.size === 'large' ? 'bg-[#F3E8FF] text-[#7C3AED] border-[#DDD6FE]' : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]'}`}>
+                                  <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${c.size === 'small' ? 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' : c.size === 'large' ? 'bg-[#F3E8FF] text-[#7C3AED] border-[#DDD6FE]' : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]'}`}>
                                     {size}
                                   </span>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
