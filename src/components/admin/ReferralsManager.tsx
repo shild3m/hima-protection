@@ -19,7 +19,6 @@ import {
   FaBuilding,
   FaShareAlt,
   FaChevronDown,
-  FaChevronLeft,
 } from 'react-icons/fa'
 import type { DealerReferralSummary, DealerReferralCustomer } from '@/app/actions/referral'
 
@@ -273,26 +272,31 @@ export default function ReferralsManager() {
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
+                className="w-full px-4 py-3.5 flex flex-col gap-2.5 text-right hover:bg-[#FAFAF9] transition-colors"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  {expanded
-                    ? <FaChevronDown className="text-[#DC2626] text-xs shrink-0" />
-                    : <FaChevronLeft className="text-[#9A9DA3] text-xs shrink-0" />}
-                  <span className="w-9 h-9 rounded-xl bg-[#DC2626]/10 text-[#DC2626] flex items-center justify-center text-xs shrink-0">
-                    <FaBuilding />
+                <div className="flex items-center gap-3">
+                  {/* Double-chevron fold indicator */}
+                  <span className={`w-8 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${expanded ? 'bg-[#DC2626]/10 border-[#FECACA] text-[#DC2626]' : 'bg-white border-[#E7E8EA] text-[#9A9DA3]'}`}>
+                    <span className={`flex flex-col items-center -space-y-1 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>
+                      <FaChevronDown className="text-[10px]" />
+                      <FaChevronDown className="text-[10px]" />
+                    </span>
                   </span>
-                  <div className="min-w-0">
+                  {/* Partner name centered between the indicator and the total badge */}
+                  <div className="flex-1 min-w-0 text-center px-2">
                     <div className="font-black text-[#111214] text-sm truncate">{p.business_name}</div>
-                    <div className="text-[11px] text-[#9A9DA3] flex items-center gap-2">
+                    <div className="text-[11px] text-[#9A9DA3] flex items-center justify-center gap-1.5 mt-0.5">
                       {p.phone && <span dir="ltr">{p.phone}</span>}
+                      <span className="w-1 h-1 rounded-full bg-[#D4D6DA]" />
                       <span>{p.is_active ? 'نشط' : 'غير نشط'}</span>
                     </div>
                   </div>
+                  <span className="bg-[#111214] text-white rounded-lg px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0">
+                    العملاء: {p.total}
+                  </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold">
                   {filtering && <span className="bg-[#DC2626] text-white rounded-lg px-2.5 py-1">المطابق: {p.visibleCustomers.length}</span>}
-                  <span className="bg-[#111214] text-white rounded-lg px-2.5 py-1">العملاء المحالين: {p.total}</span>
                   <span className="bg-[#EFF6FF] text-[#2563EB] rounded-lg px-2.5 py-1">جديد/تواصل: {p.created + p.contacted}</span>
                   <span className="bg-[#FFFBEB] text-[#D97706] rounded-lg px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
                   <span className="bg-[#ECFDF5] text-[#059669] rounded-lg px-2.5 py-1">مكتملة: {p.completed}</span>
@@ -302,23 +306,17 @@ export default function ReferralsManager() {
               </button>
 
               {expanded && (
-                <div className="border-t border-[#E7E8EA] bg-[#FCFCFB] px-4 py-4">
+                <div className="border-t border-[#E7E8EA]">
                   {p.visibleCustomers.length === 0 ? (
-                    <p className="text-center text-xs font-bold text-[#9A9DA3] py-6">لا يوجد عملاء محالون من هذا الشريك بعد</p>
+                    <p className="text-center text-xs font-bold text-[#9A9DA3] py-8">لا يوجد عملاء محالون من هذا الشريك بعد</p>
                   ) : (
-                    <div className="overflow-x-auto bg-white border border-[#E7E8EA] rounded-xl">
-                      <table className="w-full text-xs">
+                    <div className="overflow-x-auto">
+                      <table dir="rtl" className="w-full text-xs">
                         <thead>
                           <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الكود</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">العميل</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الجوال</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">السيارة</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الرقم التسلسلي</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الحجم</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الحالة</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">التاريخ</th>
-                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">إجراء</th>
+                            {['الكود', 'العميل', 'الجوال', 'السيارة', 'الرقم التسلسلي', 'الحجم', 'الحالة', 'التاريخ', 'إجراء'].map(h => (
+                              <th key={h} className="text-center px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">{h}</th>
+                            ))}
                           </tr>
                         </thead>
                         <tbody>
@@ -328,28 +326,32 @@ export default function ReferralsManager() {
                             const size = sizeLabel(c.size)
                             return (
                             <tr key={c.id} className="border-b border-[#F1F2F3] last:border-b-0 hover:bg-[#FAFAF9] transition-colors">
-                              <td className="px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
-                              <td className="px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap">{c.customer_name}</td>
-                              <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap" dir="ltr">{c.customer_phone}</td>
-                              <td className="px-3 py-2.5 whitespace-nowrap">
+                              <td className="text-center px-3 py-2.5 whitespace-nowrap">
+                                <span className="inline-block font-bold text-[#111214]" dir="ltr">{c.referral_code}</span>
+                              </td>
+                              <td className="text-center px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap">{c.customer_name}</td>
+                              <td className="text-center px-3 py-2.5 text-[#62666D] whitespace-nowrap">
+                                <span className="inline-block" dir="ltr">{c.customer_phone}</span>
+                              </td>
+                              <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 <div className="font-bold text-[#111214]">{carTitle || '—'}</div>
                                 {carSub && <div className="text-[10px] font-medium text-[#9A9DA3] mt-0.5">{carSub}</div>}
                               </td>
-                              <td className="px-3 py-2.5 whitespace-nowrap">
+                              <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 {c.vin ? (
                                   <span className="inline-block bg-[#F7F7F5] border border-[#E7E8EA] rounded-md px-2 py-0.5 font-mono text-[11px] font-bold text-[#111214]" dir="ltr">{c.vin}</span>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
-                              <td className="px-3 py-2.5 whitespace-nowrap">
+                              <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 {size ? (
                                   <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${c.size === 'small' ? 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' : c.size === 'large' ? 'bg-[#F3E8FF] text-[#7C3AED] border-[#DDD6FE]' : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]'}`}>
                                     {size}
                                   </span>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
-                              <td className="px-3 py-2.5 whitespace-nowrap">{statusBadge(c.status as ReferralStatus)}</td>
-                              <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
-                              <td className="px-3 py-2.5 whitespace-nowrap">
+                              <td className="text-center px-3 py-2.5 whitespace-nowrap">{statusBadge(c.status as ReferralStatus)}</td>
+                              <td className="text-center px-3 py-2.5 text-[#62666D] whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
+                              <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 <button
                                   onClick={() => openDetails({ ...c, dealer_id: p.id, redeemed_at: null, completed_at: null, dealer: { business_name: p.business_name }, referral_services: [] } as ReferralRow)}
                                   className="px-2.5 py-1 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] font-bold text-[#111214] inline-flex items-center gap-1"
