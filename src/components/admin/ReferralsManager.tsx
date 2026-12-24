@@ -280,22 +280,21 @@ export default function ReferralsManager() {
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
+                className="w-full px-4 py-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
               >
-                {/* One side: partner name with the double chevrons underneath */}
-                <div className="flex flex-col items-start gap-0.5 min-w-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
-                      {p.business_name}
-                    </span>
-                    <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
-                  </div>
-                  <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                    <FaChevronDown className="text-[10px]" />
-                    <FaChevronDown className="text-[10px]" />
+                {/* Right side: partner name */}
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
+                    {p.business_name}
                   </span>
+                  <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
                 </div>
-                {/* Other side: all statistics grouped together */}
+                {/* Center: wide double chevrons */}
+                <span className={`flex flex-col items-center -space-y-2 text-[#DC2626] transition-transform duration-200 justify-self-start sm:justify-self-center ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                  <FaChevronDown className="text-base scale-x-150" />
+                  <FaChevronDown className="text-base scale-x-150" />
+                </span>
+                {/* Left side: all statistics grouped together */}
                 <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px] font-bold">
                   <span className="inline-flex items-center rounded-full bg-[#111214] px-2 py-0.5 text-white whitespace-nowrap">العملاء: {p.total}</span>
                   <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[#2563EB] whitespace-nowrap">جديد/تواصل: {p.created + p.contacted}</span>
@@ -341,7 +340,7 @@ export default function ReferralsManager() {
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 {c.vin ? (
-                                  <span className="inline-flex items-center rounded-full border bg-[#F7F7F5] border-[#E7E8EA] px-2.5 py-1 font-mono text-[10px] font-bold text-[#111214]" dir="ltr">{c.vin}</span>
+                                  <span className="inline-flex items-center rounded-full border bg-[#F7F7F5] border-[#E7E8EA] px-3 py-1.5 font-mono text-xs sm:text-sm tracking-wide font-extrabold text-[#111214]" dir="ltr">{c.vin}</span>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
