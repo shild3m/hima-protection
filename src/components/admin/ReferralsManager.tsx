@@ -321,9 +321,9 @@ export default function ReferralsManager() {
                     <div className="overflow-x-auto">
                       <table dir="rtl" className="w-full text-xs">
                         <thead>
-                          <tr className="border-b border-[#B91C1C] bg-[#DC2626]">
+                          <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
                             {['الكود', 'العميل', 'الجوال', 'السيارة', 'الرقم التسلسلي', 'الحجم', 'الحالة', 'التاريخ', 'إجراء'].map(h => (
-                              <th key={h} className="text-center px-3 py-2.5 font-extrabold text-black whitespace-nowrap">{h}</th>
+                              <th key={h} className="text-center px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">{h}</th>
                             ))}
                           </tr>
                         </thead>
