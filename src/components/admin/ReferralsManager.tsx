@@ -280,34 +280,33 @@ export default function ReferralsManager() {
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="relative w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-right bg-white hover:bg-[#FCFCFB] border-b border-[#F6F6F5] transition-colors"
+                className="w-full text-right transition-colors"
               >
-                {/* Small double chevrons in the center of the strip */}
-                <span className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                {/* White partner header row */}
+                <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-[#FCFCFB]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
+                      {p.business_name}
+                    </span>
+                    <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
+                  </div>
+                  {/* All statistics grouped together */}
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px] font-bold">
+                    <span className="inline-flex items-center rounded-full bg-[#111214] px-2 py-0.5 text-white whitespace-nowrap">العملاء: {p.total}</span>
+                    <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[#2563EB] whitespace-nowrap">جديد/تواصل: {p.created + p.contacted}</span>
+                    <span className="inline-flex items-center rounded-full border border-orange-500/20 bg-[#FFF7ED] px-2 py-0.5 text-[#EA580C] whitespace-nowrap">قيد التنفيذ: {p.redeemed}</span>
+                    <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[#059669] whitespace-nowrap">مكتملة: {p.completed}</span>
+                    <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#F1F2F3] px-2 py-0.5 text-[#62666D] whitespace-nowrap">ملغاة: {p.cancelled}</span>
+                    {p.expired > 0 && <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#FAFAF9] px-2 py-0.5 text-[#9A9DA3] whitespace-nowrap">منتهية: {p.expired}</span>}
+                    {filtering && <span className="inline-flex items-center rounded-full bg-[#DC2626] px-2 py-0.5 text-white whitespace-nowrap">المطابق: {p.visibleCustomers.length}</span>}
+                  </div>
+                </div>
+                {/* Bottom divider strip, 3 cm tall, with the chevrons centered inside */}
+                <div className="h-[3cm] flex items-center justify-center bg-[#F7F7F6] border-t border-[#F0F0EE] hover:bg-[#F2F2F0] transition-colors">
                   <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
                     <FaChevronDown className="text-[10px]" />
                     <FaChevronDown className="text-[10px]" />
                   </span>
-                </span>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className={`sm:hidden flex flex-col items-center -space-y-1 text-[#DC2626] shrink-0 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                    <FaChevronDown className="text-[10px]" />
-                    <FaChevronDown className="text-[10px]" />
-                  </span>
-                  <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
-                    {p.business_name}
-                  </span>
-                  <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
-                </div>
-                {/* Left side: all statistics grouped together */}
-                <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px] font-bold">
-                  <span className="inline-flex items-center rounded-full bg-[#111214] px-2 py-0.5 text-white whitespace-nowrap">العملاء: {p.total}</span>
-                  <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[#2563EB] whitespace-nowrap">جديد/تواصل: {p.created + p.contacted}</span>
-                  <span className="inline-flex items-center rounded-full border border-orange-500/20 bg-[#FFF7ED] px-2 py-0.5 text-[#EA580C] whitespace-nowrap">قيد التنفيذ: {p.redeemed}</span>
-                  <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[#059669] whitespace-nowrap">مكتملة: {p.completed}</span>
-                  <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#F1F2F3] px-2 py-0.5 text-[#62666D] whitespace-nowrap">ملغاة: {p.cancelled}</span>
-                  {p.expired > 0 && <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#FAFAF9] px-2 py-0.5 text-[#9A9DA3] whitespace-nowrap">منتهية: {p.expired}</span>}
-                  {filtering && <span className="inline-flex items-center rounded-full bg-[#DC2626] px-2 py-0.5 text-white whitespace-nowrap">المطابق: {p.visibleCustomers.length}</span>}
                 </div>
               </button>
 
@@ -345,7 +344,7 @@ export default function ReferralsManager() {
                               </td>
                               <td className="px-1 py-2.5 whitespace-nowrap">
                                 {c.vin ? (
-                                  <div className="w-full rounded border border-[#D9DBDF] bg-[#F1F2F3] px-2 py-0.5 text-center font-mono text-[10px] font-semibold text-[#4B5057]" dir="ltr">{c.vin}</div>
+                                  <div className="w-full rounded border border-[#D9DBDF] bg-[#F1F2F3] px-2 py-1 text-center font-mono text-xs font-bold text-[#4B5057]" dir="ltr">{c.vin}</div>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
