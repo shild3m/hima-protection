@@ -18,7 +18,10 @@ import {
   FaMoneyBillWave,
   FaHandshake,
   FaBan,
+  FaSlidersH,
+  FaChartBar,
 } from 'react-icons/fa'
+import CommissionRulesManager from '@/components/admin/CommissionRulesManager'
 
 type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled'
 
@@ -98,7 +101,7 @@ export default function CommissionsManager() {
   const canPay = hasPermission('commissions', 'pay')
   const canUpdate = hasPermission('commissions', 'update')
 
-  const [view, setView] = useState<'list' | 'report'>('list')
+  const [view, setView] = useState<'list' | 'rules' | 'report'>('list')
   const [rows, setRows] = useState<CommissionRow[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -271,26 +274,31 @@ export default function CommissionsManager() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#111214] flex items-center gap-2">
-            <FaExchangeAlt className="text-[#DC2626]" /> العمولات
-          </h1>
-          <p className="text-[#62666D] text-sm mt-1">متابعة عمولات الوكلاء واعتمادها وصرفها من مكان واحد</p>
+      <div className="bg-white border border-[#E7E8EA] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#DC2626] text-white flex items-center justify-center text-lg shrink-0 shadow-sm shadow-[#DC2626]/20">
+            <FaExchangeAlt />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-[#111214]">العمولات والقواعد</h1>
+            <p className="text-[#62666D] text-xs mt-0.5">إدارة القواعد، متابعة العمولات، واعتمادها وصرفها من مكان واحد</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2 bg-white border border-[#E7E8EA] rounded-xl p-1">
-          <button
-            onClick={() => setView('list')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'list' ? 'bg-[#DC2626] text-white' : 'text-[#62666D] hover:bg-[#F7F7F5]'}`}
-          >
-            العمولات
-          </button>
-          <button
-            onClick={() => setView('report')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${view === 'report' ? 'bg-[#DC2626] text-white' : 'text-[#62666D] hover:bg-[#F7F7F5]'}`}
-          >
-            التقرير الشهري
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-1">
+          {[
+            { key: 'list', label: 'العمولات', icon: <FaMoneyBillWave className="text-[11px]" /> },
+            { key: 'rules', label: 'قواعد العمولات', icon: <FaSlidersH className="text-[11px]" /> },
+            { key: 'report', label: 'التقرير الشهري', icon: <FaChartBar className="text-[11px]" /> },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setView(tab.key as 'list' | 'rules' | 'report')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${view === tab.key ? 'bg-[#DC2626] text-white shadow-sm' : 'text-[#62666D] hover:bg-white hover:text-[#111214]'}`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -425,6 +433,8 @@ export default function CommissionsManager() {
             </div>
           )}
         </>
+      ) : view === 'rules' ? (
+        <CommissionRulesManager embedded />
       ) : (
         <>
           <div className="bg-white border border-[#E7E8EA] rounded-2xl p-4 flex flex-wrap items-end gap-3">

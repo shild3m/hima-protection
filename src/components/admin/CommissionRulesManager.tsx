@@ -41,9 +41,10 @@ interface Pagination {
 
 type Notification = { type: 'success' | 'error'; message: string } | null
 
-export default function CommissionRulesManager({ initialRules, initialPagination }: {
+export default function CommissionRulesManager({ initialRules, initialPagination, embedded = false }: {
   initialRules?: CommissionRule[]
   initialPagination?: Pagination
+  embedded?: boolean
 } = {}) {
  const { hasPermission } = useAuth()
  const skipInitialFetch = useRef(initialRules !== undefined)
@@ -218,7 +219,7 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  }
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
+ <div className={embedded ? 'space-y-4' : 'p-4 md:p-6 lg:p-8'}>
  {notification && (
  <div className={`p-3 rounded-xl border text-sm font-bold mb-4 ${
  notification.type === 'success' ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
@@ -227,10 +228,14 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  {notification.message}
  </div>
  )}
- <div className="flex items-center justify-between mb-6">
+ <div className={`flex flex-wrap items-center justify-between gap-3 ${embedded ? 'bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3.5' : 'mb-6'}`}>
  <div>
+ {embedded ? (
+ <h2 className="text-sm font-black text-[#111214]">قواعد حساب العمولات</h2>
+ ) : (
  <h1 className="text-2xl font-black text-[#111214]">قواعد العمولات</h1>
- <p className="text-[#62666D] text-sm mt-1">إدارة قواعد حساب العمولات</p>
+ )}
+ <p className="text-[#62666D] text-xs mt-0.5">{embedded ? 'تُطبَّق تلقائياً عند اكتمال الإحالة المرتبطة' : 'إدارة قواعد حساب العمولات'}</p>
  </div>
  {canCreate && (
  <button onClick={() => handleOpenForm()} className="px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all flex items-center gap-2">
