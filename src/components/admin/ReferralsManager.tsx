@@ -254,12 +254,12 @@ export default function ReferralsManager() {
 
       {/* ===== Registered partners with counts + collapsible customer list ===== */}
       <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-[#E7E8EA] bg-[#F7F7F5] flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-black text-[#111214] flex items-center gap-2">
-            <FaBuilding className="text-[#DC2626] text-xs" />
+        <div className="px-4 py-3.5 border-b border-[#B91C1C] bg-[#DC2626] flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-black flex items-center gap-2">
+            <FaBuilding className="text-black text-xs" />
             الشركاء المسجّلون في النظام
           </h2>
-          <span className="text-[11px] font-bold text-[#62666D]">اضغط على اسم الشريك لعرض عملائه</span>
+          <span className="text-[11px] font-bold text-black">اضغط على اسم الشريك لعرض عملائه</span>
         </div>
         {partnersLoading ? (
           <div className="flex items-center justify-center py-10"><FaSpinner className="animate-spin text-[#DC2626] text-xl" /></div>
