@@ -301,8 +301,11 @@ export default function ReferralsManager() {
                     {filtering && <span className="inline-flex items-center rounded-full bg-[#DC2626] px-2 py-0.5 text-white whitespace-nowrap">المطابق: {p.visibleCustomers.length}</span>}
                   </div>
                 </div>
-                {/* Bottom divider strip, 0.5 cm tall, with the chevrons centered inside */}
-                <div className="h-[0.5cm] flex items-center justify-center bg-[#F7F7F6] border-t border-[#F0F0EE] hover:bg-[#F2F2F0] transition-colors">
+                {/* Bottom divider strip, 0.5 cm tall, rounded ends, fine dark-gray hatching, chevrons centered */}
+                <div
+                  className="mx-4 h-[0.5cm] rounded-full flex items-center justify-center bg-[#F1F1EF] border border-[#D4D6DA] hover:bg-[#EAEAE7] transition-colors"
+                  style={{ backgroundImage: 'repeating-linear-gradient(135deg, #3F434A 0px, #3F434A 1px, #62666D 1px, #62666D 2px, transparent 2px, transparent 7px)' }}
+                >
                   <span className={`flex flex-col items-center -space-y-0.5 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
                     <FaChevronDown className="text-[9px] leading-none" />
                     <FaChevronDown className="text-[9px] leading-none" />
