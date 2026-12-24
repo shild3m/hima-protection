@@ -584,6 +584,43 @@ export async function createBookingFromReferral(input: {
   return { success: true, booking_id: booking.id }
 }
 
+/** Keep the partner referral (and its commission) in sync with its booking. */
+async function syncReferralFromBooking(
+  booking: Record<string, unknown>,
+  newStatus: string,
+  vehicleId: string | null,
+): Promise<void> {
+  const referralId = booking.referral_id as string | null
+  if (!referralId) return
+  const map: Record<string, string> = {
+    new: 'created',
+    contacted: 'contacted',
+    in_progress: 'redeemed',
+    completed: 'completed',
+    cancelled: 'cancelled',
+  }
+  const referralStatus = map[newStatus]
+  if (!referralStatus) return
+
+  const admin = getAdminClient()
+  const now = new Date().toISOString()
+  const patch: Record<string, unknown> = { status: referralStatus, updated_at: now }
+  if (booking.customer_id) patch.customer_id = booking.customer_id
+  if (vehicleId) patch.vehicle_id = vehicleId
+  if (newStatus === 'in_progress') patch.redeemed_at = now
+  if (newStatus === 'completed') patch.completed_at = now
+
+  await admin.from('referrals').update(patch).eq('id', referralId)
+  if (newStatus === 'completed') {
+    // Idempotent RPC: creates the commission only once per referral.
+    try {
+      await admin.rpc('create_commission_from_rule', { p_referral_id: referralId })
+    } catch (e) {
+      console.error('Commission from referral booking error:', e)
+    }
+  }
+}
+
 type UpdateBookingStatusResult =
   | { success: true; data: Record<string, unknown>; invoiceWarning: string | null }
   | { success: false; error: string; inventoryShortage?: true }
@@ -995,6 +1032,10 @@ export async function updateBookingStatus(
       oldValues: { status: existing.status },
       newValues: { status: newStatus },
     })
+
+    // Sync the partner referral so /admin/referrals counts, statuses and
+    // commissions always match what happened in the unified bookings list.
+    await syncReferralFromBooking(data as Record<string, unknown>, newStatus, targetVehicleId)
 
     // A car joins the fleet for real only when one of its bookings completes.
     if (newStatus === 'completed' && targetVehicleId) {

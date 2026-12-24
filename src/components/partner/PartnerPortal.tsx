@@ -16,10 +16,14 @@ import {
   FaSearch,
   FaCalendarAlt,
   FaUserPlus,
+  FaUsers,
+  FaPhone,
+  FaCar,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
 import { getMyCommissions, getMyCommissionStats } from '@/app/actions/commission'
-import type { CommissionStatus, CommissionWithDetails } from '@/lib/types'
+import { getMyReferrals } from '@/app/actions/referral'
+import type { CommissionStatus, CommissionWithDetails, ReferralStatus, ReferralWithServices } from '@/lib/types'
 
 const STATUS_LABELS: Record<CommissionStatus, string> = {
   pending: 'قيد الانتظار',
@@ -42,6 +46,30 @@ const STATUS_OPTIONS = [
   { value: 'paid', label: 'مدفوعة' },
   { value: 'cancelled', label: 'ملغاة' },
 ]
+
+const REFERRAL_LABELS: Record<ReferralStatus, string> = {
+  created: 'مسجّلة',
+  contacted: 'تم التواصل',
+  redeemed: 'مُستخدمة',
+  expired: 'منتهية',
+  cancelled: 'ملغاة',
+  completed: 'مكتملة',
+}
+
+const REFERRAL_BADGE: Record<ReferralStatus, string> = {
+  created: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+  contacted: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+  redeemed: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+  expired: 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]',
+  cancelled: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
+  completed: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+}
+
+const SIZE_LABELS: Record<string, string> = {
+  small: 'صغيرة',
+  medium: 'متوسطة',
+  large: 'كبيرة',
+}
 
 function money(value: number) {
   return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value || 0)
@@ -69,8 +97,15 @@ export default function PartnerPortal({ businessName }: { businessName: string }
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [customers, setCustomers] = useState<ReferralWithServices[]>([])
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [customerPage, setCustomerPage] = useState(1)
+  const [customerTotalPages, setCustomerTotalPages] = useState(1)
+  const [customerTotal, setCustomerTotal] = useState(0)
+  const [customersLoading, setCustomersLoading] = useState(true)
 
   useEffect(() => { setPage(1) }, [statusFilter, search])
+  useEffect(() => { setCustomerPage(1) }, [customerSearch])
 
   useEffect(() => {
     let cancelled = false
@@ -101,6 +136,29 @@ export default function PartnerPortal({ businessName }: { businessName: string }
     load()
     return () => { cancelled = true }
   }, [statusFilter, search, page])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      setCustomersLoading(true)
+      try {
+        const res = await getMyReferrals(
+          customerSearch.trim() ? { search: customerSearch.trim() } : {},
+          { field: 'created_at', direction: 'desc' },
+          customerPage,
+          10,
+        )
+        if (cancelled) return
+        setCustomers(res.data || [])
+        setCustomerTotal(res.total || 0)
+        setCustomerTotalPages(res.total_pages || 1)
+      } finally {
+        if (!cancelled) setCustomersLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [customerSearch, customerPage])
 
   async function logout() {
     setLoggingOut(true)
@@ -163,7 +221,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               href="/partner/new-customer"
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#C4121A] hover:bg-[#9E0E15] text-white text-xs font-bold transition-all shadow-sm"
             >
-              <FaUserPlus className="text-[11px]" /> إضافة زبون جديد
+              <FaUserPlus className="text-[11px]" /> إضافة عميل جديد
             </Link>
             <button
               onClick={logout}
@@ -187,7 +245,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                 <FaHandshake className="text-[10px]" /> حساب الشريك
               </span>
               <h1 className="text-2xl sm:text-3xl font-black">عمولاتي</h1>
-              <p className="text-sm text-[#A8ABB4] mt-2">متابعة عمولاتك وحالة اعتمادها وصرفها في مكان واحد</p>
+              <p className="text-sm text-[#A8ABB4] mt-2">متابعة عملائك وعمولاتك وحالة اعتمادها وصرفها في مكان واحد</p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-2xl px-5 py-3 backdrop-blur-sm">
               <div className="text-[11px] text-[#A8ABB4]">الشريك</div>
@@ -210,6 +268,112 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               </p>
             </div>
           ))}
+        </div>
+
+        {/* Customers / Referrals */}
+        <section className="bg-white border border-[#E7E8EA] rounded-2xl shadow-sm overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[#E7E8EA]">
+            <div className="flex items-center gap-2.5">
+              <span className="w-9 h-9 rounded-xl bg-[#C4121A]/10 text-[#C4121A] flex items-center justify-center text-sm">
+                <FaUsers />
+              </span>
+              <div>
+                <h2 className="text-sm font-black text-[#111214]">عملائي</h2>
+                <p className="text-[11px] text-[#9A9DA3]">العملاء والإحالات المسجّلة باسمك ({customerTotal})</p>
+              </div>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
+              <input
+                type="text"
+                value={customerSearch}
+                onChange={e => setCustomerSearch(e.target.value)}
+                placeholder="بحث باسم العميل أو كود الإحالة..."
+                className="w-full h-10 bg-white border border-[#E7E8EA] rounded-xl pr-9 pl-3 text-xs focus:outline-none focus:border-[#C4121A] focus:ring-4 focus:ring-[#C4121A]/10 transition-all"
+                autoComplete="off"
+              />
+            </div>
+          </div>
+
+          {customersLoading ? (
+            <div className="flex items-center justify-center py-12"><FaSpinner className="animate-spin text-[#C4121A] text-xl" /></div>
+          ) : customers.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-[#9A9DA3]">
+              <FaUsers className="text-3xl mb-2" />
+              <p className="text-sm font-bold text-[#62666D]">{customerSearch ? 'لا يوجد عملاء مطابقون للبحث' : 'لم تسجّل أي عميل بعد'}</p>
+              {!customerSearch && (
+                <Link
+                  href="/partner/new-customer"
+                  className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C4121A] hover:bg-[#9E0E15] text-white text-xs font-bold transition-colors"
+                >
+                  <FaUserPlus className="text-[11px]" /> إضافة عميل جديد
+                </Link>
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-[#E7E8EA] bg-[#FAFAF9]">
+                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">كود الإحالة</th>
+                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">العميل</th>
+                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">السيارة</th>
+                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">الحالة</th>
+                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {customers.map(c => (
+                    <tr key={c.id} className="border-b border-[#F1F2F3] hover:bg-[#FAFAF9] transition-colors">
+                      <td className="px-5 py-3.5 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
+                      <td className="px-5 py-3.5">
+                        <div className="font-bold text-[#111214]">{c.customer_name}</div>
+                        <div className="text-[11px] text-[#9A9DA3] flex items-center gap-1.5" dir="ltr"><FaPhone className="text-[9px]" />{c.customer_phone}</div>
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-[#62666D]">
+                        <div className="flex items-center gap-1.5">
+                          <FaCar className="text-[10px] text-[#9A9DA3] shrink-0" />
+                          <span>{[c.car_make, c.car_model, c.car_year, c.car_color].filter(Boolean).join(' ') || '—'}</span>
+                        </div>
+                        {(c.vin || c.size) && (
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {c.vin && <span className="bg-[#F7F7F5] rounded-lg px-2 py-0.5 font-bold text-[#62666D]" dir="ltr">{c.vin}</span>}
+                            {c.size && <span className="bg-[#F7F7F5] rounded-lg px-2 py-0.5 font-bold text-[#62666D]">{SIZE_LABELS[c.size] || c.size}</span>}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${REFERRAL_BADGE[c.status] || 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]'}`}>
+                          {REFERRAL_LABELS[c.status] || c.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-xs text-[#62666D] whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#9A9DA3]" />{new Date(c.created_at).toLocaleDateString('en-GB')}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {customerTotalPages > 1 && (
+            <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-[#E7E8EA] text-xs text-[#62666D]">
+              <span>الإجمالي: <span className="font-bold text-[#111214]">{customerTotal}</span></span>
+              <div className="flex items-center gap-2">
+                <button disabled={customerPage <= 1} onClick={() => setCustomerPage(p => p - 1)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] disabled:opacity-40 hover:bg-[#F7F7F5] font-bold transition-all">السابق</button>
+                <span className="font-bold text-[#111214] px-2">{customerPage} / {customerTotalPages}</span>
+                <button disabled={customerPage >= customerTotalPages} onClick={() => setCustomerPage(p => p + 1)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] disabled:opacity-40 hover:bg-[#F7F7F5] font-bold transition-all">التالي</button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="flex items-center gap-2.5 pt-2">
+          <span className="w-9 h-9 rounded-xl bg-[#C4121A]/10 text-[#C4121A] flex items-center justify-center text-sm"><FaMoneyBillWave /></span>
+          <div>
+            <h2 className="text-sm font-black text-[#111214]">عمولاتي</h2>
+            <p className="text-[11px] text-[#9A9DA3]">تظهر العمولة بعد اكتمال الإحالة ({total})</p>
+          </div>
         </div>
 
         {/* Filters */}
@@ -260,7 +424,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               href="/partner/new-customer"
               className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C4121A] hover:bg-[#9E0E15] text-white text-xs font-bold transition-colors"
             >
-              <FaUserPlus className="text-[11px]" /> إضافة زبون جديد
+              <FaUserPlus className="text-[11px]" /> إضافة عميل جديد
             </Link>
           </div>
         ) : (

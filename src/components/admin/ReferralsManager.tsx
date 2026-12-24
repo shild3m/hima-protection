@@ -18,7 +18,10 @@ import {
   FaCalendarAlt,
   FaBuilding,
   FaShareAlt,
+  FaChevronDown,
+  FaChevronLeft,
 } from 'react-icons/fa'
+import type { DealerReferralSummary } from '@/app/actions/referral'
 
 type ReferralStatus = 'created' | 'contacted' | 'redeemed' | 'expired' | 'cancelled' | 'completed'
 
@@ -99,6 +102,9 @@ export default function ReferralsManager() {
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
   const [counts, setCounts] = useState<Record<string, number>>({})
+  const [partners, setPartners] = useState<DealerReferralSummary[]>([])
+  const [partnersLoading, setPartnersLoading] = useState(true)
+  const [expandedPartner, setExpandedPartner] = useState<string | null>(null)
 
   const [selected, setSelected] = useState<ReferralRow | null>(null)
   const [statusDraft, setStatusDraft] = useState<ReferralStatus | ''>('')
@@ -168,8 +174,20 @@ export default function ReferralsManager() {
     } catch { /* ignore */ }
   }, [])
 
+  const loadPartners = useCallback(async () => {
+    setPartnersLoading(true)
+    try {
+      const { getDealerReferralSummary } = await import('@/app/actions/referral')
+      const res = await getDealerReferralSummary()
+      if (res.success) setPartners(res.data || [])
+    } catch { /* ignore */ } finally {
+      setPartnersLoading(false)
+    }
+  }, [])
+
   useEffect(() => { if (canRead) load() }, [canRead, load])
   useEffect(() => { if (canRead) loadCounts() }, [canRead, loadCounts])
+  useEffect(() => { if (canRead) loadPartners() }, [canRead, loadPartners])
 
   const openDetails = (r: ReferralRow) => {
     setSelected(r)
@@ -187,7 +205,7 @@ export default function ReferralsManager() {
         if (res.success) {
           setNotification({ type: 'success', message: 'تم تأكيد استخدام الإحالة بنجاح' })
           setSelected(null)
-          await Promise.all([load(), loadCounts()])
+          await Promise.all([load(), loadCounts(), loadPartners()])
         } else {
           setNotification({ type: 'error', message: res.error || 'فشل تأكيد الاستخدام' })
         }
@@ -197,7 +215,7 @@ export default function ReferralsManager() {
         if (res.success) {
           setNotification({ type: 'success', message: 'تم تحديث حالة الإحالة' })
           setSelected(null)
-          await Promise.all([load(), loadCounts()])
+          await Promise.all([load(), loadCounts(), loadPartners()])
         } else {
           setNotification({ type: 'error', message: res.error || 'فشل تحديث الحالة' })
         }
@@ -234,7 +252,7 @@ export default function ReferralsManager() {
         <h1 className="text-xl sm:text-2xl font-bold text-[#111214] flex items-center gap-2">
           <FaHandshake className="text-[#DC2626]" /> الإحالات
         </h1>
-        <p className="text-[#62666D] text-sm mt-1">متابعة كل إحالات الوكلاء وتحديث حالتها من مكان واحد</p>
+        <p className="text-[#62666D] text-sm mt-1">متابعة الشركاء المسجّلين، أعداد عملائهم، وكل الإحالات من مكان واحد</p>
       </div>
 
       {notification && (
@@ -256,6 +274,106 @@ export default function ReferralsManager() {
           </button>
         ))}
       </div>
+
+      {/* ===== Registered partners with counts + collapsible customer list ===== */}
+      <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-[#E7E8EA] bg-[#F7F7F5] flex items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-[#111214] flex items-center gap-2">
+            <FaBuilding className="text-[#DC2626] text-xs" />
+            الشركاء المسجّلون في النظام
+          </h2>
+          <span className="text-[11px] font-bold text-[#62666D]">اضغط على اسم الشريك لعرض عملائه</span>
+        </div>
+        {partnersLoading ? (
+          <div className="flex items-center justify-center py-10"><FaSpinner className="animate-spin text-[#DC2626] text-xl" /></div>
+        ) : partners.length === 0 ? (
+          <div className="text-center py-10 text-sm font-bold text-[#9A9DA3]">لا يوجد شركاء مسجّلون</div>
+        ) : partners.map(p => (
+          <div key={p.id} className="border-b border-[#E7E8EA] last:border-b-0">
+            <button
+              type="button"
+              onClick={() => setExpandedPartner(prev => prev === p.id ? null : p.id)}
+              className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                {expandedPartner === p.id
+                  ? <FaChevronDown className="text-[#DC2626] text-xs shrink-0" />
+                  : <FaChevronLeft className="text-[#9A9DA3] text-xs shrink-0" />}
+                <span className="w-9 h-9 rounded-xl bg-[#DC2626]/10 text-[#DC2626] flex items-center justify-center text-xs shrink-0">
+                  <FaBuilding />
+                </span>
+                <div className="min-w-0">
+                  <div className="font-black text-[#111214] text-sm truncate">{p.business_name}</div>
+                  <div className="text-[11px] text-[#9A9DA3] flex items-center gap-2">
+                    {p.phone && <span dir="ltr">{p.phone}</span>}
+                    <span>{p.is_active ? 'نشط' : 'غير نشط'}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span className="bg-[#111214] text-white rounded-lg px-2.5 py-1">العملاء المحالين: {p.total}</span>
+                <span className="bg-[#EFF6FF] text-[#2563EB] rounded-lg px-2.5 py-1">جديد/تواصل: {p.created + p.contacted}</span>
+                <span className="bg-[#FFFBEB] text-[#D97706] rounded-lg px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
+                <span className="bg-[#ECFDF5] text-[#059669] rounded-lg px-2.5 py-1">مكتملة: {p.completed}</span>
+                <span className="bg-[#FEF2F2] text-[#DC2626] rounded-lg px-2.5 py-1">ملغاة: {p.cancelled}</span>
+                {p.expired > 0 && <span className="bg-[#F7F7F5] text-[#62666D] rounded-lg px-2.5 py-1">منتهية: {p.expired}</span>}
+              </div>
+            </button>
+
+            {expandedPartner === p.id && (
+              <div className="border-t border-[#E7E8EA] bg-[#FCFCFB] px-4 py-4">
+                {p.customers.length === 0 ? (
+                  <p className="text-center text-xs font-bold text-[#9A9DA3] py-6">لا يوجد عملاء محالون من هذا الشريك بعد</p>
+                ) : (
+                  <div className="overflow-x-auto bg-white border border-[#E7E8EA] rounded-xl">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">الكود</th>
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">العميل</th>
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">الجوال</th>
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">السيارة / التسلسلي / الحجم</th>
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">الحالة</th>
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">التاريخ</th>
+                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">إجراء</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {p.customers.map(c => (
+                          <tr key={c.id} className="border-b border-[#F1F2F3] last:border-b-0 hover:bg-[#FAFAF9]">
+                            <td className="px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
+                            <td className="px-3 py-2.5 font-bold text-[#111214]">{c.customer_name}</td>
+                            <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap" dir="ltr">{c.customer_phone}</td>
+                            <td className="px-3 py-2.5 text-[#62666D]">
+                              <div>{[c.car_make, c.car_model, c.car_year, c.car_color].filter(Boolean).join(' ') || '—'}</div>
+                              {(c.vin || c.size) && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {c.vin && <span className="bg-[#F7F7F5] rounded-md px-1.5 py-0.5 font-bold text-[#62666D]" dir="ltr">{c.vin}</span>}
+                                  {c.size && <span className="bg-[#F7F7F5] rounded-md px-1.5 py-0.5 font-bold text-[#62666D]">{c.size === 'small' ? 'صغير' : c.size === 'large' ? 'كبير' : 'متوسط'}</span>}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5">{statusBadge(c.status as ReferralStatus)}</td>
+                            <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
+                            <td className="px-3 py-2.5">
+                              <button
+                                onClick={() => openDetails({ ...c, dealer_id: p.id, redeemed_at: null, completed_at: null, dealer: { business_name: p.business_name }, referral_services: [] } as ReferralRow)}
+                                className="px-2.5 py-1 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] font-bold text-[#111214] inline-flex items-center gap-1"
+                              >
+                                <FaEye /> عرض
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </section>
 
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
         <div className="relative flex-1">

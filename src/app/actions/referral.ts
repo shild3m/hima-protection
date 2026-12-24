@@ -115,7 +115,7 @@ export async function createReferral(input: {
   car_model?: string;
   car_year?: number;
   car_color?: string;
-  vin?: string;
+  vin: string;
   size?: VehicleSize;
   offer_id?: string;
   service_ids?: string[];
@@ -170,9 +170,12 @@ export async function createReferral(input: {
       return { success: false, error: ARABIC_ONLY_ERROR };
     }
 
-    // Vehicle serial (staging only): digits, up to 32 characters, same rule as vehicles.vin.
-    const vin = input.vin?.trim() || null;
-    if (vin && (!/^[0-9]+$/.test(vin) || vin.length > 32)) {
+    // Vehicle serial (staging only): mandatory, digits, up to 32 characters — same rule as vehicles.vin.
+    const vin = input.vin?.trim() || "";
+    if (!vin) {
+      return { success: false, error: "الرقم التسلسلي مطلوب" };
+    }
+    if (!/^[0-9]+$/.test(vin) || vin.length > 32) {
       return { success: false, error: "الرقم التسلسلي يقبل أرقاماً فقط (32 حرفاً كحد أقصى)" };
     }
     const size =
@@ -234,7 +237,7 @@ export async function createReferral(input: {
       car_model: input.car_model?.trim() || null,
       car_year: input.car_year || null,
       car_color: input.car_color?.trim() || null,
-      ...(vin ? { vin } : {}),
+      vin,
       ...(size ? { size } : {}),
       offer_id: input.offer_id || null,
       status: "created",
@@ -248,14 +251,9 @@ export async function createReferral(input: {
       .select()
       .single();
 
-    // Migration 059 not applied yet: keep referrals working without staging columns.
-    if (insertError?.code === "42703" && (vin || size)) {
-      const fallback = { ...payload };
-      delete fallback.vin;
-      delete fallback.size;
-      const retry = await supabase.from("referrals").insert(fallback).select().single();
-      referral = retry.data;
-      insertError = retry.error;
+    // Migration 059 not applied yet: the serial is mandatory, so do not drop it.
+    if (insertError?.code === "42703") {
+      return { success: false, error: "تعذر حفظ الرقم التسلسلي — يرجى تنفيذ ترحيل قاعدة البيانات 059" };
     }
 
     if (insertError) {
@@ -266,13 +264,29 @@ export async function createReferral(input: {
       return { success: false, error: "حدث خطأ أثناء إنشاء الإحالة" };
     }
 
-    // Insert referral_services (bypass RLS via admin client)
-    if (input.service_ids && input.service_ids.length > 0) {
-      const admin = getSupabaseAdmin();
-      const serviceRows = input.service_ids.map((sid, idx) => ({
+    // Insert referral_services (bypass RLS via admin client). If the partner
+    // did not pick services, pick the first active service so the auto-created
+    // booking (and percentage commissions) always have a primary service.
+    const admin = getSupabaseAdmin();
+    let serviceIds = (input.service_ids || []).filter(Boolean);
+    if (serviceIds.length === 0) {
+      const { data: activeServices } = await admin
+        .from("services")
+        .select("id")
+        .eq("is_active", true)
+        .order("created_at", { ascending: true })
+        .limit(1);
+      serviceIds = (activeServices || []).map(s => s.id);
+    }
+    if (serviceIds.length > 0) {
+      const primaryIdx = Math.min(
+        Math.max(input.primary_service_index ?? 0, 0),
+        serviceIds.length - 1,
+      );
+      const serviceRows = serviceIds.map((sid, idx) => ({
         referral_id: referral.id,
         service_id: sid,
-        is_primary: idx === (input.primary_service_index ?? 0),
+        is_primary: idx === primaryIdx,
       }));
 
       const { error: rsError } = await admin
@@ -282,6 +296,85 @@ export async function createReferral(input: {
       if (rsError) {
         console.error("createReferral services insert error:", rsError.message);
       }
+    }
+
+    // A referral is a first-class booking in /admin/bookings from the moment
+    // the partner submits it. Vehicle identity is NOT created here: the serial
+    // is staging data until the booking enters service (in_progress), where
+    // vehicles_by_serial links an existing car or registers one car once.
+    try {
+      let { data: customer } = await admin
+        .from("customers")
+        .select("id")
+        .eq("phone", normalizedPhone)
+        .maybeSingle();
+
+      if (!customer) {
+        const created = await admin
+          .from("customers")
+          .insert({
+            full_name: input.customer_name.trim(),
+            phone: normalizedPhone,
+            source: "referral",
+            referred_by_dealer_id: dealerId,
+          })
+          .select("id")
+          .single();
+        customer = created.data;
+      }
+
+      const primaryServiceId =
+        serviceIds[
+          Math.min(Math.max(input.primary_service_index ?? 0, 0), serviceIds.length - 1)
+        ];
+      if (customer?.id && primaryServiceId) {
+        const { data: booking, error: bookingError } = await admin
+          .from("bookings")
+          .insert({
+            customer_id: customer.id,
+            vehicle_id: null,
+            service_id: primaryServiceId,
+            status: "new",
+            referral_id: referral.id,
+            source: "referral",
+            customer_notes: input.notes?.trim() || null,
+            created_by: null,
+          })
+          .select("id")
+          .single();
+
+        if (bookingError || !booking) {
+          console.error("createReferral auto-booking error:", bookingError?.message);
+        } else {
+          // Extra services chosen by the partner are stored as booking items.
+          const extraIds = serviceIds.filter((_, idx) => idx !== (input.primary_service_index ?? 0));
+          if (extraIds.length > 0) {
+            const { data: extraServices } = await admin
+              .from("services")
+              .select("id, base_price")
+              .in("id", extraIds);
+            const items = (extraServices || []).map(s => ({
+              booking_id: booking.id,
+              service_id: s.id,
+              quantity: 1,
+              unit_price: Number(s.base_price) || 0,
+              total: Number(s.base_price) || 0,
+            }));
+            if (items.length > 0) {
+              await admin.from("booking_items").insert(items);
+            }
+          }
+          await admin.from("booking_status_history").insert({
+            booking_id: booking.id,
+            old_status: null,
+            new_status: "new",
+            notes: `تم إنشاء الحجز من الإحالة ${referralCode}`,
+          });
+          await admin.from("referrals").update({ customer_id: customer.id }).eq("id", referral.id);
+        }
+      }
+    } catch (bookingErr) {
+      console.error("createReferral auto-booking exception:", bookingErr);
     }
 
     // Audit log
@@ -831,6 +924,124 @@ export async function getConvertibleReferrals(search?: string): Promise<{
       }));
 
     return { success: true, data };
+  } catch {
+    return { success: false, error: "حدث خطأ غير متوقع" };
+  }
+}
+
+// ============================================================
+// ADMIN: ALL REGISTERED PARTNERS + THEIR REFERRAL COUNTS & CUSTOMERS
+// ============================================================
+
+export interface DealerReferralCustomer {
+  id: string;
+  referral_code: string;
+  customer_name: string;
+  customer_phone: string;
+  car_make: string | null;
+  car_model: string | null;
+  car_year: number | null;
+  car_color: string | null;
+  vin: string | null;
+  size: VehicleSize | null;
+  status: string;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface DealerReferralSummary {
+  id: string;
+  business_name: string;
+  phone: string | null;
+  email: string | null;
+  status: string | null;
+  is_active: boolean;
+  total: number;
+  created: number;
+  contacted: number;
+  redeemed: number;
+  completed: number;
+  cancelled: number;
+  expired: number;
+  customers: DealerReferralCustomer[];
+}
+
+export async function getDealerReferralSummary(): Promise<{
+  success: boolean;
+  data?: DealerReferralSummary[];
+  error?: string;
+}> {
+  try {
+    const user = await getActionUser();
+    if (!user) return { success: false, error: "يجب تسجيل الدخول" };
+    if (!user.permissions.includes("referrals:read")) {
+      return { success: false, error: "ليس لديك صلاحية" };
+    }
+
+    const admin = getSupabaseAdmin();
+    const [{ data: dealers, error: dealersError }, initial] = await Promise.all([
+      admin.from("dealers").select("id, business_name, phone, email, status, is_active").order("business_name", { ascending: true }),
+      admin
+        .from("referrals")
+        .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, size, status, notes, created_at")
+        .order("created_at", { ascending: false }),
+    ]);
+    if (dealersError) return { success: false, error: "تعذر جلب الشركاء" };
+
+    // Migration 059 not applied yet.
+    let rows: any[] | null = initial.data;
+    if (initial.error) {
+      const retry = await admin
+        .from("referrals")
+        .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, status, notes, created_at")
+        .order("created_at", { ascending: false });
+      rows = retry.data;
+    }
+
+    const byDealer: Record<string, DealerReferralCustomer[]> = {};
+    for (const r of rows || []) {
+      if (!r.dealer_id) continue;
+      if (!byDealer[r.dealer_id]) byDealer[r.dealer_id] = [];
+      byDealer[r.dealer_id].push({
+        id: r.id,
+        referral_code: r.referral_code,
+        customer_name: r.customer_name,
+        customer_phone: r.customer_phone,
+        car_make: r.car_make ?? null,
+        car_model: r.car_model ?? null,
+        car_year: r.car_year ?? null,
+        car_color: r.car_color ?? null,
+        vin: r.vin ?? null,
+        size: r.size ?? null,
+        status: r.status,
+        notes: r.notes ?? null,
+        created_at: r.created_at,
+      });
+    }
+
+    const summaries: DealerReferralSummary[] = (dealers || []).map(d => {
+      const customers = byDealer[d.id] || [];
+      const count = (status: string) => customers.filter(c => c.status === status).length;
+      return {
+        id: d.id,
+        business_name: d.business_name,
+        phone: d.phone ?? null,
+        email: d.email ?? null,
+        status: d.status ?? null,
+        is_active: d.is_active,
+        total: customers.length,
+        created: count("created"),
+        contacted: count("contacted"),
+        redeemed: count("redeemed"),
+        completed: count("completed"),
+        cancelled: count("cancelled"),
+        expired: count("expired"),
+        customers,
+      };
+    });
+    summaries.sort((a, b) => b.total - a.total || a.business_name.localeCompare(b.business_name, "ar"));
+
+    return { success: true, data: summaries };
   } catch {
     return { success: false, error: "حدث خطأ غير متوقع" };
   }

@@ -191,6 +191,8 @@ export interface Referral {
   car_model: string | null;
   car_year: number | null;
   car_color: string | null;
+  vin?: string | null;
+  size?: 'small' | 'medium' | 'large' | null;
   offer_id: string | null;
   status: ReferralStatus;
   redeemed_at: string | null;

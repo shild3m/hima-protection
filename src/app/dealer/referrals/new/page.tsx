@@ -40,6 +40,10 @@ export default function NewReferralPage() {
       setError(ARABIC_ONLY_ERROR);
       return;
     }
+    if (!form.vin.trim()) {
+      setError("الرقم التسلسلي مطلوب");
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -51,7 +55,7 @@ export default function NewReferralPage() {
       car_model: form.car_model || undefined,
       car_year: form.car_year ? Number(form.car_year) : undefined,
       car_color: form.car_color || undefined,
-      vin: form.vin || undefined,
+      vin: form.vin.trim(),
       size: (form.size || undefined) as VehicleSize | undefined,
       notes: form.notes || undefined,
     });
@@ -212,12 +216,13 @@ export default function NewReferralPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label-light block text-sm mb-1">الرقم التسلسلي</label>
+              <label className="label-light block text-sm mb-1">الرقم التسلسلي *</label>
               <input
                 type="text"
                 dir="ltr"
                 inputMode="numeric"
                 maxLength={32}
+                required
                 value={form.vin}
                 onChange={(e) => setForm({ ...form, vin: e.target.value.replace(/[^0-9]/g, "") })}
                 className="input-light w-full rounded-xl px-4 py-2.5 text-left"
@@ -255,7 +260,7 @@ export default function NewReferralPage() {
 
           <button
             type="submit"
-            disabled={submitting || !form.customer_name || !form.customer_phone}
+            disabled={submitting || !form.customer_name || !form.customer_phone || !form.vin}
             className="w-full bg-[#C4121A] hover:bg-[#A00F16] text-white py-3 rounded-xl font-medium disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
           >
             {submitting ? (

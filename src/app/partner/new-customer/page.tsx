@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import NewCustomerForm from '@/components/partner/NewCustomerForm'
 
 export const metadata = {
-  title: 'بوابة الشركاء | إضافة زبون جديد',
+  title: 'بوابة الشركاء | إضافة عميل جديد',
   robots: { index: false, follow: false },
 }
 

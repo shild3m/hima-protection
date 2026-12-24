@@ -42,6 +42,6 @@ CREATE INDEX IF NOT EXISTS idx_referrals_vin
   WHERE vin IS NOT NULL;
 
 COMMENT ON COLUMN public.referrals.vin IS
-  'Partner-submitted vehicle serial number (staging only). Vehicle is created/linked via vehicles_by_serial when the referral booking enters service.';
+  'Mandatory partner-submitted vehicle serial number (staging only; nullable in DB to allow pre-existing referrals). Vehicle is created/linked via vehicles_by_serial when the referral booking enters service.';
 COMMENT ON COLUMN public.referrals.size IS
   'Partner-submitted vehicle size (small/medium/large), staging only; the authoritative size lives on public.vehicles.size.';

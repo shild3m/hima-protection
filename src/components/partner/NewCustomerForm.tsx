@@ -72,7 +72,9 @@ export default function NewCustomerForm({ businessName }: { businessName: string
     if (year && (!/^[0-9]{4}$/.test(year) || Number(year) < 1900 || Number(year) > new Date().getFullYear() + 1)) {
       errs.car_year = 'سنة الصنع غير صحيحة'
     }
-    if (form.vin.trim() && (!/^[0-9]+$/.test(form.vin.trim()) || form.vin.trim().length > 32)) {
+    if (!form.vin.trim()) {
+      errs.vin = 'الرقم التسلسلي مطلوب'
+    } else if (!/^[0-9]+$/.test(form.vin.trim()) || form.vin.trim().length > 32) {
       errs.vin = 'الرقم التسلسلي يقبل أرقاماً فقط (32 حرفاً كحد أقصى)'
     }
     return errs
@@ -94,7 +96,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
         car_model: form.car_model.trim() || undefined,
         car_year: form.car_year.trim() ? Number(form.car_year.trim()) : undefined,
         car_color: form.car_color.trim() || undefined,
-        vin: form.vin.trim() || undefined,
+        vin: form.vin.trim(),
         size: (form.size || undefined) as VehicleSize | undefined,
         notes: form.notes.trim() || undefined,
       })
@@ -178,7 +180,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                 onClick={() => setCreated(null)}
                 className="px-6 py-3 bg-[#F1F2F3] hover:bg-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-colors"
               >
-                إضافة زبون آخر
+                إضافة عميل آخر
               </button>
             </div>
           </div>
@@ -190,7 +192,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                 <span className="inline-flex items-center gap-2 text-[11px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-3 py-1 mb-3">
                   <FaUserPlus className="text-[10px]" /> إحالة جديدة
                 </span>
-                <h1 className="text-2xl font-black">إضافة زبون جديد</h1>
+                <h1 className="text-2xl font-black">إضافة عميل جديد</h1>
                 <p className="text-sm text-[#A8ABB4] mt-1.5">سجّل بيانات العميل وسيارته؛ يُنشأ لك كود إحالة فوراً</p>
               </div>
             </div>
@@ -239,12 +241,13 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">الرقم التسلسلي</label>
+                    <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">الرقم التسلسلي *</label>
                     <input
                       type="text"
                       dir="ltr"
                       inputMode="numeric"
                       maxLength={32}
+                      required
                       value={form.vin}
                       onChange={e => { setForm(p => ({ ...p, vin: e.target.value.replace(/[^0-9]/g, '') })); setErrors(err => ({ ...err, vin: '' })) }}
                       placeholder="أرقام فقط"
