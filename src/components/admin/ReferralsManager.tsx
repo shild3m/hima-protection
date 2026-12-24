@@ -276,15 +276,21 @@ export default function ReferralsManager() {
         ) : visiblePartners.map(p => {
           const expanded = isExpanded(p)
           return (
-            <div key={p.id} className="border-b border-[#E7E8EA] last:border-b-0">
+            <div key={p.id}>
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-right bg-[#F1F1EF] border-t border-[#E4E5E7] first:border-t-0 hover:bg-[#EAEAE7] transition-colors"
+                className="relative w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-right bg-white hover:bg-[#FCFCFB] border-b border-[#F6F6F5] transition-colors"
               >
-                {/* Small double chevrons inline with the partner name, on the gray fold bar */}
+                {/* Small double chevrons in the center of the strip */}
+                <span className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+                  <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                    <FaChevronDown className="text-[10px]" />
+                    <FaChevronDown className="text-[10px]" />
+                  </span>
+                </span>
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 shrink-0 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                  <span className={`sm:hidden flex flex-col items-center -space-y-1 text-[#DC2626] shrink-0 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
                     <FaChevronDown className="text-[10px]" />
                     <FaChevronDown className="text-[10px]" />
                   </span>
@@ -306,7 +312,7 @@ export default function ReferralsManager() {
               </button>
 
               {expanded && (
-                <div className="border-t border-[#E7E8EA]">
+                <div>
                   {p.visibleCustomers.length === 0 ? (
                     <p className="text-center text-xs font-bold text-[#9A9DA3] py-8">لا يوجد عملاء محالون من هذا الشريك بعد</p>
                   ) : (
