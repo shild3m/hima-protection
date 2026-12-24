@@ -276,15 +276,14 @@ export default function ReferralsManager() {
         ) : visiblePartners.map(p => {
           const expanded = isExpanded(p)
           return (
-            <div key={p.id} className="border-b border-[#ECEDEE] last:border-b-0">
+            <div key={p.id} className={expanded
+              ? 'mx-3 my-2 rounded-2xl border-2 border-[#DC2626] overflow-hidden bg-white shadow-sm'
+              : 'border-b border-[#ECEDEE] last:border-b-0'}>
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="relative w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-right bg-white hover:bg-[#FAFAF9] transition-colors"
+                className="w-full px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-right bg-white hover:bg-[#FAFAF9] transition-colors"
               >
-                {/* Subtle red accent on the right edge when the fold is open */}
-                {expanded && <span className="absolute right-0 top-3 bottom-3 w-[3px] rounded-l-full bg-[#DC2626]" />}
-
                 {/* Right: bare small double chevrons + partner identity */}
                 <div className="flex items-center gap-3 min-w-0">
                   <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 shrink-0 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
