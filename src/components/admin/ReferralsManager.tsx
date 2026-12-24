@@ -280,29 +280,31 @@ export default function ReferralsManager() {
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="w-full px-4 py-3 flex flex-wrap items-center gap-x-2 gap-y-2 text-right hover:bg-[#FAFAF9] transition-colors"
+                className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
               >
-                {/* Bare double chevrons at the right edge, inline with the name */}
-                <span className={`flex flex-col items-center -space-y-1 shrink-0 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                  <FaChevronDown className="text-[10px]" />
-                  <FaChevronDown className="text-[10px]" />
-                </span>
-                {/* Partner name + all status badges, one cohesive inline group */}
-                <span className="font-black text-[#111214] text-sm whitespace-nowrap" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
-                  {p.business_name}
-                </span>
-                <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
-                <span className="inline-flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                {/* One side: partner name with the double chevrons underneath */}
+                <div className="flex flex-col items-start gap-0.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
+                      {p.business_name}
+                    </span>
+                    <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
+                  </div>
+                  <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                    <FaChevronDown className="text-[10px]" />
+                    <FaChevronDown className="text-[10px]" />
+                  </span>
+                </div>
+                {/* Other side: all statistics grouped together */}
+                <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px] font-bold">
+                  <span className="inline-flex items-center rounded-full bg-[#111214] px-2 py-0.5 text-white whitespace-nowrap">العملاء: {p.total}</span>
                   <span className="inline-flex items-center rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[#2563EB] whitespace-nowrap">جديد/تواصل: {p.created + p.contacted}</span>
                   <span className="inline-flex items-center rounded-full border border-orange-500/20 bg-[#FFF7ED] px-2 py-0.5 text-[#EA580C] whitespace-nowrap">قيد التنفيذ: {p.redeemed}</span>
                   <span className="inline-flex items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[#059669] whitespace-nowrap">مكتملة: {p.completed}</span>
                   <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#F1F2F3] px-2 py-0.5 text-[#62666D] whitespace-nowrap">ملغاة: {p.cancelled}</span>
                   {p.expired > 0 && <span className="inline-flex items-center rounded-full border border-[#E7E8EA] bg-[#FAFAF9] px-2 py-0.5 text-[#9A9DA3] whitespace-nowrap">منتهية: {p.expired}</span>}
                   {filtering && <span className="inline-flex items-center rounded-full bg-[#DC2626] px-2 py-0.5 text-white whitespace-nowrap">المطابق: {p.visibleCustomers.length}</span>}
-                </span>
-                <span className="mr-auto bg-[#111214] text-white rounded-full px-2.5 py-1 text-[10px] font-bold whitespace-nowrap shrink-0">
-                  العملاء: {p.total}
-                </span>
+                </div>
               </button>
 
               {expanded && (
