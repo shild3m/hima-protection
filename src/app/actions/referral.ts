@@ -70,15 +70,6 @@ function safeSortField(field: string, allowed: string[]): string {
   return allowed.includes(field) ? field : "created_at";
 }
 
-const VALID_TRANSITIONS: Record<ReferralStatus, ReferralStatus[]> = {
-  created: ["contacted", "cancelled"],
-  contacted: ["redeemed", "cancelled"],
-  redeemed: ["completed", "cancelled"],
-  expired: [],
-  cancelled: [],
-  completed: [],
-};
-
 async function writeAuditLog(
   userId: string,
   action: string,
@@ -586,226 +577,22 @@ export async function getReferrals(
 export async function redeemReferral(
   referralId: string
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const supabase = await createClient();
-    const user = await getActionUser();
-
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول" };
-    }
-
-    if (!user.permissions.includes("referrals:update")) {
-      return { success: false, error: "ليس لديك صلاحية" };
-    }
-
-    if (!isValidUUID(referralId)) {
-      return { success: false, error: "معرف الإحالة غير صحيح" };
-    }
-
-    // 1. Fetch referral with current status + offer
-    const { data: referral, error: fetchError } = await supabase
-      .from("referrals")
-      .select("id, status, offer_id, dealer_id, referral_code, customer_name")
-      .eq("id", referralId)
-      .single();
-
-    if (fetchError || !referral) {
-      return { success: false, error: "الإحالة غير موجودة" };
-    }
-
-    // Dealer ownership check: dealer users can only redeem their own referrals
-    const { data: callerDealer } = await supabase
-      .from("dealers")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle()
-    if (callerDealer && callerDealer.id !== referral.dealer_id) {
-      return { success: false, error: "ليس لديك صلاحية لهذه الإحالة" }
-    }
-
-    // 2. Verify status is 'contacted' (only contacted referrals can be redeemed)
-    if (referral.status !== "contacted") {
-      return {
-        success: false,
-        error: `لا يمكن استبدال إحالة في حالة "${referral.status}"`,
-      };
-    }
-
-    // 3. If offer_id exists, verify offer is active and not expired
-    if (referral.offer_id) {
-      const admin = getSupabaseAdmin();
-      const { data: offer, error: offerError } = await admin
-        .from("offers")
-        .select("id, is_active, start_date, end_date")
-        .eq("id", referral.offer_id)
-        .single();
-
-      if (offerError || !offer) {
-        return { success: false, error: "العرض المرجع غير موجود" };
-      }
-      if (!offer.is_active) {
-        return { success: false, error: "العرض المرجع غير نشط" };
-      }
-      if (offer.end_date) {
-        const now = new Date();
-        const endDate = new Date(offer.end_date);
-        if (endDate < now) {
-          return { success: false, error: "العرض المرجع منتهي الصلاحية" };
-        }
-      }
-    }
-
-    // 4. Atomic redemption — prevents double redemption via concurrency
-    //    UPDATE only succeeds if status is still 'contacted'
-    const { data: updated, error: updateError } = await supabase
-      .from("referrals")
-      .update({
-        status: "redeemed",
-        redeemed_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", referralId)
-      .eq("status", "contacted")
-      .select("id, status")
-      .single();
-
-    if (updateError || !updated) {
-      // Either status changed between read and update (concurrency) or RLS blocked
-      return {
-        success: false,
-        error: "فشلت عملية الاستبدال. قد تكون الحالة تغيرت أثناء المعالجة.",
-      };
-    }
-
-    // 5. Audit log
-    await writeAuditLog(user.id, "referral_redeemed", "referrals", referralId, {
-      referral_code: referral.referral_code,
-      customer_name: referral.customer_name,
-      offer_id: referral.offer_id || null,
-    });
-
-    createNotificationsForRole('referrals', 'read', 'referral_redeemed', 'تم استبدال الإحالة', `تم استبدال إحالة ${referral.referral_code}`, 'referrals', referralId).catch(() => {});
-
-    return { success: true };
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "UNKNOWN";
-    console.error("redeemReferral unexpected error:", msg);
-    return { success: false, error: "حدث خطأ غير متوقع" };
-  }
+  // Single source of truth: the linked booking's status drives the referral.
+  void referralId;
+  return { success: false, error: "تُحدَّث حالة الإحالة تلقائياً من حالة الحجز في إدارة الحجوزات" };
 }
 
 // ============================================================
-// STATUS UPDATE — Generic with audit
+// STATUS UPDATE — driven exclusively by the linked booking
 // ============================================================
 
 export async function updateReferralStatus(
   referralId: string,
   newStatus: ReferralStatus
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    const supabase = await createClient();
-    const user = await getActionUser();
-
-    if (!user) {
-      return { success: false, error: "يجب تسجيل الدخول" };
-    }
-
-    if (!user.permissions.includes("referrals:update")) {
-      return { success: false, error: "ليس لديك صلاحية" };
-    }
-
-    if (!isValidUUID(referralId)) {
-      return { success: false, error: "معرف الإحالة غير صحيح" };
-    }
-
-    const VALID_STATUSES: ReferralStatus[] = [
-      "created",
-      "contacted",
-      "redeemed",
-      "expired",
-      "cancelled",
-      "completed",
-    ];
-    if (!VALID_STATUSES.includes(newStatus)) {
-      return { success: false, error: "الحالة الجديدة غير صحيحة" };
-    }
-
-    const { data: current, error: fetchError } = await supabase
-      .from("referrals")
-      .select("id, status, referral_code, customer_name, dealer_id")
-      .eq("id", referralId)
-      .single();
-
-    if (fetchError || !current) {
-      return { success: false, error: "الإحالة غير موجودة" };
-    }
-
-    // Dealer ownership check: dealer users can only update their own referrals
-    const { data: callerDealer } = await supabase
-      .from("dealers")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle()
-    if (callerDealer && callerDealer.id !== current.dealer_id) {
-      return { success: false, error: "ليس لديك صلاحية لهذه الإحالة" }
-    }
-
-    const allowed = VALID_TRANSITIONS[current.status as ReferralStatus] || [];
-    if (!allowed.includes(newStatus)) {
-      return {
-        success: false,
-        error: `لا يمكن التحويل من حالة "${current.status}" إلى "${newStatus}"`,
-      };
-    }
-
-    const updateData: Record<string, unknown> = {
-      status: newStatus,
-      updated_at: new Date().toISOString(),
-    };
-    if (newStatus === "redeemed") updateData.redeemed_at = new Date().toISOString();
-    if (newStatus === "completed") updateData.completed_at = new Date().toISOString();
-
-    const { error: updateError } = await supabase
-      .from("referrals")
-      .update(updateData)
-      .eq("id", referralId);
-
-    if (updateError) {
-      console.error("updateReferralStatus error:", updateError.message);
-      return { success: false, error: "حدث خطأ أثناء تحديث الحالة" };
-    }
-
-    // Create commission when referral is completed
-    // Uses create_commission_from_rule() — derives dealer_id from referral,
-    // resolves commission rule, calculates amount server-side.
-    // UNIQUE(referral_id) prevents duplicate commissions.
-    if (newStatus === "completed") {
-      const { data: commissionResult, error: commError } = await supabase.rpc(
-        "create_commission_from_rule",
-        { p_referral_id: referralId }
-      );
-
-      if (commError) {
-        console.error("Commission creation error:", commError.message);
-      } else if (commissionResult && !commissionResult.success) {
-        console.error("Commission creation failed:", commissionResult.error);
-      }
-    }
-
-    // Audit log
-    const actionName = `referral_${newStatus}`;
-    await writeAuditLog(user.id, actionName, "referrals", referralId, {
-      old_status: current.status,
-      new_status: newStatus,
-      referral_code: current.referral_code,
-    });
-
-    return { success: true };
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "UNKNOWN";
-    console.error("updateReferralStatus unexpected error:", msg);
-    return { success: false, error: "حدث خطأ غير متوقع" };
-  }
+  void referralId;
+  void newStatus;
+  return { success: false, error: "تُحدَّث حالة الإحالة تلقائياً من حالة الحجز في إدارة الحجوزات" };
 }
 
 export async function getReferral(

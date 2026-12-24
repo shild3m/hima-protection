@@ -21,7 +21,7 @@ import {
   FaChevronDown,
   FaChevronLeft,
 } from 'react-icons/fa'
-import type { DealerReferralSummary } from '@/app/actions/referral'
+import type { DealerReferralSummary, DealerReferralCustomer } from '@/app/actions/referral'
 
 type ReferralStatus = 'created' | 'contacted' | 'redeemed' | 'expired' | 'cancelled' | 'completed'
 
@@ -46,11 +46,6 @@ interface ReferralRow {
   dealer?: { business_name?: string; phone?: string }
 }
 
-interface DealerOption {
-  id: string
-  business_name: string
-}
-
 const STATUS_LABELS: Record<ReferralStatus, string> = {
   created: 'جديد',
   contacted: 'تم التواصل',
@@ -69,15 +64,6 @@ const STATUS_BADGE: Record<ReferralStatus, string> = {
   completed: 'bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]',
 }
 
-const ALLOWED_TRANSITIONS: Record<ReferralStatus, ReferralStatus[]> = {
-  created: ['contacted', 'cancelled'],
-  contacted: ['redeemed', 'cancelled'],
-  redeemed: ['completed', 'cancelled'],
-  expired: [],
-  cancelled: [],
-  completed: [],
-}
-
 function statusBadge(status: ReferralStatus) {
   return (
     <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${STATUS_BADGE[status] || 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]'}`}>
@@ -86,29 +72,26 @@ function statusBadge(status: ReferralStatus) {
   )
 }
 
+function sizeLabel(size?: string | null) {
+  return size === 'small' ? 'صغير' : size === 'large' ? 'كبير' : size === 'medium' ? 'متوسط' : null
+}
+
 export default function ReferralsManager() {
   const { hasPermission } = useAuth()
   const canRead = hasPermission('referrals', 'read')
-  const canUpdate = hasPermission('referrals', 'update')
 
-  const [rows, setRows] = useState<ReferralRow[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [dealerFilter, setDealerFilter] = useState<string>('all')
-  const [dealers, setDealers] = useState<DealerOption[]>([])
-  const [page, setPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
-  const [total, setTotal] = useState(0)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [partners, setPartners] = useState<DealerReferralSummary[]>([])
   const [partnersLoading, setPartnersLoading] = useState(true)
   const [expandedPartner, setExpandedPartner] = useState<string | null>(null)
+  const [collapsedPartners, setCollapsedPartners] = useState<string[]>([])
 
   const [selected, setSelected] = useState<ReferralRow | null>(null)
-  const [statusDraft, setStatusDraft] = useState<ReferralStatus | ''>('')
-  const [saving, setSaving] = useState(false)
+  const [loadingDetails, setLoadingDetails] = useState(false)
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
   useEffect(() => {
@@ -122,44 +105,7 @@ export default function ReferralsManager() {
     return () => clearTimeout(t)
   }, [search])
 
-  useEffect(() => { setPage(1) }, [debouncedSearch, statusFilter, dealerFilter])
-
-  const loadDealers = useCallback(async () => {
-    try {
-      const { getDealers } = await import('@/app/actions/dealer')
-      const res = await getDealers({ is_active: true }, { field: 'business_name', direction: 'asc' }, 1, 200)
-      if ('data' in res) setDealers((res.data || []).map((d: DealerOption) => ({ id: d.id, business_name: d.business_name })))
-    } catch { /* ignore */ }
-  }, [])
-
-  useEffect(() => { if (canRead) loadDealers() }, [canRead, loadDealers])
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const { getReferrals } = await import('@/app/actions/referral')
-      const res = await getReferrals(
-        {
-          search: debouncedSearch || undefined,
-          status: statusFilter !== 'all' ? (statusFilter as ReferralStatus) : undefined,
-          dealer_id: dealerFilter !== 'all' ? dealerFilter : undefined,
-        },
-        { field: 'created_at', direction: 'desc' },
-        page,
-        20,
-      )
-      if ('data' in res) {
-        const data = (res.data || []) as ReferralRow[]
-        setRows(data)
-        setTotal(res.total || 0)
-        setTotalPages(res.total_pages || 1)
-        // derive counts from a separate unfiltered fetch only on first/all view? cheaper: compute from current page is wrong.
-        // We'll fetch totals per status via separate lightweight calls.
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [debouncedSearch, statusFilter, dealerFilter, page])
+  useEffect(() => { setCollapsedPartners([]) }, [debouncedSearch, statusFilter, dealerFilter])
 
   const loadCounts = useCallback(async () => {
     try {
@@ -185,49 +131,53 @@ export default function ReferralsManager() {
     }
   }, [])
 
-  useEffect(() => { if (canRead) load() }, [canRead, load])
   useEffect(() => { if (canRead) loadCounts() }, [canRead, loadCounts])
   useEffect(() => { if (canRead) loadPartners() }, [canRead, loadPartners])
 
-  const openDetails = (r: ReferralRow) => {
+  const openDetails = async (r: ReferralRow) => {
     setSelected(r)
-    const next = ALLOWED_TRANSITIONS[r.status] || []
-    setStatusDraft(next.length === 1 ? next[0] : '')
-  }
-
-  const handleStatusChange = async () => {
-    if (!selected || !statusDraft) return
-    setSaving(true)
+    setLoadingDetails(true)
     try {
-      if (statusDraft === 'redeemed') {
-        const { redeemReferral } = await import('@/app/actions/referral')
-        const res = await redeemReferral(selected.id)
-        if (res.success) {
-          setNotification({ type: 'success', message: 'تم تأكيد استخدام الإحالة بنجاح' })
-          setSelected(null)
-          await Promise.all([load(), loadCounts(), loadPartners()])
-        } else {
-          setNotification({ type: 'error', message: res.error || 'فشل تأكيد الاستخدام' })
-        }
-      } else {
-        const { updateReferralStatus } = await import('@/app/actions/referral')
-        const res = await updateReferralStatus(selected.id, statusDraft)
-        if (res.success) {
-          setNotification({ type: 'success', message: 'تم تحديث حالة الإحالة' })
-          setSelected(null)
-          await Promise.all([load(), loadCounts(), loadPartners()])
-        } else {
-          setNotification({ type: 'error', message: res.error || 'فشل تحديث الحالة' })
-        }
-      }
-    } finally {
-      setSaving(false)
+      const { getReferral } = await import('@/app/actions/referral')
+      const full = await getReferral(r.id)
+      if (full) setSelected(full as unknown as ReferralRow)
+    } catch { /* keep summary row */ } finally {
+      setLoadingDetails(false)
     }
   }
 
   if (!canRead) return null
 
-  const dealerOptions = [{ value: 'all', label: 'كل الوكلاء' }, ...dealers.map(d => ({ value: d.id, label: d.business_name }))]
+  const q = debouncedSearch.trim().toLowerCase()
+  const filtering = !!(q || statusFilter !== 'all' || dealerFilter !== 'all')
+
+  const matchesCustomer = (c: DealerReferralCustomer, dealerName: string) => {
+    if (statusFilter !== 'all' && c.status !== statusFilter) return false
+    if (!q) return true
+    return [c.referral_code, c.customer_name, c.customer_phone, c.vin, c.car_make, c.car_model, dealerName]
+      .some(v => (v || '').toLowerCase().includes(q))
+  }
+
+  const visiblePartners = partners
+    .filter(p => dealerFilter === 'all' || p.id === dealerFilter)
+    .map(p => ({ ...p, visibleCustomers: p.customers.filter(c => matchesCustomer(c, p.business_name)) }))
+    .filter(p => !filtering || p.visibleCustomers.length > 0)
+
+  const isExpanded = (p: { id: string; visibleCustomers: DealerReferralCustomer[] }) =>
+    filtering ? !collapsedPartners.includes(p.id) : expandedPartner === p.id
+
+  const togglePartner = (id: string) => {
+    if (filtering) {
+      setCollapsedPartners(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+    } else {
+      setExpandedPartner(prev => prev === id ? null : id)
+    }
+  }
+
+  const dealerOptions = [
+    { value: 'all', label: 'كل الشركاء' },
+    ...partners.map(p => ({ value: p.id, label: p.business_name })),
+  ]
   const statusOptions = [
     { value: 'all', label: 'كل الحالات' },
     { value: 'created', label: 'جديد' },
@@ -266,7 +216,7 @@ export default function ReferralsManager() {
         {summary.map(s => (
           <button
             key={s.key}
-            onClick={() => { setStatusFilter(s.key); setPage(1) }}
+            onClick={() => setStatusFilter(s.key)}
             className={`bg-white border rounded-2xl p-4 text-right transition-all ${statusFilter === s.key ? 'border-[#DC2626] shadow-sm' : 'border-[#E7E8EA] hover:border-[#D4D6DA]'}`}
           >
             <p className="text-[11px] font-bold text-[#62666D]">{s.label}</p>
@@ -275,114 +225,14 @@ export default function ReferralsManager() {
         ))}
       </div>
 
-      {/* ===== Registered partners with counts + collapsible customer list ===== */}
-      <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-[#E7E8EA] bg-[#F7F7F5] flex items-center justify-between gap-2">
-          <h2 className="text-sm font-black text-[#111214] flex items-center gap-2">
-            <FaBuilding className="text-[#DC2626] text-xs" />
-            الشركاء المسجّلون في النظام
-          </h2>
-          <span className="text-[11px] font-bold text-[#62666D]">اضغط على اسم الشريك لعرض عملائه</span>
-        </div>
-        {partnersLoading ? (
-          <div className="flex items-center justify-center py-10"><FaSpinner className="animate-spin text-[#DC2626] text-xl" /></div>
-        ) : partners.length === 0 ? (
-          <div className="text-center py-10 text-sm font-bold text-[#9A9DA3]">لا يوجد شركاء مسجّلون</div>
-        ) : partners.map(p => (
-          <div key={p.id} className="border-b border-[#E7E8EA] last:border-b-0">
-            <button
-              type="button"
-              onClick={() => setExpandedPartner(prev => prev === p.id ? null : p.id)}
-              className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                {expandedPartner === p.id
-                  ? <FaChevronDown className="text-[#DC2626] text-xs shrink-0" />
-                  : <FaChevronLeft className="text-[#9A9DA3] text-xs shrink-0" />}
-                <span className="w-9 h-9 rounded-xl bg-[#DC2626]/10 text-[#DC2626] flex items-center justify-center text-xs shrink-0">
-                  <FaBuilding />
-                </span>
-                <div className="min-w-0">
-                  <div className="font-black text-[#111214] text-sm truncate">{p.business_name}</div>
-                  <div className="text-[11px] text-[#9A9DA3] flex items-center gap-2">
-                    {p.phone && <span dir="ltr">{p.phone}</span>}
-                    <span>{p.is_active ? 'نشط' : 'غير نشط'}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                <span className="bg-[#111214] text-white rounded-lg px-2.5 py-1">العملاء المحالين: {p.total}</span>
-                <span className="bg-[#EFF6FF] text-[#2563EB] rounded-lg px-2.5 py-1">جديد/تواصل: {p.created + p.contacted}</span>
-                <span className="bg-[#FFFBEB] text-[#D97706] rounded-lg px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
-                <span className="bg-[#ECFDF5] text-[#059669] rounded-lg px-2.5 py-1">مكتملة: {p.completed}</span>
-                <span className="bg-[#FEF2F2] text-[#DC2626] rounded-lg px-2.5 py-1">ملغاة: {p.cancelled}</span>
-                {p.expired > 0 && <span className="bg-[#F7F7F5] text-[#62666D] rounded-lg px-2.5 py-1">منتهية: {p.expired}</span>}
-              </div>
-            </button>
-
-            {expandedPartner === p.id && (
-              <div className="border-t border-[#E7E8EA] bg-[#FCFCFB] px-4 py-4">
-                {p.customers.length === 0 ? (
-                  <p className="text-center text-xs font-bold text-[#9A9DA3] py-6">لا يوجد عملاء محالون من هذا الشريك بعد</p>
-                ) : (
-                  <div className="overflow-x-auto bg-white border border-[#E7E8EA] rounded-xl">
-                    <table className="w-full text-xs">
-                      <thead>
-                        <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">الكود</th>
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">العميل</th>
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">الجوال</th>
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">السيارة / التسلسلي / الحجم</th>
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">الحالة</th>
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">التاريخ</th>
-                          <th className="text-right px-3 py-2.5 font-bold text-[#62666D]">إجراء</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {p.customers.map(c => (
-                          <tr key={c.id} className="border-b border-[#F1F2F3] last:border-b-0 hover:bg-[#FAFAF9]">
-                            <td className="px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
-                            <td className="px-3 py-2.5 font-bold text-[#111214]">{c.customer_name}</td>
-                            <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap" dir="ltr">{c.customer_phone}</td>
-                            <td className="px-3 py-2.5 text-[#62666D]">
-                              <div>{[c.car_make, c.car_model, c.car_year, c.car_color].filter(Boolean).join(' ') || '—'}</div>
-                              {(c.vin || c.size) && (
-                                <div className="flex flex-wrap gap-1 mt-1">
-                                  {c.vin && <span className="bg-[#F7F7F5] rounded-md px-1.5 py-0.5 font-bold text-[#62666D]" dir="ltr">{c.vin}</span>}
-                                  {c.size && <span className="bg-[#F7F7F5] rounded-md px-1.5 py-0.5 font-bold text-[#62666D]">{c.size === 'small' ? 'صغير' : c.size === 'large' ? 'كبير' : 'متوسط'}</span>}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-3 py-2.5">{statusBadge(c.status as ReferralStatus)}</td>
-                            <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
-                            <td className="px-3 py-2.5">
-                              <button
-                                onClick={() => openDetails({ ...c, dealer_id: p.id, redeemed_at: null, completed_at: null, dealer: { business_name: p.business_name }, referral_services: [] } as ReferralRow)}
-                                className="px-2.5 py-1 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] font-bold text-[#111214] inline-flex items-center gap-1"
-                              >
-                                <FaEye /> عرض
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-      </section>
-
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
         <div className="relative flex-1">
-          <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs" />
+          <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="بحث بكود الإحالة أو اسم العميل أو الجوال..."
+            placeholder="بحث بكود الإحالة أو اسم العميل أو الجوال أو التسلسلي..."
             className="w-full bg-white border border-[#E7E8EA] rounded-xl pr-9 pl-4 py-2.5 text-sm text-[#111214] placeholder-[#9A9DA3] focus:outline-none focus:border-[#DC2626] transition-all"
             autoComplete="off"
           />
@@ -391,65 +241,135 @@ export default function ReferralsManager() {
           <SelectList value={statusFilter} onChange={v => setStatusFilter(String(v || 'all'))} options={statusOptions} placeholder="الحالة" />
         </div>
         <div className="w-full sm:w-56">
-          <SelectList value={dealerFilter} onChange={v => setDealerFilter(String(v || 'all'))} options={dealerOptions} placeholder="الوكيل" />
+          <SelectList value={dealerFilter} onChange={v => setDealerFilter(String(v || 'all'))} options={dealerOptions} placeholder="الشريك" />
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <FaSpinner className="animate-spin text-[#DC2626] text-2xl" />
+      {/* ===== Registered partners with counts + collapsible customer list ===== */}
+      <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
+        <div className="px-4 py-3.5 border-b border-[#E7E8EA] bg-[#F7F7F5] flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-[#111214] flex items-center gap-2">
+            <FaBuilding className="text-[#DC2626] text-xs" />
+            الشركاء المسجّلون في النظام
+          </h2>
+          <span className="text-[11px] font-bold text-[#62666D]">اضغط على اسم الشريك لعرض عملائه</span>
         </div>
-      ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-[#9A9DA3]">
-          <FaBoxOpen className="text-4xl mb-3" />
-          <p className="text-sm font-medium">لا توجد إحالات</p>
-        </div>
-      ) : (
-        <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الكود</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الوكيل</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">العميل</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الجوال</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">السيارة</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الحالة</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">التاريخ</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">إجراء</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.id} className="border-b border-[#E7E8EA] hover:bg-[#F7F7F5]/50 transition-colors">
-                    <td className="px-4 py-3 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{r.referral_code}</td>
-                    <td className="px-4 py-3 text-[#62666D]">{r.dealer?.business_name || '—'}</td>
-                    <td className="px-4 py-3 font-bold text-[#111214]">{r.customer_name}</td>
-                    <td className="px-4 py-3 text-[#62666D]" dir="ltr">{r.customer_phone}</td>
-                    <td className="px-4 py-3 text-[#62666D]">{[r.car_make, r.car_model, r.car_year].filter(Boolean).join(' ') || '—'}</td>
-                    <td className="px-4 py-3">{statusBadge(r.status)}</td>
-                    <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap">{new Date(r.created_at).toLocaleDateString('en-GB')}</td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => openDetails(r)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] text-xs font-bold text-[#111214] inline-flex items-center gap-1.5">
-                        <FaEye className="text-[#62666D]" /> عرض
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {partnersLoading ? (
+          <div className="flex items-center justify-center py-10"><FaSpinner className="animate-spin text-[#DC2626] text-xl" /></div>
+        ) : visiblePartners.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-14 text-[#9A9DA3]">
+            <FaBoxOpen className="text-3xl mb-2" />
+            <p className="text-sm font-medium">{filtering ? 'لا توجد نتائج مطابقة للبحث أو الفلاتر' : 'لا يوجد شركاء مسجّلون'}</p>
+            {filtering && (
+              <button onClick={() => { setSearch(''); setDebouncedSearch(''); setStatusFilter('all'); setDealerFilter('all') }} className="mt-3 text-xs font-bold text-[#DC2626] hover:underline">
+                مسح الفلاتر
+              </button>
+            )}
           </div>
-          <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-[#E7E8EA] text-xs text-[#62666D]">
-            <span>إجمالي: <span className="font-bold text-[#111214]">{total}</span></span>
-            <div className="flex items-center gap-2">
-              <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] disabled:opacity-40 hover:bg-[#F7F7F5] font-bold">السابق</button>
-              <span className="font-bold">{page} / {totalPages}</span>
-              <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] disabled:opacity-40 hover:bg-[#F7F7F5] font-bold">التالي</button>
+        ) : visiblePartners.map(p => {
+          const expanded = isExpanded(p)
+          return (
+            <div key={p.id} className="border-b border-[#E7E8EA] last:border-b-0">
+              <button
+                type="button"
+                onClick={() => togglePartner(p.id)}
+                className="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {expanded
+                    ? <FaChevronDown className="text-[#DC2626] text-xs shrink-0" />
+                    : <FaChevronLeft className="text-[#9A9DA3] text-xs shrink-0" />}
+                  <span className="w-9 h-9 rounded-xl bg-[#DC2626]/10 text-[#DC2626] flex items-center justify-center text-xs shrink-0">
+                    <FaBuilding />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-black text-[#111214] text-sm truncate">{p.business_name}</div>
+                    <div className="text-[11px] text-[#9A9DA3] flex items-center gap-2">
+                      {p.phone && <span dir="ltr">{p.phone}</span>}
+                      <span>{p.is_active ? 'نشط' : 'غير نشط'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                  {filtering && <span className="bg-[#DC2626] text-white rounded-lg px-2.5 py-1">المطابق: {p.visibleCustomers.length}</span>}
+                  <span className="bg-[#111214] text-white rounded-lg px-2.5 py-1">العملاء المحالين: {p.total}</span>
+                  <span className="bg-[#EFF6FF] text-[#2563EB] rounded-lg px-2.5 py-1">جديد/تواصل: {p.created + p.contacted}</span>
+                  <span className="bg-[#FFFBEB] text-[#D97706] rounded-lg px-2.5 py-1">قيد التنفيذ: {p.redeemed}</span>
+                  <span className="bg-[#ECFDF5] text-[#059669] rounded-lg px-2.5 py-1">مكتملة: {p.completed}</span>
+                  <span className="bg-[#FEF2F2] text-[#DC2626] rounded-lg px-2.5 py-1">ملغاة: {p.cancelled}</span>
+                  {p.expired > 0 && <span className="bg-[#F7F7F5] text-[#62666D] rounded-lg px-2.5 py-1">منتهية: {p.expired}</span>}
+                </div>
+              </button>
+
+              {expanded && (
+                <div className="border-t border-[#E7E8EA] bg-[#FCFCFB] px-4 py-4">
+                  {p.visibleCustomers.length === 0 ? (
+                    <p className="text-center text-xs font-bold text-[#9A9DA3] py-6">لا يوجد عملاء محالون من هذا الشريك بعد</p>
+                  ) : (
+                    <div className="overflow-x-auto bg-white border border-[#E7E8EA] rounded-xl">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الكود</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">العميل</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الجوال</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">السيارة</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الرقم التسلسلي</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الحجم</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">الحالة</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">التاريخ</th>
+                            <th className="text-right px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">إجراء</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {p.visibleCustomers.map(c => {
+                            const carTitle = [c.car_make, c.car_model].filter(Boolean).join(' ')
+                            const carSub = [c.car_year, c.car_color].filter(Boolean).join(' · ')
+                            const size = sizeLabel(c.size)
+                            return (
+                            <tr key={c.id} className="border-b border-[#F1F2F3] last:border-b-0 hover:bg-[#FAFAF9] transition-colors">
+                              <td className="px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
+                              <td className="px-3 py-2.5 font-bold text-[#111214] whitespace-nowrap">{c.customer_name}</td>
+                              <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap" dir="ltr">{c.customer_phone}</td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">
+                                <div className="font-bold text-[#111214]">{carTitle || '—'}</div>
+                                {carSub && <div className="text-[10px] font-medium text-[#9A9DA3] mt-0.5">{carSub}</div>}
+                              </td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">
+                                {c.vin ? (
+                                  <span className="inline-block bg-[#F7F7F5] border border-[#E7E8EA] rounded-md px-2 py-0.5 font-mono text-[11px] font-bold text-[#111214]" dir="ltr">{c.vin}</span>
+                                ) : <span className="text-[#9A9DA3]">—</span>}
+                              </td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">
+                                {size ? (
+                                  <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${c.size === 'small' ? 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]' : c.size === 'large' ? 'bg-[#F3E8FF] text-[#7C3AED] border-[#DDD6FE]' : 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]'}`}>
+                                    {size}
+                                  </span>
+                                ) : <span className="text-[#9A9DA3]">—</span>}
+                              </td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">{statusBadge(c.status as ReferralStatus)}</td>
+                              <td className="px-3 py-2.5 text-[#62666D] whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
+                              <td className="px-3 py-2.5 whitespace-nowrap">
+                                <button
+                                  onClick={() => openDetails({ ...c, dealer_id: p.id, redeemed_at: null, completed_at: null, dealer: { business_name: p.business_name }, referral_services: [] } as ReferralRow)}
+                                  className="px-2.5 py-1 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] font-bold text-[#111214] inline-flex items-center gap-1"
+                                >
+                                  <FaEye /> عرض
+                                </button>
+                              </td>
+                            </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-      )}
+          )
+        })}
+      </section>
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setSelected(null)}>
@@ -474,6 +394,7 @@ export default function ReferralsManager() {
                 {statusBadge(selected.status)}
                 <span className="text-[11px] text-[#9A9DA3]">أنشئت: {new Date(selected.created_at).toLocaleDateString('en-GB')}</span>
                 {selected.redeemed_at && <span className="text-[11px] text-[#059669] font-bold">استُخدمت: {new Date(selected.redeemed_at).toLocaleDateString('en-GB')}</span>}
+                {loadingDetails && <FaSpinner className="animate-spin text-[#DC2626] text-xs" />}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -482,7 +403,7 @@ export default function ReferralsManager() {
                 <InfoRow icon={<FaPhone className="text-[#059669] text-[11px]" />} label="الجوال" value={selected.customer_phone} ltr />
                 <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="السيارة" value={[selected.car_make, selected.car_model, selected.car_year, selected.car_color].filter(Boolean).join(' ') || '—'} />
                 {selected.vin && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="الرقم التسلسلي" value={selected.vin} ltr />}
-                {selected.size && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="حجم السيارة" value={selected.size === 'small' ? 'صغير' : selected.size === 'large' ? 'كبير' : 'متوسط'} />}
+                {selected.size && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="حجم السيارة" value={sizeLabel(selected.size) || selected.size} />}
                 <InfoRow icon={<FaCalendarAlt className="text-[#D97706] text-[11px]" />} label="تاريخ الإنشاء" value={new Date(selected.created_at).toLocaleDateString('en-GB')} />
                 <InfoRow icon={<FaHandshake className="text-[#0891B2] text-[11px]" />} label="عدد الخدمات" value={String(selected.referral_services?.length || 0)} />
               </div>
@@ -494,38 +415,12 @@ export default function ReferralsManager() {
                 </div>
               )}
 
-              {canUpdate && (ALLOWED_TRANSITIONS[selected.status] || []).length > 0 && (
-                <div className="border-t border-[#E7E8EA] pt-4">
-                  <p className="text-xs font-bold text-[#111214] mb-2">تحديث الحالة</p>
-                  <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-                    <div className="flex-1">
-                      <SelectList
-                        value={statusDraft}
-                        onChange={v => setStatusDraft(String(v || '') as ReferralStatus | '')}
-                        options={(ALLOWED_TRANSITIONS[selected.status] || []).map(s => ({ value: s, label: STATUS_LABELS[s] }))}
-                        placeholder="اختر الحالة الجديدة"
-                      />
-                    </div>
-                    <button
-                      onClick={handleStatusChange}
-                      disabled={saving || !statusDraft}
-                      className="px-5 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] disabled:opacity-50 text-white rounded-xl text-sm font-bold transition-all inline-flex items-center justify-center gap-2"
-                    >
-                      {saving ? <FaSpinner className="animate-spin" /> : <FaCheckCircle />}
-                      {statusDraft === 'redeemed' ? 'تأكيد الاستخدام' : 'حفظ الحالة'}
-                    </button>
-                  </div>
-                  {statusDraft === 'redeemed' && (
-                    <p className="text-[11px] text-[#D97706] mt-2 font-medium">تأكيد الاستخدام ينفّذ تدفّق الاسترداد (والعمولة إن وُجدت) ولا يمكن التراجع عنه.</p>
-                  )}
-                </div>
-              )}
-
-              {canUpdate && (ALLOWED_TRANSITIONS[selected.status] || []).length === 0 && (
-                <div className="border-t border-[#E7E8EA] pt-4">
-                  <p className="text-[11px] text-[#9A9DA3] font-medium">هذه الإحالة في حالة نهائية ولا تقبل تغيير الحالة.</p>
-                </div>
-              )}
+              <div className="border-t border-[#E7E8EA] pt-4">
+                <p className="text-[11px] text-[#62666D] font-medium flex items-center gap-2">
+                  <FaHandshake className="text-[#D97706] shrink-0" />
+                  تُحدَّث حالة الإحالة تلقائياً من حالة الحجز المرتبط بها في «إدارة الحجوزات».
+                </p>
+              </div>
             </div>
           </div>
         </div>
