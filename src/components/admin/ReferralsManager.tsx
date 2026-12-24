@@ -283,7 +283,7 @@ export default function ReferralsManager() {
                 className="w-full text-right transition-colors"
               >
                 {/* White partner header row */}
-                <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-[#FCFCFB]">
+                <div className="px-6 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-[#FCFCFB]">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
                       {p.business_name}
@@ -301,11 +301,11 @@ export default function ReferralsManager() {
                     {filtering && <span className="inline-flex items-center rounded-full bg-[#DC2626] px-2 py-0.5 text-white whitespace-nowrap">المطابق: {p.visibleCustomers.length}</span>}
                   </div>
                 </div>
-                {/* Bottom divider strip, 3 cm tall, with the chevrons centered inside */}
-                <div className="h-[3cm] flex items-center justify-center bg-[#F7F7F6] border-t border-[#F0F0EE] hover:bg-[#F2F2F0] transition-colors">
-                  <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                    <FaChevronDown className="text-[10px]" />
-                    <FaChevronDown className="text-[10px]" />
+                {/* Bottom divider strip, 0.5 cm tall, with the chevrons centered inside */}
+                <div className="h-[0.5cm] flex items-center justify-center bg-[#F7F7F6] border-t border-[#F0F0EE] hover:bg-[#F2F2F0] transition-colors">
+                  <span className={`flex flex-col items-center -space-y-0.5 text-[#DC2626] transition-transform duration-200 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                    <FaChevronDown className="text-[9px] leading-none" />
+                    <FaChevronDown className="text-[9px] leading-none" />
                   </span>
                 </div>
               </button>
