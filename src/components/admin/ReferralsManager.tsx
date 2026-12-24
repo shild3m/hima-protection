@@ -280,20 +280,19 @@ export default function ReferralsManager() {
               <button
                 type="button"
                 onClick={() => togglePartner(p.id)}
-                className="w-full px-4 py-3 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3 text-right hover:bg-[#FAFAF9] transition-colors"
+                className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-right bg-[#F1F1EF] border-t border-[#E4E5E7] first:border-t-0 hover:bg-[#EAEAE7] transition-colors"
               >
-                {/* Right side: partner name */}
+                {/* Small double chevrons inline with the partner name, on the gray fold bar */}
                 <div className="flex items-center gap-2 min-w-0">
+                  <span className={`flex flex-col items-center -space-y-1 text-[#DC2626] transition-transform duration-200 shrink-0 ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
+                    <FaChevronDown className="text-[10px]" />
+                    <FaChevronDown className="text-[10px]" />
+                  </span>
                   <span className="font-black text-[#111214] text-sm truncate" title={p.phone ? `${p.business_name} · ${p.phone}` : p.business_name}>
                     {p.business_name}
                   </span>
                   <span className="text-[10px] font-medium text-[#9A9DA3] whitespace-nowrap">{p.is_active ? 'نشط' : 'غير نشط'}</span>
                 </div>
-                {/* Center: wide double chevrons */}
-                <span className={`flex flex-col items-center -space-y-2 text-[#DC2626] transition-transform duration-200 justify-self-start sm:justify-self-center ${expanded ? 'rotate-180' : 'animate-chevron-nudge'}`}>
-                  <FaChevronDown className="text-base scale-x-150" />
-                  <FaChevronDown className="text-base scale-x-150" />
-                </span>
                 {/* Left side: all statistics grouped together */}
                 <div className="flex flex-wrap items-center justify-end gap-1.5 text-[10px] font-bold">
                   <span className="inline-flex items-center rounded-full bg-[#111214] px-2 py-0.5 text-white whitespace-nowrap">العملاء: {p.total}</span>
@@ -338,9 +337,9 @@ export default function ReferralsManager() {
                                 <div className="font-bold text-[#111214]">{carTitle || '—'}</div>
                                 {carSub && <div className="text-[10px] font-medium text-[#9A9DA3] mt-0.5">{carSub}</div>}
                               </td>
-                              <td className="text-center px-3 py-2.5 whitespace-nowrap">
+                              <td className="px-1 py-2.5 whitespace-nowrap">
                                 {c.vin ? (
-                                  <span className="inline-flex items-center rounded-full border bg-[#F7F7F5] border-[#E7E8EA] px-3 py-1.5 font-mono text-xs sm:text-sm tracking-wide font-extrabold text-[#111214]" dir="ltr">{c.vin}</span>
+                                  <div className="w-full rounded border border-[#D9DBDF] bg-[#F1F2F3] px-2 py-0.5 text-center font-mono text-[10px] font-semibold text-[#4B5057]" dir="ltr">{c.vin}</div>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
