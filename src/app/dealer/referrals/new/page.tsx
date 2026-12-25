@@ -25,6 +25,7 @@ export default function NewReferralPage() {
     car_year: "",
     car_color: "",
     vin: "",
+    plate_number: "",
     size: "",
     notes: "",
   });
@@ -44,6 +45,10 @@ export default function NewReferralPage() {
       setError("الرقم التسلسلي مطلوب");
       return;
     }
+    if (!form.plate_number.trim()) {
+      setError("رقم اللوحة مطلوب");
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -56,6 +61,7 @@ export default function NewReferralPage() {
       car_year: form.car_year ? Number(form.car_year) : undefined,
       car_color: form.car_color || undefined,
       vin: form.vin.trim(),
+      plate_number: form.plate_number.trim(),
       size: (form.size || undefined) as VehicleSize | undefined,
       notes: form.notes || undefined,
     });
@@ -104,6 +110,7 @@ export default function NewReferralPage() {
                   car_year: "",
                   car_color: "",
                   vin: "",
+                  plate_number: "",
                   size: "",
                   notes: "",
                 });
@@ -243,6 +250,47 @@ export default function NewReferralPage() {
                 placeholder="بدون تحديد"
                 ariaLabel="حجم السيارة"
                 portal
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="label-light block text-sm mb-1">رقم اللوحة * (3 حروف + حتى 4 أرقام)</label>
+            <div className="grid grid-cols-2 gap-4">
+              <input
+                type="text"
+                required
+                maxLength={6}
+                value={form.plate_number.split(' ')[0] || ''}
+                onChange={(e) => {
+                  const map: Record<string,string> = {A:'ا',B:'ب',J:'ح',D:'د',R:'ر',S:'س',X:'ص',T:'ط',E:'ع',G:'ق',K:'ك',L:'ل',M:'م',N:'ن',H:'هـ',U:'و',V:'ى'};
+                  const letters = Array.from(e.target.value.replace(/[ً-ٰٟ]/g,'')).map(ch => {
+                    if (/[A-Za-z]/.test(ch)) return map[ch.toUpperCase()] || '';
+                    if (/[ء-ي]/.test(ch)) return ch;
+                    return '';
+                  }).filter(Boolean).slice(0,3).join('');
+                  const digits = (form.plate_number.split(' ')[1] || '').replace(/[^0-9]/g, '').slice(0,4);
+                  setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
+                }}
+                className="input-light w-full rounded-xl px-4 py-2.5"
+                placeholder="الحروف (3)"
+                autoComplete="off"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                inputMode="numeric"
+                required
+                maxLength={4}
+                value={(form.plate_number.split(' ')[1] || '').replace(/[^0-9]/g, '').slice(0,4)}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/[^0-9]/g, '').slice(0,4);
+                  const letters = (form.plate_number.split(' ')[0] || '');
+                  setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
+                }}
+                className="input-light w-full rounded-xl px-4 py-2.5 text-left"
+                placeholder="الأرقام (حتى 4)"
+                autoComplete="off"
               />
             </div>
           </div>

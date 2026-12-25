@@ -21,6 +21,7 @@ import {
   FaCar,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
+import SaudiPlate from '@/components/ui/SaudiPlate'
 import { getMyCommissions, getMyCommissionStats } from '@/app/actions/commission'
 import { getMyReferrals } from '@/app/actions/referral'
 import type { CommissionStatus, CommissionWithDetails, ReferralStatus, ReferralWithServices } from '@/lib/types'
@@ -320,6 +321,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">العميل</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">السيارة</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">الرقم التسلسلي</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">اللوحة</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">الحجم</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">الحالة</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">التاريخ</th>
@@ -348,6 +350,15 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                         <td className="px-4 py-3.5 text-center">
                           {c.vin ? (
                             <span className="inline-block bg-[#F7F7F5] rounded-lg px-2 py-0.5 text-xs font-bold text-[#62666D]" dir="ltr">{c.vin}</span>
+                          ) : (
+                            <span className="text-xs text-[#9A9DA3]">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          {c.plate_number ? (
+                            <div className="w-[132px] mx-auto">
+                              <SaudiPlate plate={c.plate_number} />
+                            </div>
                           ) : (
                             <span className="text-xs text-[#9A9DA3]">—</span>
                           )}

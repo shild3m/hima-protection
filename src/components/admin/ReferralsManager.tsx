@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
+import SaudiPlate from '@/components/ui/SaudiPlate'
 import {
   FaSearch,
   FaEye,
@@ -35,6 +36,7 @@ interface ReferralRow {
   car_year: number | null
   car_color: string | null
   vin?: string | null
+  plate_number?: string | null
   size?: 'small' | 'medium' | 'large' | null
   status: ReferralStatus
   redeemed_at: string | null
@@ -322,7 +324,7 @@ export default function ReferralsManager() {
                       <table dir="rtl" className="w-full text-xs">
                         <thead>
                           <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
-                            {['الكود', 'العميل', 'الجوال', 'السيارة', 'الرقم التسلسلي', 'الحجم', 'الحالة', 'التاريخ', 'إجراء'].map(h => (
+                            {['الكود', 'العميل', 'الجوال', 'السيارة', 'الرقم التسلسلي', 'اللوحة', 'الحجم', 'الحالة', 'التاريخ', 'إجراء'].map(h => (
                               <th key={h} className="text-center px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">{h}</th>
                             ))}
                           </tr>
@@ -348,6 +350,13 @@ export default function ReferralsManager() {
                               <td className="px-1 py-2.5 whitespace-nowrap">
                                 {c.vin ? (
                                   <div className="w-full rounded border border-[#D9DBDF] bg-[#F1F2F3] px-2 py-1 text-center font-mono text-xs font-bold text-[#4B5057]" dir="ltr">{c.vin}</div>
+                                ) : <span className="text-[#9A9DA3]">—</span>}
+                              </td>
+                              <td className="px-1 py-2.5 whitespace-nowrap">
+                                {c.plate_number ? (
+                                  <div className="w-[132px] mx-auto">
+                                    <SaudiPlate plate={c.plate_number} />
+                                  </div>
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">

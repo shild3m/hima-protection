@@ -107,6 +107,7 @@ export async function createReferral(input: {
   car_year?: number;
   car_color?: string;
   vin: string;
+  plate_number: string;
   size?: VehicleSize;
   offer_id?: string;
   service_ids?: string[];
@@ -169,6 +170,25 @@ export async function createReferral(input: {
     if (!/^[0-9]+$/.test(vin) || vin.length > 32) {
       return { success: false, error: "الرقم التسلسلي يقبل أرقاماً فقط (32 حرفاً كحد أقصى)" };
     }
+
+    // Plate: exactly 3 Arabic letters + 1-4 digits (Saudi private plate).
+    const plateRaw = input.plate_number?.trim() || "";
+    if (!plateRaw) {
+      return { success: false, error: "رقم اللوحة مطلوب" };
+    }
+    const plateArabicLetters = plateRaw.replace(/[\u064B-\u065F\u0670]/g, "").match(/[\u0621-\u064A]/g) || [];
+    const plateDigits = plateRaw.match(/[0-9\u0660-\u0669]/g) || [];
+    const plateDigitCount = plateDigits
+      .map((d) => (/[0-9]/.test(d) ? d : String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d))))
+      .join("");
+    if (plateArabicLetters.length !== 3 || !/^[0-9]{1,4}$/.test(plateDigitCount)) {
+      return {
+        success: false,
+        error: "رقم اللوحة غير صحيح (3 حروف عربية + 1-4 أرقام)",
+      };
+    }
+    const plate_number = plateArabicLetters.join("") + " " + plateDigitCount;
+
     const size =
       input.size === 'small' || input.size === 'medium' || input.size === 'large'
         ? input.size
@@ -229,6 +249,7 @@ export async function createReferral(input: {
       car_year: input.car_year || null,
       car_color: input.car_color?.trim() || null,
       vin,
+      plate_number,
       ...(size ? { size } : {}),
       offer_id: input.offer_id || null,
       status: "created",
@@ -244,6 +265,9 @@ export async function createReferral(input: {
 
     // Migration 059 not applied yet: the serial is mandatory, so do not drop it.
     if (insertError?.code === "42703") {
+      if (insertError.message?.includes("plate_number")) {
+        return { success: false, error: "تعذر حفظ رقم اللوحة — يرجى تنفيذ ترحيل قاعدة البيانات 060" };
+      }
       return { success: false, error: "تعذر حفظ الرقم التسلسلي — يرجى تنفيذ ترحيل قاعدة البيانات 059" };
     }
 
@@ -375,6 +399,7 @@ export async function createReferral(input: {
       dealer_id: dealerId,
       offer_id: input.offer_id || null,
       vin: vin || null,
+      plate_number: plate_number || null,
       size: size || null,
     });
 
@@ -638,6 +663,7 @@ export interface ConvertibleReferral {
   car_year: number | null;
   car_color: string | null;
   vin: string | null;
+  plate_number: string | null;
   size: VehicleSize | null;
   status: string;
   dealer_name: string | null;
@@ -660,7 +686,7 @@ export async function getConvertibleReferrals(search?: string): Promise<{
     const clean = sanitizeSearch(search || "");
     let query = admin
       .from("referrals")
-      .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, size, status, is_active, created_at")
+      .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, plate_number, size, status, is_active, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -704,6 +730,7 @@ export async function getConvertibleReferrals(search?: string): Promise<{
         car_year: r.car_year ?? null,
         car_color: r.car_color ?? null,
         vin: (r as { vin?: string | null }).vin ?? null,
+        plate_number: (r as { plate_number?: string | null }).plate_number ?? null,
         size: (r as { size?: VehicleSize | null }).size ?? null,
         status: r.status,
         dealer_name: r.dealer_id ? dealerNames[r.dealer_id] || null : null,
@@ -730,6 +757,7 @@ export interface DealerReferralCustomer {
   car_year: number | null;
   car_color: string | null;
   vin: string | null;
+  plate_number: string | null;
   size: VehicleSize | null;
   status: string;
   notes: string | null;
@@ -770,7 +798,7 @@ export async function getDealerReferralSummary(): Promise<{
       admin.from("dealers").select("id, business_name, phone, email, status, is_active").order("business_name", { ascending: true }),
       admin
         .from("referrals")
-        .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, size, status, notes, created_at")
+        .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, plate_number, size, status, notes, created_at")
         .order("created_at", { ascending: false }),
     ]);
     if (dealersError) return { success: false, error: "تعذر جلب الشركاء" };
@@ -799,6 +827,7 @@ export async function getDealerReferralSummary(): Promise<{
         car_year: r.car_year ?? null,
         car_color: r.car_color ?? null,
         vin: r.vin ?? null,
+        plate_number: r.plate_number ?? null,
         size: r.size ?? null,
         status: r.status,
         notes: r.notes ?? null,

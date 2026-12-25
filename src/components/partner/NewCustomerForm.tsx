@@ -17,6 +17,7 @@ import {
 import SelectList from '@/components/ui/SelectList'
 import { createReferral, type VehicleSize } from '@/app/actions/referral'
 import { isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
+import SaudiPlate from '@/components/ui/SaudiPlate'
 
 const SIZE_OPTIONS = [
   { value: '', label: 'بدون تحديد' },
@@ -31,6 +32,51 @@ const SIZE_LABELS: Record<string, string> = {
   large: 'كبيرة',
 }
 
+const AR_ONLY = /[\u0621-\u064A]/
+const EN_LETTER = /[A-Za-z]/
+const PLATE_AR_TO_LAT: Record<string, string> = {
+  'ا': 'A', 'أ': 'A', 'إ': 'A', 'آ': 'A',
+  'ب': 'B', 'ح': 'J', 'ج': 'J', 'د': 'D', 'ر': 'R', 'س': 'S',
+  'ص': 'X', 'ط': 'T', 'ع': 'E', 'ق': 'G', 'ك': 'K', 'ل': 'L',
+  'م': 'M', 'ن': 'N', 'ه': 'H', 'و': 'U', 'ى': 'V', 'ي': 'V',
+}
+const PLATE_LAT_TO_AR: Record<string, string> = {
+  A: 'ا', B: 'ب', J: 'ح', D: 'د', R: 'ر', S: 'س', X: 'ص', T: 'ط',
+  E: 'ع', G: 'ق', K: 'ك', L: 'ل', M: 'م', N: 'ن', H: 'هـ', U: 'و', V: 'ى',
+}
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+function toWesternDigits(input: string): string {
+  return input.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)))
+}
+function toArabicDigits(input: string): string {
+  return input.replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)])
+}
+function normalizePlateLetters(raw: string): string {
+  const out: string[] = []
+  for (const ch of raw.replace(/[\u064B-\u065F\u0670]/g, '')) {
+    if (AR_ONLY.test(ch)) {
+      out.push(PLATE_AR_TO_LAT[ch] ? ch : '') // keep only allowed Arabic letters
+    } else if (EN_LETTER.test(ch)) {
+      const ar = PLATE_LAT_TO_AR[ch.toUpperCase()]
+      if (ar) out.push(ar)
+    }
+    // ignore anything else
+  }
+  return out.filter(Boolean).slice(0, 3).join('')
+}
+function normalizePlateDigits(raw: string): string {
+  // Digits only (0-9), max 4.
+  return toWesternDigits(raw).replace(/[^0-9]/g, '').slice(0, 4)
+}
+function buildPlateValue(letters: string, digits: string): string {
+  return letters.trim() + ' ' + toWesternDigits(digits).trim()
+}
+function isValidSaudiPlate(letters: string, digits: string): boolean {
+  const l = letters.trim()
+  const d = toWesternDigits(digits).trim()
+  return l.length === 3 && d.length >= 1 && d.length <= 4 && /^[0-9]+$/.test(d)
+}
+
 const EMPTY = {
   customer_name: '',
   customer_phone: '',
@@ -39,6 +85,8 @@ const EMPTY = {
   car_year: '',
   car_color: '',
   vin: '',
+  plate_letters: '',
+  plate_digits: '',
   size: '',
   notes: '',
 }
@@ -49,7 +97,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const [created, setCreated] = useState<{ code: string; vin: string; size: string } | null>(null)
+  const [created, setCreated] = useState<{ code: string; vin: string; plate: string; size: string } | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
 
   async function logout() {
@@ -77,6 +125,13 @@ export default function NewCustomerForm({ businessName }: { businessName: string
     } else if (!/^[0-9]+$/.test(form.vin.trim()) || form.vin.trim().length > 32) {
       errs.vin = 'الرقم التسلسلي يقبل أرقاماً فقط (32 حرفاً كحد أقصى)'
     }
+    const plateLetters = form.plate_letters.trim()
+    const plateDigits = toWesternDigits(form.plate_digits).trim()
+    if (plateLetters.length !== 3) {
+      errs.plate = 'حروف اللوحة مطلوبة (3 حروف)'
+    } else if (!/^[0-9]{1,4}$/.test(plateDigits)) {
+      errs.plate = 'أرقام اللوحة مطلوبة (حتى 4 أرقام)'
+    }
     return errs
   }
 
@@ -89,6 +144,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
 
     setSubmitting(true)
     try {
+      const plateNumber = buildPlateValue(form.plate_letters, form.plate_digits)
       const result = await createReferral({
         customer_name: form.customer_name.trim(),
         customer_phone: form.customer_phone.replace(/[^0-9]/g, ''),
@@ -97,6 +153,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
         car_year: form.car_year.trim() ? Number(form.car_year.trim()) : undefined,
         car_color: form.car_color.trim() || undefined,
         vin: form.vin.trim(),
+        plate_number: plateNumber,
         size: (form.size || undefined) as VehicleSize | undefined,
         notes: form.notes.trim() || undefined,
       })
@@ -107,6 +164,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
       setCreated({
         code: result.referral_code,
         vin: form.vin.trim(),
+        plate: plateNumber,
         size: form.size ? SIZE_LABELS[form.size] || '' : '',
       })
       setForm(EMPTY)
@@ -163,6 +221,12 @@ export default function NewCustomerForm({ businessName }: { businessName: string
               <span className="text-[11px] font-bold text-[#9A9DA3]">كود الإحالة</span>
               <span className="text-xl font-black tracking-wider text-[#C4121A]" dir="ltr">{created.code}</span>
             </div>
+            {created.plate && (
+              <div className="mt-6 flex flex-col items-center gap-2">
+                <span className="text-[11px] font-bold text-[#9A9DA3]">رقم اللوحة</span>
+                <SaudiPlate plate={created.plate} />
+              </div>
+            )}
             {(created.vin || created.size) && (
               <div className="flex flex-wrap items-center justify-center gap-3 mt-4 text-xs font-bold text-[#62666D]">
                 {created.vin && <span className="bg-[#F7F7F5] rounded-xl px-3 py-2">الرقم التسلسلي: <span dir="ltr">{created.vin}</span></span>}
@@ -255,6 +319,43 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                       autoComplete="off"
                     />
                     {errors.vin && <p className="text-[11px] font-bold text-[#DC2626] mt-1">{errors.vin}</p>}
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">رقم اللوحة *</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <input
+                          type="text"
+                          value={form.plate_letters}
+                          onChange={e => { setForm(p => ({ ...p, plate_letters: normalizePlateLetters(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
+                          placeholder="الحروف (3 أحرف)"
+                          className={inputClass('plate')}
+                          autoComplete="off"
+                          maxLength={6}
+                        />
+                        <p className="text-[10px] text-[#9A9DA3] mt-1">3 حروف عربية (يمكن الكتابة بالإنجليزي)</p>
+                      </div>
+                      <div>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          inputMode="numeric"
+                          value={form.plate_digits}
+                          onChange={e => { setForm(p => ({ ...p, plate_digits: normalizePlateDigits(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
+                          placeholder="الأرقام (حتى 4)"
+                          className={`${inputClass('plate')} text-left`}
+                          autoComplete="off"
+                          maxLength={4}
+                        />
+                        <p className="text-[10px] text-[#9A9DA3] mt-1">حتى 4 أرقام</p>
+                      </div>
+                    </div>
+                    {errors.plate && <p className="text-[11px] font-bold text-[#DC2626] mt-1.5">{errors.plate}</p>}
+                    {(form.plate_letters || form.plate_digits) && (
+                      <div className="mt-3 flex justify-center">
+                        <SaudiPlate plate={buildPlateValue(form.plate_letters, form.plate_digits)} className="scale-[0.72] origin-center" />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">حجم السيارة</label>
