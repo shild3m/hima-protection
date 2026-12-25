@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import {
@@ -13,6 +14,7 @@ import {
   FaSpinner,
   FaUserPlus,
   FaCar,
+  FaTimes,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
 import { createReferral, type VehicleSize } from '@/app/actions/referral'
@@ -103,6 +105,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
   const [error, setError] = useState('')
   const [created, setCreated] = useState<{ code: string; vin: string; plate: string; size: string } | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   async function logout() {
     setLoggingOut(true)
@@ -139,14 +142,19 @@ export default function NewCustomerForm({ businessName }: { businessName: string
     return errs
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     const errs = validate()
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
+    setConfirmOpen(true)
+  }
 
+  async function submitConfirmed() {
+    if (submitting) return
     setSubmitting(true)
+    setError('')
     try {
       const plateNumber = buildPlateValue(form.plate_letters, form.plate_digits)
       const result = await createReferral({
@@ -165,6 +173,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
         setError(result.error || 'تعذر تسجيل العميل')
         return
       }
+      setConfirmOpen(false)
       setCreated({
         code: result.referral_code,
         vin: form.vin.trim(),
@@ -188,8 +197,8 @@ export default function NewCustomerForm({ businessName }: { businessName: string
       <header className="bg-white border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 h-18 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#C4121A] flex items-center justify-center shrink-0 shadow-sm">
-              <FaHandshake className="text-white text-lg" />
+            <div className="w-11 h-11 rounded-2xl bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0 overflow-hidden p-1">
+              <Image src="/hima-logo.png" alt="الحماية" width={40} height={40} className="w-full h-full object-contain" priority />
             </div>
             <div className="min-w-0">
               <div className="text-sm font-black text-[#111214]">بوابة الشركاء</div>
@@ -261,7 +270,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                   <FaUserPlus className="text-[10px]" /> إحالة جديدة
                 </span>
                 <h1 className="text-2xl font-black">إضافة عميل جديد</h1>
-                <p className="text-sm text-[#A8ABB4] mt-1.5">سجّل بيانات العميل وسيارته؛ يُنشأ لك كود إحالة فوراً</p>
+                <p className="text-sm text-[#A8ABB4] mt-1.5">إنشاء إحالة جديدة</p>
               </div>
             </div>
 
@@ -462,6 +471,62 @@ export default function NewCustomerForm({ businessName }: { businessName: string
           </form>
         )}
       </main>
+
+      {confirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => { if (!submitting) setConfirmOpen(false) }}>
+          <div className="bg-white border border-[#E7E8EA] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="px-6 py-5 border-b border-[#F1F2F3] flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="w-11 h-11 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0">
+                  <FaExclamationTriangle className="text-base" />
+                </span>
+                <div>
+                  <h3 className="text-base font-black text-[#111214]">تأكيد إنشاء الإحالة</h3>
+                  <p className="text-[11px] text-[#9A9DA3] mt-1 leading-relaxed">يرجى المراجعة قبل المتابعة.</p>
+                </div>
+              </div>
+              <button onClick={() => { if (!submitting) setConfirmOpen(false) }} aria-label="إغلاق" className="text-[#62666D] hover:text-[#111214] p-2 rounded-xl hover:bg-[#F7F7F5] transition-all shrink-0">
+                <FaTimes className="text-sm" />
+              </button>
+            </div>
+
+            <div className="px-6 py-5 space-y-4">
+              <div className="bg-[#FFFBF0] border border-[#FDE68A] rounded-2xl p-4">
+                <p className="text-sm font-bold text-[#92400E] leading-relaxed">
+                  بعد إنشاء الإحالة وتسجيل العميل، <span className="font-black text-[#78350F]">لا يمكن حذف العميل</span>.
+                </p>
+                <p className="text-[11px] text-[#A16207] mt-2 leading-relaxed">تأكد من صحة بيانات العميل والسيارة قبل التأكيد.</p>
+              </div>
+
+              <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-2xl p-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-3"><span className="text-[#9A9DA3] font-bold">العميل</span><span className="font-bold text-[#111214]">{form.customer_name.trim() || '—'}</span></div>
+                <div className="flex items-center justify-between gap-3"><span className="text-[#9A9DA3] font-bold">رقم الجوال</span><span className="font-bold text-[#111214]" dir="ltr">{form.customer_phone || '—'}</span></div>
+                <div className="flex items-center justify-between gap-3"><span className="text-[#9A9DA3] font-bold">اللوحة</span><span className="font-bold text-[#111214]" dir="ltr">{buildPlateValue(form.plate_letters, form.plate_digits).trim() || '—'}</span></div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-[#F1F2F3] bg-[#FCFCFB] flex items-center gap-3">
+              <button
+                type="button"
+                onClick={submitConfirmed}
+                disabled={submitting}
+                className="flex-1 h-11 bg-[#C4121A] hover:bg-[#9E0E15] text-white rounded-xl text-sm font-black transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {submitting ? <FaSpinner className="animate-spin text-sm" /> : <FaUserPlus className="text-sm" />}
+                {submitting ? 'جاري الإنشاء...' : 'تأكيد وإنشاء الإحالة'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { if (!submitting) setConfirmOpen(false) }}
+                disabled={submitting}
+                className="h-11 px-5 bg-white hover:bg-[#F7F7F5] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all disabled:opacity-50"
+              >
+                مراجعة
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

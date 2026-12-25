@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import {
@@ -197,12 +198,12 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       <header className="bg-white/95 backdrop-blur border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#C4121A] flex items-center justify-center shrink-0 shadow-[0_8px_20px_rgba(196,18,26,0.18)]">
-              <FaHandshake className="text-white text-[17px]" />
+            <div className="w-11 h-11 rounded-2xl bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0 overflow-hidden p-1">
+              <Image src="/hima-logo.png" alt="الحماية" width={40} height={40} className="w-full h-full object-contain" priority />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-[#111214]">حماية العناية</span>
+                <span className="text-sm font-black text-[#111214]">الحماية</span>
                 <span className="hidden sm:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D]">بوابة الشركاء</span>
               </div>
               <div className="text-[11px] text-[#9A9DA3] truncate mt-0.5">{businessName}</div>
@@ -442,11 +443,11 @@ export default function PartnerPortal({ businessName }: { businessName: string }
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#C4121A] flex items-center justify-center shrink-0">
-                <FaHandshake className="text-white text-sm" />
+              <div className="w-10 h-10 rounded-xl bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0 overflow-hidden p-1">
+                <Image src="/hima-logo.png" alt="الحماية" width={36} height={36} className="w-full h-full object-contain" />
               </div>
               <div>
-                <p className="text-sm font-black text-[#111214]">حماية العناية</p>
+                <p className="text-sm font-black text-[#111214]">الحماية</p>
                 <p className="text-[11px] text-[#9A9DA3] mt-0.5">بوابة الشركاء لإدارة العملاء والعمولات</p>
               </div>
             </div>
@@ -465,7 +466,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
 
           <div className="mt-4 pt-4 border-t border-[#F0F0EE] flex flex-col md:flex-row md:items-center md:justify-between gap-2">
             <p className="text-[11px] text-[#8A8D92] leading-relaxed">تظهر حالة العميل والعمولة بعد اكتمال الإحالة واعتمادها حسب سياسة النظام.</p>
-            <p className="text-[11px] text-[#A3A6AB]">© {new Date().getFullYear()} حماية العناية. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-[#A3A6AB]">© {new Date().getFullYear()} الحماية. جميع الحقوق محفوظة.</p>
           </div>
         </div>
       </footer>
