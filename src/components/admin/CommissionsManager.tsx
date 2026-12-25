@@ -302,7 +302,7 @@ export default function CommissionsManager() {
             <button
               key={tab.key}
               onClick={() => setView(tab.key as 'list' | 'rules' | 'report')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${view === tab.key ? 'bg-[#DC2626] text-white shadow-sm' : 'text-[#62666D] hover:bg-white hover:text-[#111214]'}`}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${view === tab.key ? 'bg-[#991B1B] text-white shadow-sm' : 'text-[#62666D] hover:bg-white hover:text-[#111214]'}`}
             >
               {tab.icon}
               {tab.label}

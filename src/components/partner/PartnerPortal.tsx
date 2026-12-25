@@ -47,22 +47,23 @@ const STATUS_OPTIONS = [
   { value: 'cancelled', label: 'ملغاة' },
 ]
 
+// نفس أسماء وألوان حالات الحجوزات (BookingsManager.STATUS_CONFIG) بالضبط
 const REFERRAL_LABELS: Record<ReferralStatus, string> = {
-  created: 'مسجّلة',
+  created: 'جديد',
   contacted: 'تم التواصل',
-  redeemed: 'مُستخدمة',
+  redeemed: 'قيد التنفيذ',
   expired: 'منتهية',
-  cancelled: 'ملغاة',
-  completed: 'مكتملة',
+  cancelled: 'ملغي',
+  completed: 'مكتمل',
 }
 
 const REFERRAL_BADGE: Record<ReferralStatus, string> = {
-  created: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
-  contacted: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
-  redeemed: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+  created: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
+  contacted: 'bg-[#FAF5FF] text-[#7C3AED] border-[#DDD6FE]',
+  redeemed: 'bg-[#FFF7ED] text-[#EA580C] border-orange-500/20',
   expired: 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]',
-  cancelled: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
-  completed: 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]',
+  cancelled: 'bg-[#F1F2F3] text-[#62666D] border-[#E7E8EA]',
+  completed: 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]',
 }
 
 const SIZE_LABELS: Record<string, string> = {
@@ -314,14 +315,14 @@ export default function PartnerPortal({ businessName }: { businessName: string }
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#E7E8EA] bg-[#FAFAF9]">
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">كود الإحالة</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">العميل</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">السيارة</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">الرقم التسلسلي</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">الحجم</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">الحالة</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">التاريخ</th>
+                  <tr className="border-b border-[#991B1B] bg-[#991B1B]">
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">كود الإحالة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">العميل</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">السيارة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">الرقم التسلسلي</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">الحجم</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">الحالة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">التاريخ</th>
                   </tr>
                 </thead>
                 <tbody>
