@@ -89,6 +89,7 @@ export interface BookingReferralInfo {
   car_model: string | null
   car_year: number | null
   car_color: string | null
+  plate_number: string | null
 }
 
 /** Referral staging data attached to a booking, so every booking lives in one list. */
@@ -99,9 +100,15 @@ async function getReferralInfoMap(
   const ids = [...new Set(referralIds.filter(Boolean))]
   if (ids.length === 0) return {}
 
-  const selectFull = 'id, referral_code, status, vin, size, car_make, car_model, car_year, car_color, dealer_id'
+  const selectFull = 'id, referral_code, status, vin, size, car_make, car_model, car_year, car_color, plate_number, dealer_id'
   let refs: any[] | null = (await admin.from('referrals').select(selectFull).in('id', ids)).data
-  // Migration 059 not applied yet: retry without the staging columns.
+  // Migration 060/059 not applied yet: retry without the newer columns.
+  if (!refs) {
+    refs = (await admin
+      .from('referrals')
+      .select('id, referral_code, status, vin, size, car_make, car_model, car_year, car_color, dealer_id')
+      .in('id', ids)).data
+  }
   if (!refs) {
     refs = (await admin
       .from('referrals')
@@ -130,6 +137,7 @@ async function getReferralInfoMap(
       car_model: r.car_model ?? null,
       car_year: r.car_year ?? null,
       car_color: r.car_color ?? null,
+      plate_number: r.plate_number ?? null,
     }
   }
   return map

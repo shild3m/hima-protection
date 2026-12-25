@@ -211,7 +211,7 @@ export default function ReferralsManager() {
         <h1 className="text-xl sm:text-2xl font-bold text-[#111214] flex items-center gap-2">
           <FaHandshake className="text-[#DC2626]" /> الإحالات
         </h1>
-        <p className="text-[#62666D] text-sm mt-1">متابعة الشركاء المسجّلين، أعداد عملائهم، وكل الإحالات من مكان واحد</p>
+        <p className="text-[#62666D] text-sm mt-1">متابعة الشركاء المسجّلين، و الإحالات</p>
       </div>
 
       {notification && (

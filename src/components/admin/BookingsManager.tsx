@@ -68,6 +68,7 @@ status: string
     car_model: string | null
     car_year: number | null
     car_color: string | null
+    plate_number?: string | null
   } | null
  customer?: { id: string; full_name: string; phone: string }
  vehicle?: { id: string; make: string; model: string; year: number | null; plate_number: string | null }
@@ -247,7 +248,7 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  // Car data is completed when a booking enters service — that is the exact
  // moment a vehicle gets registered (serial number = identity).
  const [vehiclePrompt, setVehiclePrompt] = useState<{ bookingId: string } | null>(null)
- const [vehicleForm, setVehicleForm] = useState({ vin: '', make: '', model: '', size: 'medium', year: '', color: '', plate: '' })
+ const [vehicleForm, setVehicleForm] = useState({ vin: '', make: '', model: '', size: 'medium', year: '', color: '', plateLetters: '', plateDigits: '' })
  const [vehicleFormErrors, setVehicleFormErrors] = useState<Record<string, string>>({})
  const [vehicleSubmitting, setVehicleSubmitting] = useState(false)
  const pendingVehicleRef = useRef<{ bookingId: string; input: VehicleCompletionInput } | null>(null)
@@ -503,6 +504,8 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     // the admin can confirm or edit it; the serial check on submit links an
     // existing car or registers exactly one vehicle.
     const ref = booking.referral
+    const refPlate = (ref?.plate_number || '').trim()
+    const refPlateParts = refPlate ? refPlate.split(/\s+/) : []
     setVehicleForm({
       vin: ref?.vin || '',
       make: ref?.car_make || '',
@@ -510,7 +513,8 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
       size: ref?.size || 'medium',
       year: ref?.car_year ? String(ref.car_year) : '',
       color: ref?.car_color || '',
-      plate: '',
+      plateLetters: refPlateParts[0] || '',
+      plateDigits: (refPlateParts.slice(1).join('') || '').replace(/[^0-9]/g, '').slice(0, 4),
     })
     setVehicleFormErrors({})
     pendingVehicleStatusRef.current = newStatus as 'in_progress' | 'completed'
@@ -619,7 +623,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
         size: (vehicleForm.size === 'small' || vehicleForm.size === 'large' ? vehicleForm.size : 'medium'),
         year: yearNum,
         color: vehicleForm.color.trim() || null,
-        plate_number: vehicleForm.plate.trim() || null,
+        plate_number: ((vehicleForm.plateLetters.trim() + ' ' + vehicleForm.plateDigits.trim()).trim()) || null,
       },
     }
     // Keep the popup open while the stock check runs: on a shortage the error
@@ -2375,137 +2379,202 @@ return (
 
   {vehiclePrompt && (() => {
    const promptReferral = bookings.find(b => b.id === vehiclePrompt.bookingId)?.referral
+   const plateLetterMap: Record<string,string> = {A:'ا',B:'ب',J:'ح',D:'د',R:'ر',S:'س',X:'ص',T:'ط',E:'ع',G:'ق',K:'ك',L:'ل',M:'م',N:'ن',H:'هـ',U:'و',V:'ى'}
+   const normalizeLetters = (raw: string) => Array.from((raw || '').replace(/[ً-ٰٟ]/g, '')).map(ch => {
+     if (/[A-Za-z]/.test(ch)) return plateLetterMap[ch.toUpperCase()] || ''
+     if (/[ء-ي]/.test(ch)) return ch
+     return ''
+   }).filter(Boolean).slice(0, 3).join(' ')
+   const normalizeDigits = (raw: string) => (raw || '').replace(/[^0-9]/g, '').slice(0, 4)
+   const platePreview = ((vehicleForm.plateLetters || '').trim() + ' ' + (vehicleForm.plateDigits || '').trim()).trim()
    return (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setVehiclePrompt(null)}>
-    <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-      <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
-        <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
-          <FaCar className="text-[#DC2626] text-sm" />
-          {promptReferral ? 'تأكيد بيانات سيارة الشريك' : 'أكمل بيانات السيارة'}
-        </h3>
-        <button onClick={() => setVehiclePrompt(null)} aria-label="إغلاق" className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }}>
+    <div className="bg-white border border-[#E7E8EA] rounded-3xl w-full max-w-2xl shadow-2xl max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div className="px-6 py-5 border-b border-[#F1F2F3] flex items-start justify-between gap-4 bg-gradient-to-l from-[#FCFCFB] to-white rounded-t-3xl">
+        <div className="flex items-start gap-3">
+          <span className="w-11 h-11 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#C4121A] flex items-center justify-center shrink-0">
+            <FaCar className="text-base" />
+          </span>
+          <div>
+            <h3 className="text-base font-black text-[#111214]">{promptReferral ? 'تأكيد بيانات سيارة الشريك' : 'أكمل بيانات السيارة'}</h3>
+            <p className="text-[11px] text-[#9A9DA3] mt-1 leading-relaxed">
+              {promptReferral ? 'راجع بيانات الشريك وأكّدها قبل تحويل الحالة. يمكنك تعديل أي حقل عند الحاجة.' : 'أكمل بيانات السيارة للمتابعة.'}
+            </p>
+          </div>
+        </div>
+        <button onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }} aria-label="إغلاق" className="text-[#62666D] hover:text-[#111214] p-2 rounded-xl hover:bg-[#F7F7F5] transition-all shrink-0">
           <FaTimes className="text-sm" />
         </button>
       </div>
 
-      <div className="px-5 py-5 space-y-3">
+      <div className="px-6 py-5 space-y-5">
         {promptReferral && (
-          <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3.5 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-black text-[#B45309]">
-              <FaHandshake className="text-xs shrink-0" />
-              <span>بيانات أرسلها الشريك — أكّدها أو عدّلها قبل المتابعة</span>
+          <div className="bg-[#FFFCF5] border border-[#FDE68A] rounded-2xl p-4 space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-black text-[#B45309]">
+                <span className="w-7 h-7 rounded-lg bg-[#FEF3C7] flex items-center justify-center"><FaHandshake className="text-[11px]" /></span>
+                <span>بيانات مرسلة من الشريك</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] font-bold">
+                <span className="bg-white border border-[#FDE68A] text-[#92400E] rounded-lg px-2.5 py-1" dir="ltr">{promptReferral.referral_code}</span>
+                {promptReferral.dealer_name && <span className="bg-white border border-[#FDE68A] text-[#62666D] rounded-lg px-2.5 py-1">{promptReferral.dealer_name}</span>}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold text-[#62666D]">
-              <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1" dir="ltr">{promptReferral.referral_code}</span>
-              {promptReferral.dealer_name && <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1">{promptReferral.dealer_name}</span>}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="bg-white border border-[#F3E8C7] rounded-xl p-3">
+                <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">السيارة</p>
+                <p className="text-sm font-bold text-[#111214]">{[promptReferral.car_make, promptReferral.car_model, promptReferral.car_year, promptReferral.car_color].filter(Boolean).join(' ') || '—'}</p>
+              </div>
+              <div className="bg-white border border-[#F3E8C7] rounded-xl p-3">
+                <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">الرقم التسلسلي / الحجم</p>
+                <p className="text-sm font-bold text-[#111214]" dir="ltr">{promptReferral.vin || '—'}</p>
+                <p className="text-[11px] text-[#62666D] mt-0.5">الحجم: {promptReferral.size === 'small' ? 'صغير' : promptReferral.size === 'large' ? 'كبير' : promptReferral.size === 'medium' ? 'متوسط' : '—'}</p>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold text-[#62666D]">
-              <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1">التسلسلي: <span dir="ltr">{promptReferral.vin || '—'}</span></span>
-              <span className="bg-white border border-[#FDE68A] rounded-lg px-2 py-1">الحجم: {promptReferral.size === 'small' ? 'صغير' : promptReferral.size === 'large' ? 'كبير' : promptReferral.size === 'medium' ? 'متوسط' : '—'}</span>
-              <span className="col-span-2 bg-white border border-[#FDE68A] rounded-lg px-2 py-1">
-                {[promptReferral.car_make, promptReferral.car_model, promptReferral.car_year, promptReferral.car_color].filter(Boolean).join(' ') || 'بيانات السيارة غير محددة'}
-              </span>
+
+            <div className="bg-white border border-[#F3E8C7] rounded-xl p-3 flex flex-col items-center gap-2">
+              <p className="text-[10px] font-bold text-[#9A9DA3]">رقم اللوحة</p>
+              {promptReferral.plate_number ? (
+                <div className="w-full max-w-[260px]"><SaudiPlate plate={promptReferral.plate_number} /></div>
+              ) : (
+                <span className="text-xs font-bold text-[#9A9DA3]">غير مسجلة</span>
+              )}
             </div>
           </div>
         )}
-        <div>
-          <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الرقم التسلسلي *</label>
-          <input
-            type="text"
-            dir="ltr"
-            maxLength={32}
-            value={vehicleForm.vin}
-            onChange={e => { setVehicleForm(p => ({ ...p, vin: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, vin: '' })) }}
-            inputMode="numeric"
-            className={`w-full bg-white border ${vehicleFormErrors.vin ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-            placeholder="أرقام فقط"
-           autoComplete="off"/>
-          {vehicleFormErrors.vin && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.vin}</p>}
-        </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black text-[#111214]">بيانات السيارة للتسجيل</span>
+            <span className="flex-1 h-px bg-[#F1F2F3]" />
+          </div>
+
           <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الشركة الصانعة *</label>
+            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الرقم التسلسلي *</label>
             <input
               type="text"
-              value={vehicleForm.make}
-              onChange={e => { setVehicleForm(p => ({ ...p, make: e.target.value })); setVehicleFormErrors(err => ({ ...err, make: '' })) }}
-              className={`w-full bg-white border ${vehicleFormErrors.make ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-              placeholder="تويوتا"
-             autoComplete="off"/>
-            {vehicleFormErrors.make && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.make}</p>}
-          </div>
-          <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">نوع السيارة *</label>
-            <input
-              type="text"
-              value={vehicleForm.model}
-              onChange={e => { setVehicleForm(p => ({ ...p, model: e.target.value })); setVehicleFormErrors(err => ({ ...err, model: '' })) }}
-              className={`w-full bg-white border ${vehicleFormErrors.model ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-              placeholder="كامري"
-             autoComplete="off"/>
-            {vehicleFormErrors.model && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.model}</p>}
-          </div>
-          <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الحجم</label>
-            <SelectList
-              value={String(vehicleForm.size)}
-              onChange={v => setVehicleForm(p => ({ ...p, size: v }))}
-              options={[{ value: 'small', label: 'صغير' }, { value: 'medium', label: 'متوسط' }, { value: 'large', label: 'كبير' }]}
-              ariaLabel="الحجم"
-              portal
-            />
-          </div>
-          <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">سنة الصنع</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
               dir="ltr"
-              value={vehicleForm.year}
-              onChange={e => { setVehicleForm(p => ({ ...p, year: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, year: '' })) }}
-              className={`w-full bg-white border ${vehicleFormErrors.year ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-              placeholder="2024"
+              maxLength={32}
+              value={vehicleForm.vin}
+              onChange={e => { setVehicleForm(p => ({ ...p, vin: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, vin: '' })) }}
+              inputMode="numeric"
+              className={`w-full bg-white border ${vehicleFormErrors.vin ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all`}
+              placeholder="أرقام فقط"
              autoComplete="off"/>
-            {vehicleFormErrors.year && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.year}</p>}
+            {vehicleFormErrors.vin && <p className="text-[#DC2626] text-xs mt-1.5 font-bold">{vehicleFormErrors.vin}</p>}
           </div>
-          <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">اللون</label>
-            <input
-              type="text"
-              value={vehicleForm.color}
-              onChange={e => setVehicleForm(p => ({ ...p, color: e.target.value }))}
-              className={`w-full bg-white border ${vehicleFormErrors.color ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all`}
-              placeholder="أبيض"
-             autoComplete="off"/>
-            {vehicleFormErrors.color && <p className="text-[#DC2626] text-xs mt-1.5">{vehicleFormErrors.color}</p>}
-          </div>
-          <div>
-            <label className="text-xs font-bold text-[#62666D] mb-1.5 block">رقم اللوحة</label>
-            <input
-              type="text"
-              value={vehicleForm.plate}
-              onChange={e => setVehicleForm(p => ({ ...p, plate: e.target.value }))}
-              className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] transition-all"
-              placeholder="أ ب ج 1234"
-             autoComplete="off"/>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الشركة الصانعة *</label>
+              <input
+                type="text"
+                value={vehicleForm.make}
+                onChange={e => { setVehicleForm(p => ({ ...p, make: e.target.value })); setVehicleFormErrors(err => ({ ...err, make: '' })) }}
+                className={`w-full bg-white border ${vehicleFormErrors.make ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all`}
+                placeholder="تويوتا"
+               autoComplete="off"/>
+              {vehicleFormErrors.make && <p className="text-[#DC2626] text-xs mt-1.5 font-bold">{vehicleFormErrors.make}</p>}
+            </div>
+            <div>
+              <label className="text-xs font-bold text-[#62666D] mb-1.5 block">نوع السيارة *</label>
+              <input
+                type="text"
+                value={vehicleForm.model}
+                onChange={e => { setVehicleForm(p => ({ ...p, model: e.target.value })); setVehicleFormErrors(err => ({ ...err, model: '' })) }}
+                className={`w-full bg-white border ${vehicleFormErrors.model ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all`}
+                placeholder="كامري"
+               autoComplete="off"/>
+              {vehicleFormErrors.model && <p className="text-[#DC2626] text-xs mt-1.5 font-bold">{vehicleFormErrors.model}</p>}
+            </div>
+            <div>
+              <label className="text-xs font-bold text-[#62666D] mb-1.5 block">الحجم</label>
+              <SelectList
+                value={String(vehicleForm.size)}
+                onChange={v => setVehicleForm(p => ({ ...p, size: v }))}
+                options={[{ value: 'small', label: 'صغير' }, { value: 'medium', label: 'متوسط' }, { value: 'large', label: 'كبير' }]}
+                ariaLabel="الحجم"
+                portal
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-[#62666D] mb-1.5 block">سنة الصنع</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                dir="ltr"
+                value={vehicleForm.year}
+                onChange={e => { setVehicleForm(p => ({ ...p, year: e.target.value.replace(/[^0-9]/g, '') })); setVehicleFormErrors(err => ({ ...err, year: '' })) }}
+                className={`w-full bg-white border ${vehicleFormErrors.year ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all`}
+                placeholder="2024"
+               autoComplete="off"/>
+              {vehicleFormErrors.year && <p className="text-[#DC2626] text-xs mt-1.5 font-bold">{vehicleFormErrors.year}</p>}
+            </div>
+            <div>
+              <label className="text-xs font-bold text-[#62666D] mb-1.5 block">اللون</label>
+              <input
+                type="text"
+                value={vehicleForm.color}
+                onChange={e => setVehicleForm(p => ({ ...p, color: e.target.value }))}
+                className={`w-full bg-white border ${vehicleFormErrors.color ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10' : 'border-[#E7E8EA]'} rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all`}
+                placeholder="أبيض"
+               autoComplete="off"/>
+              {vehicleFormErrors.color && <p className="text-[#DC2626] text-xs mt-1.5 font-bold">{vehicleFormErrors.color}</p>}
+            </div>
+            <div className="sm:col-span-2">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">حروف اللوحة</label>
+                  <input
+                    type="text"
+                    value={vehicleForm.plateLetters}
+                    onChange={e => setVehicleForm(p => ({ ...p, plateLetters: normalizeLetters(e.target.value) }))}
+                    className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all"
+                    placeholder="أ ب ج"
+                    autoComplete="off"
+                    maxLength={6}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-[#62666D] mb-1.5 block">رقم اللوحة</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={vehicleForm.plateDigits}
+                    onChange={e => setVehicleForm(p => ({ ...p, plateDigits: normalizeDigits(e.target.value) }))}
+                    className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] text-left focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 transition-all"
+                    placeholder="1234"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
+              {platePreview && (
+                <div className="mt-3 bg-[#FBFBFA] border border-[#E7E8EA] rounded-xl p-3 flex flex-col items-center gap-2">
+                  <p className="text-[10px] font-bold text-[#9A9DA3]">معاينة اللوحة</p>
+                  <div className="w-full max-w-[260px]"><SaudiPlate plate={platePreview} /></div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="px-6 pb-6 pt-2 flex gap-3">
-        <button onClick={submitVehiclePrompt} disabled={vehicleSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+      <div className="px-6 py-4 border-t border-[#F1F2F3] bg-[#FCFCFB] rounded-b-3xl flex items-center gap-3">
+        <button onClick={submitVehiclePrompt} disabled={vehicleSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
           {vehicleSubmitting ? (
             <>
               <FaSpinner className="animate-spin text-xs" />
-              جاري التحقق من المخزون...
+              جاري التحقق...
             </>
           ) : (
             promptReferral ? 'تأكيد ومتابعة' : 'متابعة'
           )}
         </button>
-        <button onClick={() => setVehiclePrompt(null)} disabled={vehicleSubmitting} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+        <button onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }} disabled={vehicleSubmitting} className="px-5 py-2.5 bg-white hover:bg-[#F7F7F5] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
           إلغاء
         </button>
       </div>
