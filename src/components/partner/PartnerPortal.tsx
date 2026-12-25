@@ -230,32 +230,30 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-7 sm:py-8 space-y-6">
-        <section className="bg-white border border-[#E7E8EA] rounded-2xl shadow-sm overflow-hidden">
-          <div className="h-1 w-full bg-gradient-to-l from-[#C4121A] via-[#D93A40] to-[#F3D7D8]" />
-          <div className="p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#FCF5F5] border border-[#F3DADA] text-[#C4121A] flex items-center justify-center shrink-0">
-                <FaHandshake className="text-xl" />
-              </div>
-              <div>
-                <p className="text-[11px] font-bold text-[#9A9DA3] mb-1.5">بوابة الشركاء</p>
-                <h1 className="text-2xl sm:text-[30px] font-black tracking-tight text-[#111214]">إدارة العملاء والعمولات</h1>
-                <p className="text-sm text-[#6B6F76] mt-2 leading-relaxed">تابع عملاءك، حالة الإحالة، واستحقاق العمولة من مكان واحد.</p>
-              </div>
+        <section className="relative overflow-hidden rounded-3xl bg-[#141518] text-white p-7 sm:p-9 shadow-sm">
+          <div className="absolute inset-0 bg-gradient-to-l from-[#C4121A]/25 via-transparent to-transparent" />
+          <div className="absolute -left-16 -top-24 w-72 h-72 rounded-full bg-[#C4121A]/15 blur-3xl" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div>
+              <span className="inline-flex items-center gap-2 text-[11px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-3 py-1 mb-4">
+                <FaHandshake className="text-[10px]" /> بوابة الشركاء
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-black">إدارة العملاء والعمولات</h1>
+              <p className="text-sm text-[#A8ABB4] mt-2 leading-relaxed">تابع عملاءك، حالة الإحالة، واستحقاق العمولة من مكان واحد.</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:min-w-[420px]">
-              <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-xl px-4 py-3">
-                <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">الشريك</p>
-                <p className="text-sm font-black text-[#111214] truncate" title={businessName}>{businessName}</p>
+              <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 backdrop-blur-sm">
+                <p className="text-[10px] font-bold text-[#A8ABB4] mb-1">الشريك</p>
+                <p className="text-sm font-black text-white truncate" title={businessName}>{businessName}</p>
               </div>
-              <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-xl px-4 py-3">
-                <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">إجمالي العملاء</p>
-                <p className="text-sm font-black text-[#111214]">{referrals.length}</p>
+              <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 backdrop-blur-sm">
+                <p className="text-[10px] font-bold text-[#A8ABB4] mb-1">إجمالي العملاء</p>
+                <p className="text-sm font-black text-white">{referrals.length}</p>
               </div>
-              <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-xl px-4 py-3 col-span-2 sm:col-span-1">
-                <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">الحالة</p>
-                <p className="text-sm font-black text-[#047857] inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />نشط</p>
+              <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 backdrop-blur-sm col-span-2 sm:col-span-1">
+                <p className="text-[10px] font-bold text-[#A8ABB4] mb-1">الحالة</p>
+                <p className="text-sm font-black text-[#86EFAC] inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />نشط</p>
               </div>
             </div>
           </div>
