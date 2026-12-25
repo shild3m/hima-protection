@@ -155,8 +155,19 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    setFormErrors({})
    setFormModalError('')
    const errs: Record<string, string> = {}
-   if (!editingStaff && !formData.email.trim()) errs.email = 'البريد الإلكتروني مطلوب'
-   if (!formData.full_name.trim() || formData.full_name.trim().length < 2) errs.full_name = 'الاسم مطلوب (حرفين على الأقل)'
+   const email = formData.email.trim().toLowerCase()
+   const fullName = formData.full_name.trim().replace(/\s+/g, ' ')
+
+   if (!editingStaff) {
+     if (!email) errs.email = 'البريد الإلكتروني مطلوب'
+     else if (email.length > 254) errs.email = 'البريد الإلكتروني طويل جداً (254 حرف كحد أقصى)'
+     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'صيغة البريد الإلكتروني غير صحيحة'
+   }
+
+   if (!fullName) errs.full_name = 'الاسم الكامل مطلوب'
+   else if (fullName.length < 2) errs.full_name = 'الاسم يجب أن يكون حرفين على الأقل'
+   else if (fullName.length > 200) errs.full_name = 'الاسم طويل جداً (200 حرف كحد أقصى)'
+
    if (!formData.role_id) errs.role_id = 'يرجى اختيار الدور'
    if (Object.keys(errs).length > 0) { setFormErrors(errs); return }
    setFormSubmitting(true)
@@ -165,7 +176,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
        const { updateStaff } = await import('@/app/actions/staff')
         const roleChanged = formData.role_id !== editingStaff.role_id
         const result = await updateStaff(editingStaff.id, {
-          full_name: formData.full_name.trim(),
+          full_name: fullName,
           ...(roleChanged ? { role_id: formData.role_id } : {}),
         })
        if (result.success) {
@@ -177,13 +188,13 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
        }
      } else {
        const { createStaff } = await import('@/app/actions/staff')
-        const result = await createStaff({ email: formData.email.trim(), full_name: formData.full_name.trim(), role_id: formData.role_id, branch_id: formData.branch_id || null })
+        const result = await createStaff({ email, full_name: fullName, role_id: formData.role_id, branch_id: formData.branch_id || null })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم إنشاء الموظف بنجاح' })
          setShowForm(false)
          loadStaff(page)
          if (result.initialPassword) {
-           setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
+           setCreatedCredentials({ email, password: result.initialPassword })
          }
        } else {
          setFormModalError(result.error || 'حدث خطأ')
@@ -438,14 +449,41 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  {!editingStaff && (
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد الإلكتروني *</label>
- <input type="email" value={formData.email} onChange={e => setFormData(p => ({ ...p, email: e.target.value }))} className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="email@example.com" dir="ltr"  autoComplete="off"/>
- {formErrors.email && <p className="text-[#DC2626] text-xs mt-1">{formErrors.email}</p>}
+ <input
+   type="email"
+   required
+   maxLength={254}
+   value={formData.email}
+   onChange={e => { setFormData(p => ({ ...p, email: e.target.value.replace(/\s+/g, '').toLowerCase() })); setFormErrors(p => ({ ...p, email: '' })) }}
+   className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`}
+   placeholder="email@example.com"
+   dir="ltr"
+   autoComplete="off"
+   inputMode="email"
+ />
+ <div className="mt-1 flex items-center justify-between gap-2">
+   {formErrors.email ? <p className="text-[#DC2626] text-xs">{formErrors.email}</p> : <span />}
+   <span className="text-[10px] text-[#9A9DA3]" dir="ltr">{formData.email.trim().length}/254</span>
+ </div>
  </div>
  )}
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الاسم الكامل *</label>
- <input type="text" value={formData.full_name} onChange={e => setFormData(p => ({ ...p, full_name: e.target.value }))} className={`w-full bg-white border ${formErrors.full_name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="الاسم الكامل"  autoComplete="off"/>
- {formErrors.full_name && <p className="text-[#DC2626] text-xs mt-1">{formErrors.full_name}</p>}
+ <input
+   type="text"
+   required
+   minLength={2}
+   maxLength={200}
+   value={formData.full_name}
+   onChange={e => { setFormData(p => ({ ...p, full_name: e.target.value.replace(/\s+/g, ' ') })); setFormErrors(p => ({ ...p, full_name: '' })) }}
+   className={`w-full bg-white border ${formErrors.full_name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`}
+   placeholder="الاسم الكامل"
+   autoComplete="off"
+ />
+ <div className="mt-1 flex items-center justify-between gap-2">
+   {formErrors.full_name ? <p className="text-[#DC2626] text-xs">{formErrors.full_name}</p> : <span />}
+   <span className="text-[10px] text-[#9A9DA3]">{formData.full_name.trim().length}/200</span>
+ </div>
  </div>
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الدور *</label>
