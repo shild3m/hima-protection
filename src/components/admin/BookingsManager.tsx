@@ -2429,7 +2429,7 @@ return (
               <div className="bg-white border border-[#F3E8C7] rounded-xl p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-[10px] font-bold text-[#9A9DA3]">الرقم التسلسلي</p>
-                  <p className="text-sm font-black text-[#111214] tabular-nums" dir="ltr">{promptReferral.vin || '—'}</p>
+                  <p className="text-sm text-[#111214] tabular-nums" dir="ltr">{promptReferral.vin || '—'}</p>
                 </div>
                 <div className="border-t border-dashed border-[#F1E8D2]" />
                 <div className="flex items-center justify-between gap-3">
