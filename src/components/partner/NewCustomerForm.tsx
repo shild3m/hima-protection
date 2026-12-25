@@ -323,25 +323,27 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                     {errors.vin && <p className="text-[11px] font-bold text-[#DC2626] mt-1">{errors.vin}</p>}
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">رقم اللوحة *</label>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <p className="text-[10px] font-bold text-[#62666D] mb-1">حروف اللوحة</p>
+                        <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">حروف اللوحة *</label>
                         <input
                           type="text"
+                          required
                           value={form.plate_letters}
                           onChange={e => { setForm(p => ({ ...p, plate_letters: normalizePlateLetters(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
-                          placeholder="ادخل رقم اللوحة"
+                          placeholder="ادخل حروف اللوحة"
                           className={inputClass('plate')}
                           autoComplete="off"
                           maxLength={6}
                         />
                       </div>
                       <div>
+                        <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">رقم اللوحة *</label>
                         <input
                           type="text"
                           dir="ltr"
                           inputMode="numeric"
+                          required
                           value={form.plate_digits}
                           onChange={e => { setForm(p => ({ ...p, plate_digits: normalizePlateDigits(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
                           placeholder="ادخل رقم اللوحة"
@@ -349,7 +351,6 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                           autoComplete="off"
                           maxLength={4}
                         />
-                        <p className="text-[10px] text-[#9A9DA3] mt-1">حتى 4 أرقام</p>
                       </div>
                     </div>
                     {errors.plate && <p className="text-[11px] font-bold text-[#DC2626] mt-1.5">{errors.plate}</p>}

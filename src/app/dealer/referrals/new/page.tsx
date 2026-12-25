@@ -258,10 +258,9 @@ export default function NewReferralPage() {
           </div>
 
           <div>
-            <label className="label-light block text-sm mb-1">رقم اللوحة * (3 حروف + حتى 4 أرقام)</label>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-[10px] font-bold text-[#62666D] mb-1">حروف اللوحة</p>
+                <label className="label-light block text-sm mb-1">حروف اللوحة *</label>
                 <input
                   type="text"
                   required
@@ -278,26 +277,29 @@ export default function NewReferralPage() {
                     setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
                   }}
                   className="input-light w-full rounded-xl px-4 py-2.5"
+                  placeholder="ادخل حروف اللوحة"
+                  autoComplete="off"
+                />
+              </div>
+              <div>
+                <label className="label-light block text-sm mb-1">رقم اللوحة *</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  inputMode="numeric"
+                  required
+                  maxLength={4}
+                  value={(form.plate_number.split(' ')[1] || '').replace(/[^0-9]/g, '').slice(0,4)}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/[^0-9]/g, '').slice(0,4);
+                    const letters = (form.plate_number.split(' ')[0] || '');
+                    setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
+                  }}
+                  className="input-light w-full rounded-xl px-4 py-2.5 text-left"
                   placeholder="ادخل رقم اللوحة"
                   autoComplete="off"
                 />
               </div>
-              <input
-                type="text"
-                dir="ltr"
-                inputMode="numeric"
-                required
-                maxLength={4}
-                value={(form.plate_number.split(' ')[1] || '').replace(/[^0-9]/g, '').slice(0,4)}
-                onChange={(e) => {
-                  const digits = e.target.value.replace(/[^0-9]/g, '').slice(0,4);
-                  const letters = (form.plate_number.split(' ')[0] || '');
-                  setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
-                }}
-                className="input-light w-full rounded-xl px-4 py-2.5 text-left"
-                placeholder="ادخل رقم اللوحة"
-                autoComplete="off"
-              />
             </div>
           </div>
 
