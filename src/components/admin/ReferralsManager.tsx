@@ -427,6 +427,13 @@ export default function ReferralsManager() {
                 <InfoRow icon={<FaHandshake className="text-[#0891B2] text-[11px]" />} label="عدد الخدمات" value={String(selected.referral_services?.length || 0)} />
               </div>
 
+              {selected.plate_number && (
+                <div className="bg-[#FBFBFA] border border-[#E7E8EA] rounded-xl p-4 flex flex-col items-center gap-2">
+                  <p className="text-[10px] font-bold text-[#9A9DA3]">رقم اللوحة</p>
+                  <SaudiPlate plate={selected.plate_number} />
+                </div>
+              )}
+
               {selected.notes && (
                 <div className="bg-[#FBFBFA] border border-[#E7E8EA] rounded-xl p-4">
                   <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">ملاحظات</p>

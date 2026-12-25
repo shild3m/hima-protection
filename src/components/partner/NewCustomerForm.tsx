@@ -421,9 +421,6 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                   </div>
                 </div>
                 {errors.car && <p className="text-[11px] font-bold text-[#DC2626]">{errors.car}</p>}
-                <p className="text-[11px] text-[#9A9DA3] leading-relaxed">
-                  الشركة الصانعة ونوع السيارة واللون بالحروف العربية فقط. الرقم التسلسلي والحجم يُستخدمان عند تسجيل السيارة في الحجز، ولا تُنشأ سيارة مكررة.
-                </p>
               </section>
 
               <div>
