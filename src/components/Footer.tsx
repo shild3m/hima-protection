@@ -59,7 +59,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
           {/* Brand Column */}
           <div className="lg:col-span-1">
             <Link href="/" className="inline-flex items-center mb-4" aria-label="عنوان الحماية - الرئيسية">
-              <Image src="/hima-logo.png" alt="عنوان الحماية" width={140} height={52} className="h-12 w-auto object-contain" />
+              <Image src="/hima-logo.png" alt="عنوان الحماية" width={170} height={64} className="h-14 sm:h-16 w-auto object-contain" />
             </Link>
             <p className="text-[#A0A0B8] text-sm leading-relaxed mb-4">
               شركة متخصصة في خدمات حماية السيارات بأعلى معايير الجودة العالمية. نحافظ على قيمة سيارتك ومظهرها.

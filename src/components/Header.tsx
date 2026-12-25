@@ -69,7 +69,7 @@ export default function Header() {
               className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-[#C4121A] focus-visible:outline-offset-2 rounded-lg"
               aria-label="عنوان الحماية - الرئيسية"
             >
-              <Image src="/hima-logo.png" alt="عنوان الحماية" width={120} height={44} className="h-10 sm:h-11 w-auto object-contain" priority />
+              <Image src="/hima-logo.png" alt="عنوان الحماية" width={150} height={56} className="h-12 sm:h-14 w-auto object-contain" priority />
             </Link>
 
             {/* Desktop Nav */}
@@ -173,7 +173,7 @@ export default function Header() {
               onClick={() => setIsOpen(false)}
               aria-label="عنوان الحماية - الرئيسية"
             >
-              <Image src="/hima-logo.png" alt="عنوان الحماية" width={110} height={40} className="h-9 w-auto object-contain" />
+              <Image src="/hima-logo.png" alt="عنوان الحماية" width={130} height={48} className="h-10 w-auto object-contain" />
             </Link>
             <button
               onClick={() => setIsOpen(false)}
