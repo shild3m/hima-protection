@@ -315,43 +315,60 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[#E7E8EA] bg-[#FAFAF9]">
-                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">كود الإحالة</th>
-                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">العميل</th>
-                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">السيارة</th>
-                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">الحالة</th>
-                    <th className="text-right px-5 py-3 text-[11px] font-bold text-[#62666D]">التاريخ</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">كود الإحالة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">العميل</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">السيارة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">الرقم التسلسلي</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">الحجم</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">الحالة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-[#62666D]">التاريخ</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {customers.map(c => (
-                    <tr key={c.id} className="border-b border-[#F1F2F3] hover:bg-[#FAFAF9] transition-colors">
-                      <td className="px-5 py-3.5 font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
-                      <td className="px-5 py-3.5">
-                        <div className="font-bold text-[#111214]">{c.customer_name}</div>
-                        <div className="text-[11px] text-[#9A9DA3] flex items-center gap-1.5" dir="ltr"><FaPhone className="text-[9px]" />{c.customer_phone}</div>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-[#62666D]">
-                        <div className="flex items-center gap-1.5">
-                          <FaCar className="text-[10px] text-[#9A9DA3] shrink-0" />
-                          <span>{[c.car_make, c.car_model, c.car_year, c.car_color].filter(Boolean).join(' ') || '—'}</span>
-                        </div>
-                        {(c.vin || c.size) && (
-                          <div className="flex flex-wrap gap-1.5 mt-1">
-                            {c.vin && <span className="bg-[#F7F7F5] rounded-lg px-2 py-0.5 font-bold text-[#62666D]" dir="ltr">{c.vin}</span>}
-                            {c.size && <span className="bg-[#F7F7F5] rounded-lg px-2 py-0.5 font-bold text-[#62666D]">{SIZE_LABELS[c.size] || c.size}</span>}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${REFERRAL_BADGE[c.status] || 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]'}`}>
-                          {REFERRAL_LABELS[c.status] || c.status}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-[#62666D] whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#9A9DA3]" />{new Date(c.created_at).toLocaleDateString('en-GB')}</span>
-                      </td>
-                    </tr>
-                  ))}
+                  {customers.map(c => {
+                    const car = [c.car_make, c.car_model, c.car_year, c.car_color].filter(Boolean).join(' ')
+                    return (
+                      <tr key={c.id} className="border-b border-[#F1F2F3] hover:bg-[#FAFAF9] transition-colors">
+                        <td className="px-4 py-3.5 text-center font-bold text-[#111214] whitespace-nowrap" dir="ltr">{c.referral_code}</td>
+                        <td className="px-4 py-3.5 text-center">
+                          <div className="font-bold text-[#111214]">{c.customer_name}</div>
+                          <div className="text-[11px] text-[#9A9DA3] inline-flex items-center justify-center gap-1.5" dir="ltr"><FaPhone className="text-[9px]" />{c.customer_phone}</div>
+                        </td>
+                        <td className="px-4 py-3.5 text-center text-xs text-[#62666D]">
+                          {car ? (
+                            <span className="inline-flex items-center justify-center gap-1.5">
+                              <FaCar className="text-[10px] text-[#9A9DA3] shrink-0" />
+                              <span>{car}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[#9A9DA3]">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          {c.vin ? (
+                            <span className="inline-block bg-[#F7F7F5] rounded-lg px-2 py-0.5 text-xs font-bold text-[#62666D]" dir="ltr">{c.vin}</span>
+                          ) : (
+                            <span className="text-xs text-[#9A9DA3]">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          {c.size ? (
+                            <span className="inline-block bg-[#F7F7F5] rounded-lg px-2 py-0.5 text-xs font-bold text-[#62666D]">{SIZE_LABELS[c.size] || c.size}</span>
+                          ) : (
+                            <span className="text-xs text-[#9A9DA3]">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${REFERRAL_BADGE[c.status] || 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]'}`}>
+                            {REFERRAL_LABELS[c.status] || c.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-center text-xs text-[#62666D] whitespace-nowrap">
+                          <span className="inline-flex items-center justify-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#9A9DA3]" />{new Date(c.created_at).toLocaleDateString('en-GB')}</span>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

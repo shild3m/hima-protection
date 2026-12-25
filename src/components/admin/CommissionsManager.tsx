@@ -475,26 +475,26 @@ export default function CommissionsManager() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الوكيل</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الإحالات</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">مكتملة</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">قيد الانتظار</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">معتمدة</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">مدفوعة</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الإجمالي</th>
+                    <tr className="border-b border-[#991B1B] bg-[#991B1B]">
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الوكيل</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الإحالات</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">مكتملة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">قيد الانتظار</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">معتمدة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">مدفوعة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الإجمالي</th>
                     </tr>
                   </thead>
                   <tbody>
                     {report.map(r => (
                       <tr key={r.dealer_id} className="border-b border-[#E7E8EA] hover:bg-[#F7F7F5]/50">
-                        <td className="px-4 py-3 font-bold text-[#111214]">{r.dealer_name}</td>
-                        <td className="px-4 py-3 text-[#62666D]">{r.total_referrals}</td>
-                        <td className="px-4 py-3 text-[#62666D]">{r.completed_referrals}</td>
-                        <td className="px-4 py-3 text-[#D97706] font-bold" dir="ltr">{money(r.pending_amount)}</td>
-                        <td className="px-4 py-3 text-[#2563EB] font-bold" dir="ltr">{money(r.approved_amount)}</td>
-                        <td className="px-4 py-3 text-[#059669] font-bold" dir="ltr">{money(r.paid_amount)}</td>
-                        <td className="px-4 py-3 font-black text-[#111214]" dir="ltr">{money(r.total_amount)}</td>
+                        <td className="px-4 py-3 text-center font-bold text-[#111214]">{r.dealer_name}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D]">{r.total_referrals}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D]">{r.completed_referrals}</td>
+                        <td className="px-4 py-3 text-center text-[#D97706] font-bold" dir="ltr">{money(r.pending_amount)}</td>
+                        <td className="px-4 py-3 text-center text-[#2563EB] font-bold" dir="ltr">{money(r.approved_amount)}</td>
+                        <td className="px-4 py-3 text-center text-[#059669] font-bold" dir="ltr">{money(r.paid_amount)}</td>
+                        <td className="px-4 py-3 text-center font-black text-[#111214]" dir="ltr">{money(r.total_amount)}</td>
                       </tr>
                     ))}
                   </tbody>
