@@ -66,13 +66,10 @@ export default function Header() {
             {/* Logo */}
             <Link
               href="/"
-              className="flex items-center gap-3 text-white font-bold text-xl focus-visible:outline-2 focus-visible:outline-[#C4121A] focus-visible:outline-offset-2 rounded-lg"
+              className="inline-flex items-center focus-visible:outline-2 focus-visible:outline-[#C4121A] focus-visible:outline-offset-2 rounded-lg"
               aria-label="عنوان الحماية - الرئيسية"
             >
-              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shadow-lg shadow-[#C4121A]/10 shrink-0">
-                <Image src="/hima-logo.png" alt="عنوان الحماية" width={36} height={36} className="w-full h-full object-contain" priority />
-              </div>
-              <span className="hidden sm:block font-black tracking-tight text-lg">عنوان الحماية</span>
+              <Image src="/hima-logo.png" alt="عنوان الحماية" width={120} height={44} className="h-10 sm:h-11 w-auto object-contain" priority />
             </Link>
 
             {/* Desktop Nav */}
@@ -172,13 +169,11 @@ export default function Header() {
           <div className="flex items-center justify-between px-5 h-16 border-b border-white/[0.06]">
             <Link
               href="/"
-              className="flex items-center gap-2.5 text-white font-bold text-lg"
+              className="inline-flex items-center"
               onClick={() => setIsOpen(false)}
+              aria-label="عنوان الحماية - الرئيسية"
             >
-              <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shrink-0">
-                <Image src="/hima-logo.png" alt="عنوان الحماية" width={32} height={32} className="w-full h-full object-contain" />
-              </div>
-              <span className="font-black">عنوان الحماية</span>
+              <Image src="/hima-logo.png" alt="عنوان الحماية" width={110} height={40} className="h-9 w-auto object-contain" />
             </Link>
             <button
               onClick={() => setIsOpen(false)}
