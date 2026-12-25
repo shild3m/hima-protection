@@ -62,7 +62,11 @@ function normalizePlateLetters(raw: string): string {
     }
     // ignore anything else
   }
-  return out.filter(Boolean).slice(0, 3).join('')
+  // Store as spaced Arabic letters for readability; SaudiPlate accepts spaced input.
+  return out.filter(Boolean).slice(0, 3).join(' ')
+}
+function plateLettersLatin(arLetters: string): string {
+  return Array.from((arLetters || '').replace(/\s+/g, '')).map(ch => PLATE_AR_TO_LAT[ch] || '').filter(Boolean).join(' ')
 }
 function normalizePlateDigits(raw: string): string {
   // Digits only (0-9), max 4.
@@ -331,11 +335,14 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                           required
                           value={form.plate_letters}
                           onChange={e => { setForm(p => ({ ...p, plate_letters: normalizePlateLetters(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
-                          placeholder="ادخل حروف اللوحة"
+                          placeholder="ادخل حروف اللوحة (عربي أو إنجليزي)"
                           className={inputClass('plate')}
                           autoComplete="off"
                           maxLength={6}
                         />
+                        {form.plate_letters && (
+                          <p className="text-[10px] text-[#9A9DA3] mt-1" dir="ltr">EN: {plateLettersLatin(form.plate_letters)}</p>
+                        )}
                       </div>
                       <div>
                         <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">رقم اللوحة *</label>
