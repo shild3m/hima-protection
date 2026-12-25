@@ -67,6 +67,15 @@ const STATUS_LABELS: Record<CommissionStatus, string> = {
   cancelled: 'ملغاة',
 }
 
+// إخفاء البادئة الإنجليزية التلقائية التي تضيفها دالة إنشاء العمولة
+function cleanCommissionNotes(notes: string | null): string {
+  if (!notes) return ''
+  return notes
+    .replace(/^Created via rule:\s*/i, '')
+    .replace(/^Created via dealer default config\s*/i, '')
+    .trim()
+}
+
 const STATUS_BADGE: Record<CommissionStatus, string> = {
   pending: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
   approved: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
@@ -280,7 +289,7 @@ export default function CommissionsManager() {
             <FaExchangeAlt />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-[#111214]">العمولات والقواعد</h1>
+            <h1 className="text-lg sm:text-xl font-black text-[#111214]">القواعد والعمولات</h1>
             <p className="text-[#62666D] text-xs mt-0.5">إدارة القواعد، متابعة العمولات، واعتمادها وصرفها من مكان واحد</p>
           </div>
         </div>
@@ -389,30 +398,30 @@ export default function CommissionsManager() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الوكيل</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الإحالة</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الخدمة</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">النوع</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">المبلغ</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">الحالة</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">التاريخ</th>
-                      <th className="text-right px-4 py-3 text-xs font-bold text-[#62666D]">إجراء</th>
+                    <tr className="border-b border-[#DC2626] bg-[#DC2626]">
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الوكيل</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الإحالة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الخدمة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">النوع</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">المبلغ</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الحالة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">التاريخ</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">إجراء</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map(c => (
                       <tr key={c.id} className="border-b border-[#E7E8EA] hover:bg-[#F7F7F5]/50 transition-colors">
-                        <td className="px-4 py-3 font-bold text-[#111214]">{c.dealer?.business_name || '—'}</td>
-                        <td className="px-4 py-3 text-[#62666D] whitespace-nowrap" dir="ltr">{c.referral?.referral_code || '—'}</td>
-                        <td className="px-4 py-3 text-[#62666D]">{c.service?.name || '—'}</td>
-                        <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap">
+                        <td className="px-4 py-3 text-center font-bold text-[#111214]">{c.dealer?.business_name || '—'}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D] whitespace-nowrap" dir="ltr">{c.referral?.referral_code || '—'}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D]">{c.service?.name || '—'}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D] text-xs whitespace-nowrap">
                           {c.calculation_type === 'percentage' ? `${c.rate_value}%` : 'مبلغ ثابت'}
                         </td>
-                        <td className="px-4 py-3 font-black text-[#111214] whitespace-nowrap" dir="ltr">{money(c.calculated_amount)}</td>
-                        <td className="px-4 py-3">{statusBadge(c.status)}</td>
-                        <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-center font-black text-[#111214] whitespace-nowrap" dir="ltr">{money(c.calculated_amount)}</td>
+                        <td className="px-4 py-3 text-center">{statusBadge(c.status)}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D] text-xs whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
+                        <td className="px-4 py-3 text-center">
                           <button onClick={() => openDetails(c)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] text-xs font-bold text-[#111214] inline-flex items-center gap-1.5">
                             <FaEye className="text-[#62666D]" /> عرض
                           </button>
@@ -535,10 +544,10 @@ export default function CommissionsManager() {
                 <InfoRow icon={<FaMoneyBillWave className="text-[#059669] text-[11px]" />} label="تاريخ الصرف" value={selected.paid_at ? new Date(selected.paid_at).toLocaleDateString('en-GB') : '—'} />
               </div>
 
-              {selected.notes && (
+              {cleanCommissionNotes(selected.notes) && (
                 <div className="bg-[#FBFBFA] border border-[#E7E8EA] rounded-xl p-4">
                   <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">ملاحظات</p>
-                  <p className="text-sm text-[#111214] whitespace-pre-wrap">{selected.notes}</p>
+                  <p className="text-sm text-[#111214] whitespace-pre-wrap">{cleanCommissionNotes(selected.notes)}</p>
                 </div>
               )}
               {selected.payment_notes && (
