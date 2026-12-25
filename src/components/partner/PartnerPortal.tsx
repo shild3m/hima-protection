@@ -289,7 +289,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               </div>
               <div className="sm:col-span-3">
                 <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">العمولة</label>
-                <SelectList value={commissionFilter} onChange={v => setCommissionFilter(String(v || 'all'))} options={COMMISSION_FILTER_OPTIONS} placeholder="كل العملاء" />
+                <SelectList value={commissionFilter} onChange={v => setCommissionFilter(String(v || 'all'))} options={COMMISSION_FILTER_OPTIONS} placeholder="كل العملاء" portal />
               </div>
               {(search || commissionFilter !== 'all') && (
                 <div className="sm:col-span-2 flex justify-end">
@@ -331,6 +331,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">حالة العميل</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">قيمة العمولة</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">حالة العمولة</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">تاريخ الاستحقاق</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">التاريخ</th>
                   </tr>
                 </thead>
@@ -352,7 +353,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                               {r.size && <span className="text-[10px] text-[#9A9DA3]">{SIZE_LABELS[r.size] || r.size}</span>}
                             </div>
                           ) : (
-                            <span className="text-[#9A9DA3]">—</span>
+                            <span className="text-xs text-[#9A9DA3]">غير محددة</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-center">
@@ -361,7 +362,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                               <SaudiPlate plate={r.plate_number} />
                             </div>
                           ) : (
-                            <span className="text-xs text-[#9A9DA3]">—</span>
+                            <span className="text-xs text-[#9A9DA3]">غير مسجلة</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-center">
@@ -370,7 +371,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-center font-black text-[#111214] whitespace-nowrap" dir="ltr">
-                          {c ? <>{money(c.calculated_amount)} <span className="text-[10px] font-bold text-[#9A9DA3]">ر.س</span></> : <span className="text-xs font-bold text-[#9A9DA3]">—</span>}
+                          {c ? <>{money(c.calculated_amount)} <span className="text-[10px] font-bold text-[#9A9DA3]">ر.س</span></> : <span className="text-xs font-bold text-[#9A9DA3]">لم تُستحق بعد</span>}
                         </td>
                         <td className="px-4 py-3.5 text-center">
                           {c ? (
@@ -379,6 +380,13 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border bg-[#FAFAF9] text-[#9A9DA3] border-[#E7E8EA]">لم تُستحق بعد</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-center text-xs text-[#62666D] whitespace-nowrap">
+                          {(r.completed_at || c?.approved_at || c?.created_at) ? (
+                            <span className="inline-flex items-center justify-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#9A9DA3]" />{new Date((r.completed_at || c?.approved_at || c?.created_at) as string).toLocaleDateString('en-GB')}</span>
+                          ) : (
+                            <span className="text-xs text-[#9A9DA3]">لم تُستحق بعد</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-center text-xs text-[#62666D] whitespace-nowrap">
@@ -404,8 +412,14 @@ export default function PartnerPortal({ businessName }: { businessName: string }
           )}
         </section>
 
-        <p className="text-[11px] text-[#9A9DA3] text-center">حالة العميل تتبع حالة الحجز، وتظهر العمولة بعد اكتمال الإحالة واعتمادها حسب سياسة النظام.</p>
       </main>
+
+      <footer className="border-t border-[#E7E8EA] bg-white">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#9A9DA3]">
+          <p className="font-bold text-[#62666D]">حماية العناية <span className="text-[#D7D8DB] mx-1">•</span> <span className="font-medium text-[#9A9DA3]">بوابة الشركاء</span></p>
+          <p>تظهر حالة العميل والعمولة بعد اكتمال الإحالة واعتمادها حسب سياسة النظام.</p>
+        </div>
+      </footer>
     </div>
   )
 }
