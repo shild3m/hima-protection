@@ -52,7 +52,7 @@ const jsonLd = {
   '@type': 'Organization',
   name: 'عنوان الحماية',
   url: 'https://www.himaprotection.com',
-  logo: 'https://www.himaprotection.com/logo.png',
+  logo: 'https://www.himaprotection.com/hima-logo.png',
   description: 'شركة متخصصة في حماية السيارات بخدمات تظليل وحماية الطلاء ونانو سيراميك.',
   areaServed: {
     '@type': 'Country',
@@ -84,7 +84,7 @@ const localBusinessJsonLd = {
   name: 'عنوان الحماية',
   description: 'شركة متخصصة في حماية السيارات بخدمات تظليل وحماية الطلاء ونانو سيراميك.',
   url: 'https://www.himaprotection.com',
-  logo: 'https://www.himaprotection.com/logo.png',
+  logo: 'https://www.himaprotection.com/hima-logo.png',
   image: 'https://www.himaprotection.com/og-image.png',
   telephone: '+966500000000',
   email: 'info@himaprotection.com',

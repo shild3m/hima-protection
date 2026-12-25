@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import {
-  FaShieldAlt,
   FaInstagram,
   FaTiktok,
   FaWhatsapp,
@@ -59,8 +59,8 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
           {/* Brand Column */}
           <div className="lg:col-span-1">
             <Link href="/" className="flex items-center gap-2.5 text-white font-bold text-xl mb-4">
-              <div className="w-10 h-10 bg-[#C4121A] rounded-xl flex items-center justify-center shadow-lg shadow-[#C4121A]/20 shrink-0">
-                <FaShieldAlt className="text-white text-lg" />
+              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shadow-lg shadow-[#C4121A]/10 shrink-0">
+                <Image src="/hima-logo.png" alt="عنوان الحماية" width={36} height={36} className="w-full h-full object-contain" />
               </div>
               <span className="font-black tracking-tight">عنوان الحماية</span>
             </Link>

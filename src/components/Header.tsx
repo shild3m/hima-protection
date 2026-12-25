@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
-  FaShieldAlt,
   FaWhatsapp,
   FaPhone,
   FaTimes,
@@ -69,8 +69,8 @@ export default function Header() {
               className="flex items-center gap-3 text-white font-bold text-xl focus-visible:outline-2 focus-visible:outline-[#C4121A] focus-visible:outline-offset-2 rounded-lg"
               aria-label="عنوان الحماية - الرئيسية"
             >
-              <div className="w-10 h-10 bg-[#C4121A] rounded-xl flex items-center justify-center shadow-lg shadow-[#C4121A]/20">
-                <FaShieldAlt className="text-white text-lg" />
+              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shadow-lg shadow-[#C4121A]/10 shrink-0">
+                <Image src="/hima-logo.png" alt="عنوان الحماية" width={36} height={36} className="w-full h-full object-contain" priority />
               </div>
               <span className="hidden sm:block font-black tracking-tight text-lg">عنوان الحماية</span>
             </Link>
@@ -175,8 +175,8 @@ export default function Header() {
               className="flex items-center gap-2.5 text-white font-bold text-lg"
               onClick={() => setIsOpen(false)}
             >
-              <div className="w-9 h-9 bg-[#C4121A] rounded-xl flex items-center justify-center">
-                <FaShieldAlt className="text-white text-sm" />
+              <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shrink-0">
+                <Image src="/hima-logo.png" alt="عنوان الحماية" width={32} height={32} className="w-full h-full object-contain" />
               </div>
               <span className="font-black">عنوان الحماية</span>
             </Link>
