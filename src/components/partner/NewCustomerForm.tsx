@@ -197,8 +197,9 @@ export default function NewCustomerForm({ businessName }: { businessName: string
       <header className="bg-white border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 h-18 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center min-w-0">
-            <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
+            <Link href="/partner" className="inline-flex flex-col items-start shrink-0" aria-label="بوابة الشركاء">
               <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 sm:h-14 w-auto object-contain" priority />
+              <span className="text-[10px] font-bold text-[#62666D] mt-1 pr-1">بوابة الشركاء</span>
             </Link>
           </div>
           <button

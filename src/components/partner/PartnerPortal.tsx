@@ -198,8 +198,9 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       <header className="bg-white/95 backdrop-blur border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
           <div className="flex items-center min-w-0">
-            <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
+            <Link href="/partner" className="inline-flex flex-col items-start shrink-0" aria-label="بوابة الشركاء">
               <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 sm:h-14 w-auto object-contain" priority />
+              <span className="text-[10px] font-bold text-[#62666D] mt-1 pr-1">بوابة الشركاء</span>
             </Link>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -435,8 +436,9 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       <footer className="border-t border-[#E7E8EA] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center">
+            <div className="flex flex-col items-start gap-1">
               <Image src="/partner-logo.png" alt="بوابة الشركاء" width={150} height={56} className="h-12 sm:h-14 w-auto object-contain" />
+              <span className="text-[11px] text-[#9A9DA3]">بوابة الشركاء لإدارة العملاء والعمولات</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
