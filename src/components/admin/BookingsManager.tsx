@@ -2426,10 +2426,18 @@ return (
                 <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">السيارة</p>
                 <p className="text-sm font-bold text-[#111214]">{[promptReferral.car_make, promptReferral.car_model, promptReferral.car_year, promptReferral.car_color].filter(Boolean).join(' ') || '—'}</p>
               </div>
-              <div className="bg-white border border-[#F3E8C7] rounded-xl p-3">
-                <p className="text-[10px] font-bold text-[#9A9DA3] mb-1">الرقم التسلسلي / الحجم</p>
-                <p className="text-sm font-bold text-[#111214]" dir="ltr">{promptReferral.vin || '—'}</p>
-                <p className="text-[11px] text-[#62666D] mt-0.5">الحجم: {promptReferral.size === 'small' ? 'صغير' : promptReferral.size === 'large' ? 'كبير' : promptReferral.size === 'medium' ? 'متوسط' : '—'}</p>
+              <div className="bg-white border border-[#F3E8C7] rounded-xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] font-bold text-[#9A9DA3]">الرقم التسلسلي</p>
+                  <p className="text-sm font-black text-[#111214] tabular-nums" dir="ltr">{promptReferral.vin || '—'}</p>
+                </div>
+                <div className="border-t border-dashed border-[#F1E8D2]" />
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] font-bold text-[#9A9DA3]">حجم السيارة</p>
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#FAFAF8] border border-[#ECEAE6] text-[11px] font-bold text-[#4B4F55]">
+                    {promptReferral.size === 'small' ? 'صغير' : promptReferral.size === 'large' ? 'كبير' : promptReferral.size === 'medium' ? 'متوسط' : '—'}
+                  </span>
+                </div>
               </div>
             </div>
 
