@@ -238,8 +238,8 @@ export default function PartnerPortal({ businessName }: { businessName: string }
               <span className="inline-flex items-center gap-2 text-[11px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-3 py-1 mb-4">
                 <FaHandshake className="text-[10px]" /> بوابة الشركاء
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black">إدارة العملاء والعمولات</h1>
-              <p className="text-sm text-[#A8ABB4] mt-2 leading-relaxed">تابع عملاءك، حالة الإحالة، واستحقاق العمولة من مكان واحد.</p>
+              <h1 className="text-2xl sm:text-3xl font-black">لوحة إدارة الإحالات والعمولات</h1>
+              <p className="text-sm text-[#A8ABB4] mt-2 leading-relaxed">متابعة حالة العملاء ومستحقاتك.</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:min-w-[420px]">
@@ -346,16 +346,16 @@ export default function PartnerPortal({ businessName }: { businessName: string }
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[980px]">
                 <thead>
-                  <tr className="bg-[#FAFAF9] border-b border-[#E7E8EA]">
-                    <th className="text-right px-5 py-3.5 text-[11px] font-bold text-[#6F7378]">كود الإحالة</th>
-                    <th className="text-right px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">العميل</th>
-                    <th className="text-right px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">السيارة</th>
-                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">اللوحة</th>
-                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">حالة العميل</th>
-                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">قيمة العمولة</th>
-                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">حالة العمولة</th>
-                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-[#6F7378]">تاريخ الاستحقاق</th>
-                    <th className="text-center px-5 py-3.5 text-[11px] font-bold text-[#6F7378]">تاريخ إضافة العميل</th>
+                  <tr className="bg-[#991B1B] border-b border-[#991B1B]">
+                    <th className="text-right px-5 py-3.5 text-[11px] font-bold text-white">كود الإحالة</th>
+                    <th className="text-right px-4 py-3.5 text-[11px] font-bold text-white">العميل</th>
+                    <th className="text-right px-4 py-3.5 text-[11px] font-bold text-white">السيارة</th>
+                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-white">اللوحة</th>
+                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-white">حالة العميل</th>
+                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-white">قيمة العمولة</th>
+                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-white">حالة العمولة</th>
+                    <th className="text-center px-4 py-3.5 text-[11px] font-bold text-white">تاريخ الاستحقاق</th>
+                    <th className="text-center px-5 py-3.5 text-[11px] font-bold text-white">تاريخ إضافة العميل</th>
                   </tr>
                 </thead>
                 <tbody>
