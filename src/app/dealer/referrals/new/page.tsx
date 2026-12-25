@@ -166,9 +166,12 @@ export default function NewReferralPage() {
             <input
               type="tel"
               required
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={10}
               value={form.customer_phone}
-              onChange={(e) => setForm({ ...form, customer_phone: e.target.value })}
-              className="input-light w-full rounded-xl px-4 py-2.5"
+              onChange={(e) => setForm({ ...form, customer_phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 10) })}
+              className="input-light w-full rounded-xl px-4 py-2.5 text-left"
               placeholder="05XXXXXXXX"
              autoComplete="off"/>
           </div>
@@ -257,25 +260,28 @@ export default function NewReferralPage() {
           <div>
             <label className="label-light block text-sm mb-1">رقم اللوحة * (3 حروف + حتى 4 أرقام)</label>
             <div className="grid grid-cols-2 gap-4">
-              <input
-                type="text"
-                required
-                maxLength={6}
-                value={form.plate_number.split(' ')[0] || ''}
-                onChange={(e) => {
-                  const map: Record<string,string> = {A:'ا',B:'ب',J:'ح',D:'د',R:'ر',S:'س',X:'ص',T:'ط',E:'ع',G:'ق',K:'ك',L:'ل',M:'م',N:'ن',H:'هـ',U:'و',V:'ى'};
-                  const letters = Array.from(e.target.value.replace(/[ً-ٰٟ]/g,'')).map(ch => {
-                    if (/[A-Za-z]/.test(ch)) return map[ch.toUpperCase()] || '';
-                    if (/[ء-ي]/.test(ch)) return ch;
-                    return '';
-                  }).filter(Boolean).slice(0,3).join('');
-                  const digits = (form.plate_number.split(' ')[1] || '').replace(/[^0-9]/g, '').slice(0,4);
-                  setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
-                }}
-                className="input-light w-full rounded-xl px-4 py-2.5"
-                placeholder="الحروف (3)"
-                autoComplete="off"
-              />
+              <div>
+                <p className="text-[10px] font-bold text-[#62666D] mb-1">حروف اللوحة</p>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={form.plate_number.split(' ')[0] || ''}
+                  onChange={(e) => {
+                    const map: Record<string,string> = {A:'ا',B:'ب',J:'ح',D:'د',R:'ر',S:'س',X:'ص',T:'ط',E:'ع',G:'ق',K:'ك',L:'ل',M:'م',N:'ن',H:'هـ',U:'و',V:'ى'};
+                    const letters = Array.from(e.target.value.replace(/[ً-ٰٟ]/g,'')).map(ch => {
+                      if (/[A-Za-z]/.test(ch)) return map[ch.toUpperCase()] || '';
+                      if (/[ء-ي]/.test(ch)) return ch;
+                      return '';
+                    }).filter(Boolean).slice(0,3).join('');
+                    const digits = (form.plate_number.split(' ')[1] || '').replace(/[^0-9]/g, '').slice(0,4);
+                    setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
+                  }}
+                  className="input-light w-full rounded-xl px-4 py-2.5"
+                  placeholder="ادخل رقم اللوحة"
+                  autoComplete="off"
+                />
+              </div>
               <input
                 type="text"
                 dir="ltr"
@@ -289,7 +295,7 @@ export default function NewReferralPage() {
                   setForm({ ...form, plate_number: (letters + ' ' + digits).trim() });
                 }}
                 className="input-light w-full rounded-xl px-4 py-2.5 text-left"
-                placeholder="الأرقام (حتى 4)"
+                placeholder="ادخل رقم اللوحة"
                 autoComplete="off"
               />
             </div>

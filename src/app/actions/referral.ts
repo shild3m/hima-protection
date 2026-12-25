@@ -144,8 +144,8 @@ export async function createReferral(input: {
     ) {
       return { success: false, error: "رقم هاتف العميل غير صحيح" };
     }
-    if (input.customer_phone.replace(/[^0-9]/g, "").length > 20) {
-      return { success: false, error: "رقم هاتف العميل طويل جداً" };
+    if (input.customer_phone.replace(/[^0-9]/g, "").length > 10) {
+      return { success: false, error: "رقم الجوال يجب ألا يتجاوز 10 أرقام" };
     }
     if (input.car_year !== undefined && input.car_year !== null) {
       const y = input.car_year;

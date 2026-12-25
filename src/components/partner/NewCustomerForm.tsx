@@ -112,7 +112,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
     const name = form.customer_name.trim()
     const phone = form.customer_phone.replace(/[^0-9]/g, '')
     if (name.length < 2 || name.length > 200) errs.customer_name = 'اسم العميل مطلوب (حرفان على الأقل)'
-    if (phone.length < 5 || phone.length > 20) errs.customer_phone = 'رقم الجوال غير صحيح (05XXXXXXXX)'
+    if (phone.length < 5 || phone.length > 10) errs.customer_phone = 'رقم الجوال غير صحيح (10 أرقام كحد أقصى)'
     if (!isArabicTextOrNull(form.car_make) || !isArabicTextOrNull(form.car_model) || !isArabicTextOrNull(form.car_color)) {
       errs.car = ARABIC_ONLY_ERROR
     }
@@ -288,8 +288,10 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                     <input
                       type="tel"
                       dir="ltr"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={form.customer_phone}
-                      onChange={e => { setForm(p => ({ ...p, customer_phone: e.target.value.replace(/[^0-9]/g, '') })); setErrors(err => ({ ...err, customer_phone: '' })) }}
+                      onChange={e => { setForm(p => ({ ...p, customer_phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 10) })); setErrors(err => ({ ...err, customer_phone: '' })) }}
                       placeholder="05XXXXXXXX"
                       className={`${inputClass('customer_phone')} text-left`}
                       autoComplete="off"
@@ -324,16 +326,16 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                     <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">رقم اللوحة *</label>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
+                        <p className="text-[10px] font-bold text-[#62666D] mb-1">حروف اللوحة</p>
                         <input
                           type="text"
                           value={form.plate_letters}
                           onChange={e => { setForm(p => ({ ...p, plate_letters: normalizePlateLetters(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
-                          placeholder="الحروف (3 أحرف)"
+                          placeholder="ادخل رقم اللوحة"
                           className={inputClass('plate')}
                           autoComplete="off"
                           maxLength={6}
                         />
-                        <p className="text-[10px] text-[#9A9DA3] mt-1">3 حروف عربية (يمكن الكتابة بالإنجليزي)</p>
                       </div>
                       <div>
                         <input
@@ -342,7 +344,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                           inputMode="numeric"
                           value={form.plate_digits}
                           onChange={e => { setForm(p => ({ ...p, plate_digits: normalizePlateDigits(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
-                          placeholder="الأرقام (حتى 4)"
+                          placeholder="ادخل رقم اللوحة"
                           className={`${inputClass('plate')} text-left`}
                           autoComplete="off"
                           maxLength={4}
