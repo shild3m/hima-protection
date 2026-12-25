@@ -332,7 +332,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">قيمة العمولة</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">حالة العمولة</th>
                     <th className="text-center px-4 py-3 text-[11px] font-bold text-white">تاريخ الاستحقاق</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">التاريخ</th>
+                    <th className="text-center px-4 py-3 text-[11px] font-bold text-white">تاريخ إضافة العميل</th>
                   </tr>
                 </thead>
                 <tbody>
