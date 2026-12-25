@@ -196,14 +196,10 @@ export default function NewCustomerForm({ businessName }: { businessName: string
     <div className="min-h-screen bg-[#F7F7F5] text-[#111214]" dir="rtl">
       <header className="bg-white border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 h-18 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0 overflow-hidden p-1">
-              <Image src="/hima-logo.png" alt="الحماية" width={40} height={40} className="w-full h-full object-contain" priority />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-black text-[#111214]">بوابة الشركاء</div>
-              <div className="text-[11px] text-[#9A9DA3] truncate">{businessName}</div>
-            </div>
+          <div className="flex items-center min-w-0">
+            <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
+              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 sm:h-14 w-auto object-contain" priority />
+            </Link>
           </div>
           <button
             onClick={logout}

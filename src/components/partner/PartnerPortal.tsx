@@ -197,17 +197,10 @@ export default function PartnerPortal({ businessName }: { businessName: string }
     <div className="min-h-screen bg-[#F6F6F4] text-[#111214] flex flex-col" dir="rtl">
       <header className="bg-white/95 backdrop-blur border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0 overflow-hidden p-1">
-              <Image src="/hima-logo.png" alt="الحماية" width={40} height={40} className="w-full h-full object-contain" priority />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-black text-[#111214]">الحماية</span>
-                <span className="hidden sm:inline-flex text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D]">بوابة الشركاء</span>
-              </div>
-              <div className="text-[11px] text-[#9A9DA3] truncate mt-0.5">{businessName}</div>
-            </div>
+          <div className="flex items-center min-w-0">
+            <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
+              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 sm:h-14 w-auto object-contain" priority />
+            </Link>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
@@ -442,14 +435,8 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       <footer className="border-t border-[#E7E8EA] bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0 overflow-hidden p-1">
-                <Image src="/hima-logo.png" alt="الحماية" width={36} height={36} className="w-full h-full object-contain" />
-              </div>
-              <div>
-                <p className="text-sm font-black text-[#111214]">الحماية</p>
-                <p className="text-[11px] text-[#9A9DA3] mt-0.5">بوابة الشركاء لإدارة العملاء والعمولات</p>
-              </div>
+            <div className="flex items-center">
+              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={150} height={56} className="h-12 sm:h-14 w-auto object-contain" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
