@@ -595,7 +595,6 @@ export default function DealersManager({ initialDealers }: {
                     portal
                   />
                   {formErrors.branch_id && <p className="text-[#DC2626] text-xs mt-1">{formErrors.branch_id}</p>}
-                  {!editingDealer && <p className="text-[10px] text-[#9A9DA3] mt-1">الوكيل سيكون تابعاً لهذا الفرع، وصلاحيات الفرع تُطبَّق عليه.</p>}
                 </div>
               )}
               <div>
