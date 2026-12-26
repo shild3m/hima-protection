@@ -26,7 +26,7 @@ import {
   FaClipboardCheck,
   FaTag,
   FaReceipt,
-  FaChevronRight,
+  FaThumbtack,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 
@@ -72,8 +72,8 @@ interface SidebarContentProps {
   pathname: string
   userName: string
   roleName: string
-  collapsed: boolean
-  onToggleCollapse: () => void
+  pinned: boolean
+  onTogglePin: () => void
   onNavigate: () => void
   onSignOut: () => void
 }
@@ -85,41 +85,43 @@ function initials(name: string) {
   return (parts[0][0] || '') + (parts[1][0] || '')
 }
 
-function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, onToggleCollapse, onNavigate, onSignOut }: SidebarContentProps) {
+function SidebarContent({ filteredNav, pathname, userName, roleName, pinned, onTogglePin, onNavigate, onSignOut }: SidebarContentProps) {
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#141518] to-[#0D0E10]">
       {/* Brand */}
-      <div className={`shrink-0 border-b border-white/[0.06] ${collapsed ? 'px-3 py-4' : 'px-4 py-4'}`}>
-        <div className="flex items-center justify-between gap-2">
-          <Link href="/admin" onClick={onNavigate} className="flex items-center gap-3 min-w-0 group" title="لوحة التحكم">
-            <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shrink-0 shadow-[0_6px_18px_rgba(0,0,0,0.35)] transition-transform duration-200 group-hover:scale-105">
-              <Image src="/hima-logo.png" alt="لوحة التحكم" width={32} height={32} className="w-full h-full object-contain" />
-            </div>
-            {!collapsed && (
-              <div className="min-w-0">
-                <h1 className="text-white font-black text-sm truncate">لوحة التحكم</h1>
-                <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-2 py-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
-                  {roleName}
-                </span>
-              </div>
-            )}
-          </Link>
-          {!collapsed && (
-            <button
-              onClick={onToggleCollapse}
-              aria-label="طي القائمة"
-              title="طي القائمة"
-              className="w-8 h-8 rounded-lg bg-white/[0.08] hover:bg-[#C4121A] text-[#C9CBD1] hover:text-white flex items-center justify-center transition-all duration-200 shrink-0 border border-white/[0.08] hover:border-[#C4121A]"
-            >
-              <FaChevronRight className="text-xs" />
-            </button>
-          )}
-        </div>
+      <div className="shrink-0 border-b border-white/[0.06] px-4 py-4">
+        <Link href="/admin" onClick={onNavigate} className="flex items-center gap-3 min-w-0 group" title="لوحة التحكم">
+          <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center overflow-hidden p-1 shrink-0 shadow-[0_6px_18px_rgba(0,0,0,0.35)] transition-transform duration-200 group-hover:scale-105">
+            <Image src="/hima-logo.png" alt="لوحة التحكم" width={32} height={32} className="w-full h-full object-contain" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-white font-black text-sm truncate">لوحة التحكم</h1>
+            <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-2 py-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+              {roleName}
+            </span>
+          </div>
+        </Link>
+      </div>
+
+      {/* Pin tab: under the header, above "لوحة التحكم", in the corner */}
+      <div className="relative h-0">
+        <button
+          onClick={onTogglePin}
+          aria-label={pinned ? 'تثبيت الشريط (مثبّت)' : 'تثبيت الشريط'}
+          title={pinned ? 'إلغاء التثبيت: يختفي الشريط ويظهر عند قرب المؤشر من الحافة' : 'تثبيت الشريط: يبقى ظاهراً دائماً'}
+          className={`absolute -left-3.5 top-2 z-10 w-7 h-7 rounded-full flex items-center justify-center shadow-lg border transition-all duration-200 hover:scale-110 ${
+            pinned
+              ? 'bg-[#C4121A] border-[#C4121A] text-white shadow-[0_0_12px_rgba(196,18,26,0.5)]'
+              : 'bg-[#1F2126] border-white/[0.14] text-[#9CA3AF] hover:text-white hover:border-white/30'
+          }`}
+        >
+          <FaThumbtack className={`text-[11px] transition-transform duration-200 ${pinned ? '' : 'opacity-70'}`} />
+        </button>
       </div>
 
       {/* Nav */}
-      <nav className={`flex-1 overflow-y-auto overflow-x-hidden py-3 ${collapsed ? 'px-2.5' : 'px-3'} sidebar-scroll`} aria-label="التنقل الرئيسي">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pt-5 pb-3 sidebar-scroll" aria-label="التنقل الرئيسي">
         <ul className="space-y-1">
           {filteredNav.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
@@ -129,10 +131,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
                   href={item.href}
                   scroll={false}
                   onClick={onNavigate}
-                  title={collapsed ? item.label : undefined}
-                  className={`relative flex items-center gap-3 rounded-xl transition-all duration-200 outline-none ${
-                    collapsed ? 'justify-center p-2.5' : 'px-3 py-3'
-                  } ${
+                  className={`relative flex items-center gap-3 rounded-xl px-3 py-3 transition-all duration-200 outline-none ${
                     isActive
                       ? 'bg-white/[0.07] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
                       : 'text-[#9CA3AF] hover:bg-white/[0.05] hover:text-white focus-visible:bg-white/[0.05]'
@@ -152,15 +151,8 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
                   >
                     {item.icon}
                   </span>
-                  {!collapsed && <span className="text-sm font-bold truncate">{item.label}</span>}
+                  <span className="text-sm font-bold truncate">{item.label}</span>
                 </Link>
-
-                {/* Collapsed tooltip */}
-                {collapsed && (
-                  <span className="pointer-events-none absolute top-1/2 -translate-y-1/2 right-full mr-3 whitespace-nowrap bg-[#1F2126] text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/[0.08] shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50">
-                    {item.label}
-                  </span>
-                )}
               </li>
             )
           })}
@@ -168,29 +160,24 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
       </nav>
 
       {/* User */}
-      <div className={`shrink-0 border-t border-white/[0.06] ${collapsed ? 'px-2.5 py-3' : 'px-3 py-3'} bg-black/20`}>
-        <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : 'px-2 py-2'}`}>
+      <div className="shrink-0 border-t border-white/[0.06] px-3 py-3 bg-black/20">
+        <div className="flex items-center gap-3 px-2 py-2">
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#C4121A] to-[#8B0D21] text-white flex items-center justify-center text-[11px] font-black shrink-0 ring-2 ring-white/10">
             {initials(userName)}
           </div>
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="text-white text-xs font-bold truncate">{userName}</p>
-              <p className="text-[#6B6B80] text-[10px] truncate">{roleName}</p>
-            </div>
-          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-white text-xs font-bold truncate">{userName}</p>
+            <p className="text-[#6B6B80] text-[10px] truncate">{roleName}</p>
+          </div>
         </div>
         <button
           onClick={onSignOut}
-          title={collapsed ? 'تسجيل الخروج' : undefined}
-          className={`mt-1 w-full flex items-center gap-3 rounded-xl text-sm font-bold text-[#9CA3AF] hover:text-[#F87171] hover:bg-[#DC2626]/10 border border-transparent hover:border-[#DC2626]/20 transition-all duration-200 ${
-            collapsed ? 'justify-center p-2.5' : 'px-3 py-3'
-          }`}
+          className="mt-1 w-full flex items-center gap-3 rounded-xl text-sm font-bold text-[#9CA3AF] hover:text-[#F87171] hover:bg-[#DC2626]/10 border border-transparent hover:border-[#DC2626]/20 transition-all duration-200 px-3 py-3"
         >
           <span className="w-9 h-9 rounded-lg bg-white/[0.05] flex items-center justify-center text-sm shrink-0">
             <FaSignOutAlt />
           </span>
-          {!collapsed && <span>تسجيل الخروج</span>}
+          <span>تسجيل الخروج</span>
         </button>
       </div>
     </div>
@@ -201,24 +188,26 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
   const pathname = usePathname()
   const { signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [pinned, setPinned] = useState(true)
+  const [peek, setPeek] = useState(false)
 
   useEffect(() => {
     try {
-      setCollapsed(window.localStorage.getItem('admin_sidebar_collapsed') === '1')
+      setPinned(window.localStorage.getItem('admin_sidebar_pinned') !== '0')
     } catch { /* ignore */ }
   }, [])
 
-  // Let the main content follow the sidebar width (lg+ only).
+  // Unpinned: the sidebar slides out and the main content takes its place.
   useEffect(() => {
-    document.body.classList.toggle('sidebar-collapsed', collapsed)
-    return () => { document.body.classList.remove('sidebar-collapsed') }
-  }, [collapsed])
+    document.body.classList.toggle('sidebar-unpinned', !pinned)
+    return () => { document.body.classList.remove('sidebar-unpinned') }
+  }, [pinned])
 
-  const toggleCollapse = () => {
-    setCollapsed((c) => {
-      const next = !c
-      try { window.localStorage.setItem('admin_sidebar_collapsed', next ? '1' : '0') } catch { /* ignore */ }
+  const togglePin = () => {
+    setPinned((p) => {
+      const next = !p
+      try { window.localStorage.setItem('admin_sidebar_pinned', next ? '1' : '0') } catch { /* ignore */ }
+      if (!next) setPeek(false)
       return next
     })
   }
@@ -229,6 +218,8 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
   )
 
   const closeMobile = () => setMobileOpen(false)
+  const hidePeek = () => { if (!pinned) setPeek(false) }
+  const visible = pinned || peek
 
   return (
     <>
@@ -240,9 +231,21 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
         <FaBars className="text-sm" />
       </button>
 
+      {/* Edge trigger: hover near the right edge to reveal the unpinned sidebar */}
+      {!pinned && (
+        <div
+          className="hidden lg:block fixed top-0 right-0 w-3 h-screen z-30"
+          onMouseEnter={() => setPeek(true)}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
-        className={`hidden lg:flex fixed top-0 right-0 h-screen z-40 flex-col border-l border-white/[0.06] transition-[width] duration-300 ease-out shadow-[0_0_40px_rgba(0,0,0,0.35)] ${
-          collapsed ? 'w-[76px]' : 'w-64'
+        onMouseLeave={hidePeek}
+        className={`hidden lg:flex fixed top-0 right-0 h-screen w-64 z-40 flex-col border-l border-white/[0.06] transition-all duration-300 ease-out ${
+          visible
+            ? 'translate-x-0 shadow-[0_0_40px_rgba(0,0,0,0.45)]'
+            : 'translate-x-full shadow-none'
         }`}
       >
         <SidebarContent
@@ -250,27 +253,17 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
           pathname={pathname}
           userName={userName}
           roleName={roleName}
-          collapsed={collapsed}
-          onToggleCollapse={toggleCollapse}
-          onNavigate={closeMobile}
+          pinned={pinned}
+          onTogglePin={togglePin}
+          onNavigate={hidePeek}
           onSignOut={signOut}
         />
-        {collapsed && (
-          <button
-            onClick={toggleCollapse}
-            aria-label="توسيع القائمة"
-            title="توسيع القائمة"
-            className="absolute -left-3.5 top-20 w-7 h-7 rounded-full bg-[#1F2126] border border-white/[0.12] text-[#C9CBD1] hover:text-white hover:bg-[#C4121A] hover:border-[#C4121A] flex items-center justify-center shadow-lg transition-all hover:scale-110"
-          >
-            <FaChevronRight className="text-[10px] rotate-180" />
-          </button>
-        )}
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-[fade-in_.2s_ease]" onClick={closeMobile} />
-          <aside className="absolute top-0 right-0 h-screen w-[280px] max-w-[85vw] border-l border-white/[0.06] shadow-2xl transform transition-transform duration-300">
+          <aside className="absolute top-0 right-0 h-screen w-[280px] max-w-[85vw] border-l border-white/[0.06] shadow-2xl">
             <button
               onClick={closeMobile}
               className="absolute top-4 left-4 z-10 w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-white transition-colors"
@@ -283,8 +276,8 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
               pathname={pathname}
               userName={userName}
               roleName={roleName}
-              collapsed={false}
-              onToggleCollapse={() => {}}
+              pinned
+              onTogglePin={() => {}}
               onNavigate={closeMobile}
               onSignOut={signOut}
             />

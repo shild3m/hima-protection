@@ -99,10 +99,10 @@ body {
   background: rgba(196, 18, 26, 0.35);
 }
 
-/* Collapsed sidebar: main content follows (lg+ only) */
+/* Unpinned sidebar: main content takes the freed space (lg+ only) */
 @media (min-width: 1024px) {
-  body.sidebar-collapsed .admin-main {
-    margin-right: 76px;
+  body.sidebar-unpinned .admin-main {
+    margin-right: 0;
   }
 }
 
