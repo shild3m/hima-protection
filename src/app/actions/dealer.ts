@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin, getCurrentUser } from "@/lib/auth";
 import { validatePassword, generateInitialPassword } from "@/lib/password";
+import { normalizeSaudiPhone, isValidSaudiPhone } from "@/lib/phone";
 import type {
   Dealer,
   DealerWithStats,
@@ -49,17 +50,24 @@ function validateDealerInput(input: {
   if (input.business_name.trim().length > 200) {
     return "اسم النشاط طويل جداً (200 حرف كحد أقصى)";
   }
-  if (!input.phone || normalizePhone(input.phone).length < 5) {
-    return "رقم الهاتف غير صحيح";
+  if (!/[A-Za-zء-ي]/.test(input.business_name)) {
+    return "اسم النشاط يجب أن يحتوي على حروف";
   }
-  if (normalizePhone(input.phone).length > 20) {
-    return "رقم الهاتف طويل جداً";
+  const phoneDigits = normalizeSaudiPhone(input.phone || "");
+  if (!phoneDigits) {
+    return "رقم الهاتف مطلوب";
+  }
+  if (!isValidSaudiPhone(phoneDigits)) {
+    return "رقم هاتف سعودي غير صحيح (10 أرقام تبدأ بـ 05)";
   }
   if (!input.email || !input.email.trim()) {
     return "البريد الإلكتروني مطلوب";
   }
   if (input.email.trim().length > 254) {
     return "البريد الإلكتروني طويل جداً";
+  }
+  if (/[\u0621-\u064A]/.test(input.email)) {
+    return "لا يُسمح بأحرف عربية في البريد الإلكتروني";
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) {
     return "البريد الإلكتروني غير صحيح";

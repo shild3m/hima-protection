@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import { validatePassword, passwordChecks as passwordChecksShared } from '@/lib/password-rules'
+import { formatSaudiPhoneInput, isValidSaudiPhone } from '@/lib/phone'
 import {
   FaSearch,
   FaEye,
@@ -130,10 +131,22 @@ export default function DealersManager({ initialDealers }: {
     e.preventDefault()
     setFormErrors({})
     const errs: Record<string, string> = {}
-    if (!formData.business_name.trim() || formData.business_name.trim().length < 2) errs.business_name = 'اسم النشاط مطلوب'
-    if (!formData.phone.trim() || formData.phone.trim().length < 5) errs.phone = 'رقم الهاتف مطلوب'
-    if (!formData.email.trim()) errs.email = 'البريد الإلكتروني مطلوب للدخول'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) errs.email = 'البريد الإلكتروني غير صحيح'
+    const name = formData.business_name.trim().replace(/\s+/g, ' ')
+    const phone = formatSaudiPhoneInput(formData.phone)
+    const email = formData.email.trim().replace(/\s+/g, '').toLowerCase()
+
+    if (!name || name.length < 2) errs.business_name = 'اسم النشاط مطلوب (حرفين على الأقل)'
+    else if (name.length > 200) errs.business_name = 'اسم النشاط طويل جداً (200 حرف كحد أقصى)'
+    else if (!/[A-Za-zء-ي]/.test(name)) errs.business_name = 'اسم النشاط يجب أن يحتوي على حروف'
+
+    if (!phone) errs.phone = 'رقم الهاتف مطلوب'
+    else if (!isValidSaudiPhone(phone)) errs.phone = 'رقم هاتف سعودي غير صحيح (10 أرقام تبدأ بـ 05)'
+
+    if (!email) errs.email = 'البريد الإلكتروني مطلوب للدخول'
+    else if (/[\u0621-\u064A]/.test(email)) errs.email = 'لا يُسمح بأحرف عربية في البريد الإلكتروني'
+    else if (email.length > 254) errs.email = 'البريد الإلكتروني طويل جداً (254 حرف كحد أقصى)'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'البريد الإلكتروني غير صحيح'
+
     const pw = formData.password.trim()
     // Password is optional: when left empty on create, the server auto-generates one.
     if (pw) {
@@ -145,7 +158,7 @@ export default function DealersManager({ initialDealers }: {
     try {
       if (editingDealer) {
         const { updateDealer } = await import('@/app/actions/dealer')
-        const result = await updateDealer(editingDealer.id, { business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await updateDealer(editingDealer.id, { business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
         if (result.success) {
           if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
           else setNotification({ type: 'success', message: pw ? 'تم تحديث الوكيل وكلمة المرور بنجاح' : 'تم تحديث الوكيل بنجاح' })
@@ -156,9 +169,9 @@ export default function DealersManager({ initialDealers }: {
         }
       } else {
         const { createDealer } = await import('@/app/actions/dealer')
-        const result = await createDealer({ business_name: formData.business_name.trim(), phone: formData.phone.trim(), email: formData.email.trim(), password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await createDealer({ business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
         if (result.success) {
-          if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
+          if (result.initialPassword) setCreatedCredentials({ email, password: result.initialPassword })
           else setNotification({ type: 'success', message: 'تم إنشاء الوكيل بنجاح' })
           setShowForm(false)
           loadDealers()
@@ -505,17 +518,17 @@ export default function DealersManager({ initialDealers }: {
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]" autoComplete="off">
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">اسم النشاط *</label>
-                <input type="text" value={formData.business_name} onChange={e => setFormData(p => ({ ...p, business_name: e.target.value }))} className={`w-full bg-white border ${formErrors.business_name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="اسم النشاط التجاري"  autoComplete="off"/>
+                <input type="text" value={formData.business_name} maxLength={200} onChange={e => { setFormData(p => ({ ...p, business_name: e.target.value.replace(/\s+/g, ' ') })); setFormErrors(p => ({ ...p, business_name: '' })) }} className={`w-full bg-white border ${formErrors.business_name ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="اسم النشاط التجاري"  autoComplete="off"/>
                 {formErrors.business_name && <p className="text-[#DC2626] text-xs mt-1">{formErrors.business_name}</p>}
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">رقم الهاتف *</label>
-                <input type="tel" value={formData.phone} onChange={e => setFormData(p => ({ ...p, phone: e.target.value }))} className={`w-full bg-white border ${formErrors.phone ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="05XXXXXXXX" dir="ltr"  autoComplete="off"/>
+                <input type="tel" value={formData.phone} maxLength={15} onChange={e => { setFormData(p => ({ ...p, phone: formatSaudiPhoneInput(e.target.value) })); setFormErrors(p => ({ ...p, phone: '' })) }} className={`w-full bg-white border ${formErrors.phone ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="05XXXXXXXX" dir="ltr"  autoComplete="off"/>
                 {formErrors.phone && <p className="text-[#DC2626] text-xs mt-1">{formErrors.phone}</p>}
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد الإلكتروني للدخول *</label>
-                <input type="email" value={formData.email} onChange={e => setFormData(p => ({ ...p, email: e.target.value }))} className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="email@example.com" dir="ltr" autoComplete="off" required />
+                <input type="email" value={formData.email} maxLength={254} onChange={e => { setFormData(p => ({ ...p, email: e.target.value.replace(/[\u0621-\u064A\s]/g, '').toLowerCase() })); setFormErrors(p => ({ ...p, email: '' })) }} className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="email@example.com" dir="ltr" autoComplete="off" required />
                 {formErrors.email && <p className="text-[#DC2626] text-xs mt-1">{formErrors.email}</p>}
               </div>
               <div>
@@ -550,11 +563,11 @@ export default function DealersManager({ initialDealers }: {
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">العنوان</label>
-                <input type="text" value={formData.address} onChange={e => setFormData(p => ({ ...p, address: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="العنوان"  autoComplete="off"/>
+                <input type="text" value={formData.address} maxLength={500} onChange={e => setFormData(p => ({ ...p, address: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="العنوان"  autoComplete="off"/>
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">ملاحظات</label>
-                <textarea rows={2} value={formData.notes} onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] resize-none" placeholder="ملاحظات..." />
+                <textarea rows={2} value={formData.notes} maxLength={2000} onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] resize-none" placeholder="ملاحظات..." />
               </div>
               {formErrors.general && (
                 <div className="bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold rounded-xl px-3 py-2.5 text-center">
