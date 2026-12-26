@@ -160,6 +160,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
 
    if (!editingStaff) {
      if (!email) errs.email = 'البريد الإلكتروني مطلوب'
+     else if (/[\u0621-\u064A]/.test(email)) errs.email = 'لا يُسمح بأحرف عربية في البريد الإلكتروني'
      else if (email.length > 254) errs.email = 'البريد الإلكتروني طويل جداً (254 حرف كحد أقصى)'
      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'صيغة البريد الإلكتروني غير صحيحة'
    }
@@ -454,7 +455,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    required
    maxLength={254}
    value={formData.email}
-   onChange={e => { setFormData(p => ({ ...p, email: e.target.value.replace(/\s+/g, '').toLowerCase() })); setFormErrors(p => ({ ...p, email: '' })) }}
+   onChange={e => { setFormData(p => ({ ...p, email: e.target.value.replace(/[\u0621-\u064A\s]/g, '').toLowerCase() })); setFormErrors(p => ({ ...p, email: '' })) }}
    className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`}
    placeholder="email@example.com"
    dir="ltr"
