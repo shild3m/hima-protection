@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import PageHeader from '@/components/admin/PageHeader'
 import {
  FaSpinner,
  FaCalendarCheck,
  FaFileInvoiceDollar,
+  FaChartBar,
 } from 'react-icons/fa'
 
 interface BookingStats {
@@ -71,11 +73,13 @@ export default function ReportsManager({ initialBookingStats, initialInvoiceStat
  }
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
- <div className="mb-6">
- <h1 className="text-2xl font-black text-[#111214]">التقارير</h1>
- <p className="text-[#62666D] text-sm mt-1">نظرة عامة على أداء النظام</p>
- </div>
+ <div>
+ <PageHeader
+ breadcrumb="الرئيسية › التقارير"
+ title="التقارير"
+ description="نظرة عامة على أداء النظام"
+ icon={<FaChartBar className="text-white text-lg" />}
+ />
 
  {loading ? (
  <div className="p-12 text-center">

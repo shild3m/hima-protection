@@ -230,7 +230,7 @@ export default function OffersManager({ initialOffers, initialPagination }: {
   }
 
   return (
-    <div className="p-4 md:p-6 lg:p-8">
+    <div>
       {notification && (
         <div className={`p-3 rounded-xl border text-sm font-bold mb-4 ${
           notification.type === 'success' ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
@@ -240,7 +240,7 @@ export default function OffersManager({ initialOffers, initialPagination }: {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-6">
+      
         <PageHeader
  breadcrumb="الرئيسية › العروض"
  title="العروض"
@@ -254,7 +254,7 @@ export default function OffersManager({ initialOffers, initialPagination }: {
           </button>
         )
  } />
-      </div>
+      
 
       <PageToolbar
  count={offers.length}
@@ -299,13 +299,13 @@ export default function OffersManager({ initialOffers, initialPagination }: {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#E7E8EA]">
-                  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">العنوان</th>
-                  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">النوع</th>
-                  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">القيمة</th>
-                  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">الحالة</th>
-                  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">التاريخ</th>
-                  <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">إجراءات</th>
+                <tr className="bg-[#991B1B] border-b border-[#991B1B]">
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">العنوان</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">النوع</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">القيمة</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">الحالة</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">التاريخ</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">إجراءات</th>
                 </tr>
               </thead>
               <tbody>
@@ -380,7 +380,7 @@ export default function OffersManager({ initialOffers, initialPagination }: {
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-hidden">
+          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[520px] overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
               <h3 className="text-[#111214] font-black">{editingOffer ? 'تعديل العرض' : 'عرض جديد'}</h3>
               <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>

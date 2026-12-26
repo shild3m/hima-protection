@@ -314,7 +314,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  }
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
+ <div>
  {notification && (
  <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm flex items-center gap-3 animate-bounceIn ${
  notification.type === 'success'
@@ -603,14 +603,14 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  {viewingCustomer && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => { setViewingCustomer(null); setCustomerVehicles([]) }}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل العميل"
- className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[88vh] overflow-y-auto"
+ className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto"
  onClick={e => e.stopPropagation()}
  >
  {/* Header */}
@@ -868,14 +868,14 @@ export default function CustomersManager({ initialCustomers, initialPagination }
   {deleteTargets.length > 0 && isSuperAdmin && (
   <div
   role="presentation"
-  className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
+  className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm animate-fadeIn"
   onClick={closeDeleteCustomer}
   >
   <div
   role="dialog"
   aria-modal="true"
   aria-label="حذف العميل"
-  className="bg-white rounded-2xl w-full max-w-lg shadow-2xl max-h-[92vh] overflow-y-auto border-t-4 border-t-[#DC2626]"
+  className="absolute left-0 top-0 h-full w-full bg-white rounded-none w-full sm:w-[520px] shadow-2xl overflow-y-auto border-t-4 border-t-[#DC2626]"
   onClick={e => e.stopPropagation()}
   >
   <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E7E8EA] bg-white/95 backdrop-blur">

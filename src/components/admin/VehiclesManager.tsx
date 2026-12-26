@@ -209,7 +209,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  const totalPages = pagination?.totalPages || 1
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
+ <div>
  {notification && (
  <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm flex items-center gap-3 animate-bounceIn ${
  notification.type === 'success'
@@ -228,7 +228,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </div>
  )}
 
- <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+ 
  <PageHeader
  breadcrumb="الرئيسية › المركبات"
  title="إدارة المركبات"
@@ -249,7 +249,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </button>
  )
  } />
- </div>
+ 
 
  {(showForm || editingVehicle) && (
  <div className="mb-6 animate-fadeIn">
@@ -507,14 +507,14 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  {viewingVehicle && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => setViewingVehicle(null)}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل المركبة"
- className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[88vh] overflow-y-auto"
+ className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto"
  onClick={e => e.stopPropagation()}
  >
  {/* Header */}

@@ -70,7 +70,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
  }
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
+ <div>
  <PageHeader
  breadcrumb="الرئيسية › سجل التدقيق"
  title="سجل التدقيق"
@@ -111,11 +111,11 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
  <div className="overflow-x-auto">
  <table className="w-full text-sm">
  <thead>
- <tr className="border-b border-[#E7E8EA]">
- <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">العملية</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">النوع</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">المعرّف</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold text-xs">التاريخ</th>
+ <tr className="bg-[#991B1B] border-b border-[#991B1B]">
+ <th className="text-right px-4 py-3 text-white font-bold text-xs">العملية</th>
+ <th className="text-right px-4 py-3 text-white font-bold text-xs">النوع</th>
+ <th className="text-right px-4 py-3 text-white font-bold text-xs">المعرّف</th>
+ <th className="text-right px-4 py-3 text-white font-bold text-xs">التاريخ</th>
  </tr>
  </thead>
  <tbody>

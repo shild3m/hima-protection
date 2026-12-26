@@ -253,7 +253,7 @@ const hasInitial = !!initialServices
  const filteredServices = services
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
+ <div>
  {/* Notification Toast */}
  {notification && (
  <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm flex items-center gap-3 animate-bounceIn ${
@@ -274,7 +274,7 @@ const hasInitial = !!initialServices
  )}
 
  {/* Header */}
- <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+ 
  <PageHeader
  breadcrumb="الرئيسية › الخدمات"
  title="إدارة الخدمات"
@@ -295,7 +295,7 @@ const hasInitial = !!initialServices
  </button>
  )
  } />
- </div>
+ 
 
 {/* Create Form */}
   {showForm && (
@@ -511,8 +511,8 @@ const hasInitial = !!initialServices
 
 {/* Service Materials Modal */}
   {materialsService && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setMaterialsService(null)}>
-  <div className="relative bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setMaterialsService(null)}>
+  <div className="absolute left-0 top-0 h-full w-full relative bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl flex flex-col" onClick={e => e.stopPropagation()}>
   {notification && (
   <div className={`absolute top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg shadow-lg border font-bold text-xs flex items-center gap-2 ${
     notification.type === 'success'
@@ -620,8 +620,8 @@ const hasInitial = !!initialServices
 
   {/* View Service Modal */}
   {viewingService && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setViewingService(null)}>
-  <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setViewingService(null)}>
+  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[520px] shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
   {/* Header */}
   <div className="flex items-center gap-3 px-6 py-4 border-b border-[#E7E8EA] bg-gradient-to-l from-[#FEF2F2] to-white">
   <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#C4121A] to-red-700 flex items-center justify-center text-white shadow-lg shadow-red-900/20 shrink-0">
@@ -726,8 +726,8 @@ const hasInitial = !!initialServices
 
  {/* Delete Confirmation Modal */}
  {deletingService && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={closeDeleteModal}>
- <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+ <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={closeDeleteModal}>
+ <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[440px] shadow-2xl" onClick={e => e.stopPropagation()}>
  <div className="flex items-center gap-3 mb-4">
  <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] flex items-center justify-center">
  <FaExclamationTriangle className="text-[#DC2626]" />

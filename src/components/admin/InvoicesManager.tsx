@@ -841,8 +841,8 @@ const handleOpenRefund = (invoiceId: string) => {
  )}
 
  {exportTarget && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setExportTarget(null)}>
-  <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setExportTarget(null)}>
+  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[440px] shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="flex items-center justify-between mb-4">
   <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
   <div className="w-8 h-8 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center">
@@ -920,14 +920,14 @@ const handleOpenRefund = (invoiceId: string) => {
  {viewingInvoice && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => setViewingInvoice(null)}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل الفاتورة"
- className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[88vh] overflow-y-auto"
+ className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto"
  onClick={e => e.stopPropagation()}
  >
  {/* Header */}
@@ -1195,8 +1195,8 @@ const handleOpenRefund = (invoiceId: string) => {
  )}
 
    {showCreateForm && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowCreateForm(false)}>
-  <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowCreateForm(false)}>
+  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[640px] shadow-2xl overflow-y-auto" onClick={e => e.stopPropagation()}>
   <div className="flex items-center justify-between mb-4">
   <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
   <FaFileInvoiceDollar className="text-[#DC2626] text-sm" />
@@ -1294,8 +1294,8 @@ const handleOpenRefund = (invoiceId: string) => {
  )}
 
  {editingInvoice && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setEditingInvoice(null)}>
- <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-2xl shadow-2xl max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+ <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" onClick={() => setEditingInvoice(null)}>
+ <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[640px] shadow-2xl overflow-y-auto" onClick={e => e.stopPropagation()}>
  <div className="flex items-center justify-between mb-4">
  <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
  <FaPen className="text-[#2563EB] text-sm" />
@@ -1358,8 +1358,8 @@ const handleOpenRefund = (invoiceId: string) => {
  )}
 
  {showRefundModal && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setShowRefundModal(false)}>
- <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+ <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" onClick={() => setShowRefundModal(false)}>
+ <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[440px] shadow-2xl" onClick={e => e.stopPropagation()}>
  <div className="flex items-center justify-between mb-4">
  <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
  <FaUndo className="text-[#7C3AED] text-sm" />
@@ -1385,8 +1385,8 @@ const handleOpenRefund = (invoiceId: string) => {
 
  {/* ===== Delete Modal (bulk, super admin) ===== */}
  {bulkDeleteOpen && (
-   <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => { setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}>
-     <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border-t-4 border-t-[#DC2626]" onClick={e => e.stopPropagation()}>
+   <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm" onClick={() => { setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}>
+     <div className="absolute left-0 top-0 h-full w-full bg-white rounded-none shadow-2xl w-full sm:w-[400px] overflow-hidden border-t-4 border-t-[#DC2626]" onClick={e => e.stopPropagation()}>
        <div className="px-6 pt-6 pb-4 flex items-center gap-3.5">
          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] flex items-center justify-center shrink-0 shadow-lg shadow-red-500/25">
            <FaTrash className="text-white" />

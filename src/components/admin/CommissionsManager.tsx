@@ -396,15 +396,15 @@ export default function CommissionsManager() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#DC2626] bg-[#DC2626]">
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الوكيل</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الإحالة</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الخدمة</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">النوع</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">المبلغ</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">الحالة</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">التاريخ</th>
-                      <th className="text-center px-4 py-3 text-xs font-bold text-[#111214]">إجراء</th>
+                    <tr className="bg-[#991B1B] border-b border-[#991B1B]">
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الوكيل</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الإحالة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الخدمة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">النوع</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">المبلغ</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">الحالة</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">التاريخ</th>
+                      <th className="text-center px-4 py-3 text-xs font-bold text-white">إجراء</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -505,7 +505,7 @@ export default function CommissionsManager() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={closeModal}>
-          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-xl max-h-[85vh] overflow-hidden" onClick={e => e.stopPropagation()}>
+          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[560px] overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="px-6 py-5 border-b border-[#E7E8EA] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center">

@@ -209,12 +209,12 @@ export default function ReferralsManager() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#111214] flex items-center gap-2">
-          <FaHandshake className="text-[#DC2626]" /> الإحالات
-        </h1>
-        <p className="text-[#62666D] text-sm mt-1">متابعة الشركاء المسجّلين، و الإحالات</p>
-      </div>
+      <PageHeader
+        breadcrumb="الرئيسية › الإحالات"
+        title="الإحالات"
+        description="متابعة الشركاء المسجّلين، و الإحالات"
+        icon={<FaHandshake className="text-white text-lg" />}
+      />
 
       {notification && (
         <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-bold border ${notification.type === 'success' ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'}`}>
@@ -330,9 +330,9 @@ export default function ReferralsManager() {
                     <div className="overflow-x-auto">
                       <table dir="rtl" className="w-full text-xs">
                         <thead>
-                          <tr className="border-b border-[#E7E8EA] bg-[#F7F7F5]">
+                          <tr className="bg-[#991B1B] border-b border-[#991B1B]">
                             {['الكود', 'العميل', 'الجوال', 'السيارة', 'الرقم التسلسلي', 'اللوحة', 'الحجم', 'الحالة', 'التاريخ', 'إجراء'].map(h => (
-                              <th key={h} className="text-center px-3 py-2.5 font-bold text-[#62666D] whitespace-nowrap">{h}</th>
+                              <th key={h} className="text-center px-3 py-2.5 font-bold text-white whitespace-nowrap">{h}</th>
                             ))}
                           </tr>
                         </thead>
@@ -399,7 +399,7 @@ export default function ReferralsManager() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setSelected(null)}>
-          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden" onClick={e => e.stopPropagation()}>
+          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="px-6 py-5 border-b border-[#E7E8EA] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center">

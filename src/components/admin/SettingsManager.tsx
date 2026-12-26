@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/components/AuthProvider'
 import { useContact } from '@/components/ContactProvider'
 import SiteInfoSettingsCard from '@/components/admin/SiteInfoSettingsCard'
+import PageHeader from '@/components/admin/PageHeader'
 
 export default function SettingsManager() {
  const { staffInfo, hasPermission } = useAuth()
@@ -182,11 +183,13 @@ export default function SettingsManager() {
  }
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
- <div className="mb-6">
- <h1 className="text-2xl font-black text-[#111214]">الإعدادات</h1>
- <p className="text-[#62666D] text-sm mt-1">إعدادات النظام</p>
- </div>
+ <div>
+ <PageHeader
+ breadcrumb="الرئيسية › الإعدادات"
+ title="الإعدادات"
+ description="إعدادات النظام"
+ icon={<FaCog className="text-white text-lg" />}
+ />
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-6">
@@ -355,8 +358,8 @@ export default function SettingsManager() {
 {canUpdateSettings && <SiteInfoSettingsCard />}
 
 {confirmMaintOpen && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!maintenanceLoading) setConfirmMaintOpen(false) }}>
-    <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!maintenanceLoading) setConfirmMaintOpen(false) }}>
+    <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[400px] shadow-2xl" onClick={e => e.stopPropagation()}>
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] flex items-center justify-center text-[#DC2626]">
           <FaTools className="text-sm" />
@@ -414,8 +417,8 @@ export default function SettingsManager() {
  )}
 
  {showTokenSettings && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowTokenSettings(false)}>
- <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+ <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowTokenSettings(false)}>
+ <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[400px] shadow-2xl" onClick={e => e.stopPropagation()}>
  <div className="flex items-center justify-between mb-4">
  <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
  <FaTrash className="text-[#DC2626] text-sm" />

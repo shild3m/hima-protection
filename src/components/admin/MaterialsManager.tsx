@@ -146,8 +146,8 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  }
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
- <div className="flex items-center justify-between mb-6">
+ <div>
+ 
  <PageHeader
  breadcrumb="الرئيسية › المواد"
  title="المواد"
@@ -160,7 +160,7 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  </button>
  )
  } />
- </div>
+ 
 
  {notification && (
  <div className={`mb-4 p-3 rounded-xl text-sm font-bold ${notification.type === 'success' ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]'}`}>
@@ -192,15 +192,15 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  <div className="overflow-x-auto">
  <table className="w-full text-sm">
  <thead>
- <tr className="border-b border-[#E7E8EA]">
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">المادة</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">الرمز</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">الوحدة</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">المخزون</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">الحد الأدنى</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">التكلفة</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">الحالة</th>
- <th className="text-right px-4 py-3 text-[#62666D] font-bold">الإجراءات</th>
+ <tr className="bg-[#991B1B] border-b border-[#991B1B]">
+ <th className="text-right px-4 py-3 text-white font-bold">المادة</th>
+ <th className="text-right px-4 py-3 text-white font-bold">الرمز</th>
+ <th className="text-right px-4 py-3 text-white font-bold">الوحدة</th>
+ <th className="text-right px-4 py-3 text-white font-bold">المخزون</th>
+ <th className="text-right px-4 py-3 text-white font-bold">الحد الأدنى</th>
+ <th className="text-right px-4 py-3 text-white font-bold">التكلفة</th>
+ <th className="text-right px-4 py-3 text-white font-bold">الحالة</th>
+ <th className="text-right px-4 py-3 text-white font-bold">الإجراءات</th>
  </tr>
  </thead>
  <tbody>
@@ -256,9 +256,9 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  )}
 
  {showForm && (
- <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+ <div className="fixed inset-0 z-50">
  <div className="absolute inset-0 bg-black/60" onClick={() => setShowForm(false)} />
- <div className="relative bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+ <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[520px] overflow-y-auto">
  <div className="flex items-center justify-between mb-4">
  <h2 className="text-lg font-black text-[#111214]">{editingMaterial ? 'تعديل مادة' : 'إضافة مادة'}</h2>
  <button onClick={() => setShowForm(false)} className="p-2 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes /></button>
@@ -322,14 +322,14 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  {viewingMaterial && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => setViewingMaterial(null)}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل المادة"
- className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[88vh] overflow-y-auto"
+ className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto"
  onClick={e => e.stopPropagation()}
  >
  {/* Header */}

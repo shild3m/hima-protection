@@ -91,8 +91,8 @@ export default function NotificationsManager({ initialNotifications, initialTota
  const totalPages = Math.ceil(total / pageSize)
 
  return (
- <div className="p-4 md:p-6 lg:p-8">
- <div className="flex items-center justify-between mb-6">
+ <div>
+ 
  <PageHeader
  breadcrumb="الرئيسية › الإشعارات"
  title="الإشعارات"
@@ -108,7 +108,7 @@ export default function NotificationsManager({ initialNotifications, initialTota
  </button>
  )
  } />
- </div>
+ 
 
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
  {loading ? (
