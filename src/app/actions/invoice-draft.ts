@@ -21,7 +21,7 @@ function formatInventoryIssueError(
   const raw = error?.message || (typeof result?.error === 'string' ? result.error : '')
   const match = raw.match(/INSUFFICIENT_STOCK\|([^|]+)\|([0-9.]+)\|([0-9.]+)/i)
   if (match) {
-    return `المخزون غير كافٍ لمادة ${match[1]} — المطلوب ${match[2]}، المتاح ${match[3]}`
+    return `المخزون غير كافٍ لمادة ${match[1]}، المطلوب ${match[2]}، المتاح ${match[3]}`
   }
   return raw || 'تعذر إصدار الفاتورة'
 }
@@ -81,7 +81,7 @@ export async function ensureDraftInvoiceForBooking(bookingId: string) {
       .maybeSingle()
 
     if (customer && customer.is_active === false) {
-      return { success: false as const, error: 'العميل معطّل — فعّله أولاً' }
+      return { success: false as const, error: 'العميل معطّل، فعّله أولاً' }
     }
 
     const items: {

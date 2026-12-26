@@ -59,7 +59,7 @@ function formatInventoryShortage(result: { error?: string; shortages?: Array<{ n
   if (shortages.length > 0) {
     // Compact single line: «المخزون غير كافٍ: فيلمCS — مطلوب 15، متاح 3»
     const details = shortages
-      .map(item => `${item.name || 'مادة'} — مطلوب ${item.required ?? 0}، متاح ${item.available ?? 0}`)
+      .map(item => `${item.name || 'مادة'}، مطلوب ${item.required ?? 0}، متاح ${item.available ?? 0}`)
       .join('، ')
     return `المخزون غير كافٍ: ${details}`
   }
@@ -67,7 +67,7 @@ function formatInventoryShortage(result: { error?: string; shortages?: Array<{ n
   const raw = result?.error || rpcError?.message || ''
   const match = raw.match(/INSUFFICIENT_STOCK\|([^|]+)\|([0-9.]+)\|([0-9.]+)/i)
   if (match) {
-    return `المخزون غير كافٍ: ${match[1].trim()} — مطلوب ${match[2]}، متاح ${match[3]}`
+    return `المخزون غير كافٍ: ${match[1].trim()}، مطلوب ${match[2]}، متاح ${match[3]}`
   }
   return raw.includes('INSUFFICIENT_STOCK')
     ? 'المخزون غير كافٍ للمواد المطلوبة'
@@ -462,7 +462,7 @@ export async function createBookingFromReferral(input: {
   }
 
   const rl = await checkRateLimit('bookings:create')
-  if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة — حاول لاحقًا' }
+  if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة، حاول لاحقًا' }
 
   const admin = createAdminClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -691,7 +691,7 @@ export async function updateBookingStatus(
   }
 
   const rl = await checkRateLimit('bookings:update')
-  if (!rl.ok) return { success: false as const, error: rl.error || 'محاولات كثيرة — حاول لاحقًا' }
+  if (!rl.ok) return { success: false as const, error: rl.error || 'محاولات كثيرة، حاول لاحقًا' }
 
   const statusResult = StatusSchema.safeParse(newStatus)
   if (!statusResult.success) {
@@ -1260,8 +1260,8 @@ export async function adminCreateBooking(input: AdminBookingInput) {
     if (existingCustomer && existingCustomer.is_active === false) {
       return {
         success: false as const,
-        message: 'العميل معطّل — فعّله أولاً',
-        fieldErrors: { customerPhone: 'العميل معطّل — فعّله أولاً' },
+        message: 'العميل معطّل، فعّله أولاً',
+        fieldErrors: { customerPhone: 'العميل معطّل، فعّله أولاً' },
       }
     }
 
@@ -1372,7 +1372,7 @@ export async function adminCreateBooking(input: AdminBookingInput) {
 export async function deleteBooking(id: string, tokenHash: string) {
   const user = await requireAuth()
   if (user.role_name !== 'super_admin') {
-    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+    return { success: false as const, error: 'غير مصرح، السوبر أدمن فقط' }
   }
 
   try {
@@ -1433,7 +1433,7 @@ export async function deleteBooking(id: string, tokenHash: string) {
 export async function deleteBookings(ids: string[], tokenHash: string) {
   const user = await requireAuth()
   if (user.role_name !== 'super_admin') {
-    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+    return { success: false as const, error: 'غير مصرح، السوبر أدمن فقط' }
   }
 
   const uniqueIds = Array.from(new Set((ids || []).filter((id): id is string => typeof id === 'string' && id.length > 0)))
@@ -1582,7 +1582,7 @@ export async function checkBookingInventory(
   }
 
   const rl = await checkRateLimit('bookings:update')
-  if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة — حاول لاحقًا' }
+  if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة، حاول لاحقًا' }
 
   try {
     const supabase = await createClient()

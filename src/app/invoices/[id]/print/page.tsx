@@ -170,7 +170,7 @@ export default async function InvoicePrintPage({ params }: { params: { id: strin
           </div>
 
           <div className="bg-[#F9FAFB] border-t border-[#E7E8EA] px-8 py-4 flex items-center justify-between text-xs text-[#9CA3AF]">
-            <span>شكراً لثقتكم بنا — عنوان الحماية</span>
+            <span>شكراً لثقتكم بنا · عنوان الحماية</span>
             <span>{lastPayment ? 'تم الدفع ' + METHOD_LABELS[lastPayment.payment_method] : 'مسودة'}</span>
           </div>
         </div>

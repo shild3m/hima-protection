@@ -24,7 +24,7 @@ const notoSansArabic = Noto_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "عنوان الحماية — حماية سياراتك هي أولويتنا",
+  title: "عنوان الحماية | حماية سياراتك هي أولويتنا",
   description: "شركة متخصصة في حماية السيارات بخدمات تظليل وحماية الطلاء ونانو سيراميك بأعلى جودة وأفضل الأسعار.",
   metadataBase: new URL("https://www.himaprotection.com"),
   alternates: { canonical: "/" },
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
         url: "https://www.himaprotection.com/og-image.png",
         width: 1200,
         height: 630,
-        alt: "عنوان الحماية — حماية سياراتك هي أولويتنا",
+        alt: "عنوان الحماية | حماية سياراتك هي أولويتنا",
       },
     ],
   },

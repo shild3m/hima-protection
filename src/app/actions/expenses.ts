@@ -254,7 +254,7 @@ export async function deleteExpense(id: string) {
 
     if (!deleted || deleted.length === 0) {
       console.error('Delete expense: 0 rows removed (RLS or missing row)', { id })
-      return { success: false as const, error: 'لم يتم حذف المصروف — تحقق من صلاحيتك للحذف' }
+      return { success: false as const, error: 'لم يتم حذف المصروف، تحقق من صلاحيتك للحذف' }
     }
 
     await logAudit({

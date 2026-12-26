@@ -1594,7 +1594,7 @@ return (
  {pagination && pagination.total > 0 && (
  <div className="flex items-center justify-between mt-4 px-1 gap-3">
  <span className="text-xs text-[#62666D] font-semibold">
- <span className="font-black text-[#111214]">{pagination.total}</span> نتيجة — صفحة <span className="font-black text-[#111214]">{pagination.page}</span> من {pagination.totalPages}
+ <span className="font-black text-[#111214]">{pagination.total}</span> نتيجة · صفحة <span className="font-black text-[#111214]">{pagination.page}</span> من {pagination.totalPages}
  </span>
  <div className="flex items-center gap-2">
  <button
@@ -1683,7 +1683,7 @@ return (
   </span>
   </div>
   <p className="text-[11px] text-[#62666D] font-medium mt-1 truncate">
-  {viewingBooking.service_name_snapshot || viewingBooking.service?.name || 'خدمة'} — حجز بتاريخ {new Date(viewingBooking.created_at).toLocaleDateString('en-GB')}
+  {viewingBooking.service_name_snapshot || viewingBooking.service?.name || 'خدمة'}، حجز بتاريخ {new Date(viewingBooking.created_at).toLocaleDateString('en-GB')}
   </p>
   </div>
   </div>
@@ -1855,7 +1855,7 @@ return (
  className="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 hover:scale-105 disabled:opacity-50 bg-white border-[#A7F3D0] text-[#059669] shadow-sm"
  >
  {updatingStatus === viewingBooking.id ? <FaSpinner className="animate-spin inline" /> : null}
- {' '}إلغاء الإلغاء — {STATUS_CONFIG[cancelRevertTarget(viewingBooking)]?.label || 'جديد'}
+ {' '}إلغاء الإلغاء، {STATUS_CONFIG[cancelRevertTarget(viewingBooking)]?.label || 'جديد'}
  </button>
  </div>
 <p className="text-[10px] text-[#059669]/80 mt-2">متاح للسوبر أدمن فقط، ويُرجِع الحجز للحالة التي كانت قبل الإلغاء.</p>
@@ -2019,7 +2019,7 @@ return (
   من {new Date(viewingBooking.warranty_start_date).toLocaleDateString('en-GB')} إلى {new Date(viewingBooking.warranty_end_date).toLocaleDateString('en-GB')}
   </span>
   ) : (
-  <span className="text-[#62666D] text-sm font-medium">لا يوجد ضمان مسجل لهذا الحجز{canManage ? ' — اضغط تعديل لإضافته' : ''}</span>
+  <span className="text-[#62666D] text-sm font-medium">لا يوجد ضمان مسجل لهذا الحجز{canManage ? '، اضغط تعديل لإضافته' : ''}</span>
   )}
   </div>
   )}

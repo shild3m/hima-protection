@@ -10,7 +10,7 @@ import {
 } from "react-icons/fa";
 
 export const metadata: Metadata = {
-  title: "خدماتنا — عنوان الحماية",
+  title: "خدماتنا | عنوان الحماية",
   description:
     "اكتشف خدماتنا المتميزة في حماية السيارات: تظليل، حماية الطلاء PPF، نانو سيراميك، حماية الزجاج، والحماية الشاملة.",
   alternates: { canonical: "/services" },

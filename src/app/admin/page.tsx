@@ -56,7 +56,7 @@ export default async function AdminDashboardPage() {
     <div>
       <div className="mb-8">
         <h1 className="page-title">لوحة التحكم</h1>
-        <p className="page-subtitle">مرحباً {user.name} — {user.role_name}</p>
+        <p className="page-subtitle">مرحباً {user.name} · {user.role_name}</p>
       </div>
 
       <DashboardKPI permissions={perms} initialKPIs={kpisRes.success ? kpisRes.data : undefined} />

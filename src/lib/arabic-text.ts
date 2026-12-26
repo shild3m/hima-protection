@@ -8,7 +8,7 @@
 const WORD_LETTERS = /^[\p{Letter}\p{Mark}]+$/u
 const WORD_ARABIC = /^\p{Script=Arabic}+$/u
 
-export const ARABIC_ONLY_ERROR = 'يُسمح بالحروف العربية فقط (بدون أرقام أو شرطات) — والمسافة مسموحة'
+export const ARABIC_ONLY_ERROR = 'يُسمح بالحروف العربية فقط (بدون أرقام أو شرطات)، والمسافة مسموحة'
 
 /** True when the value is one or more Arabic-letter words separated by spaces. */
 export function isArabicText(value: string | null | undefined): boolean {

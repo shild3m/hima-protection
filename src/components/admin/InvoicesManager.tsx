@@ -451,7 +451,7 @@ const handleOpenRefund = (invoiceId: string) => {
       if (result.success) {
         setNotification({
           type: 'success',
-          message: `تم التصدير والدفع (${PAYMENT_METHOD_LABELS[paymentMethod]}) — خصمت المواد من المخزون`,
+          message: `تم التصدير والدفع (${PAYMENT_METHOD_LABELS[paymentMethod]})، خصمت المواد من المخزون`,
         })
         setExportTarget(null)
         if (printWindow) {
@@ -776,7 +776,7 @@ const handleOpenRefund = (invoiceId: string) => {
  {pagination && pagination.total > 0 && (
  <div className="flex items-center justify-between mt-6 px-1">
  <span className="text-xs text-[#62666D]">
- {pagination.total} نتيجة — صفحة {pagination.page} من {pagination.totalPages}
+ {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
  <div className="flex items-center gap-2">
  <button
@@ -1120,7 +1120,7 @@ const handleOpenRefund = (invoiceId: string) => {
  onClick={() => setViewingInvoice(null)}
  >
  <FaMoneyBill className="text-[11px]" />
- تسجيل دفعة — متبقي {formatCurrency(viewingInvoice.total - viewingInvoice.paid_amount)} ر.س
+ تسجيل دفعة، متبقي {formatCurrency(viewingInvoice.total - viewingInvoice.paid_amount)} ر.س
  </a>
  )}
 
@@ -1175,7 +1175,7 @@ const handleOpenRefund = (invoiceId: string) => {
   if (customers.find(c => c.id === v && !c.is_active)) return
   setCreateFormData(p => ({ ...p, customer_id: v }))
   }}
-  options={customers.map(c => ({ value: String(c.id), label: `${c.full_name} — ${c.phone}${!c.is_active ? ' (معطّل)' : ''}` }))}
+  options={customers.map(c => ({ value: String(c.id), label: `${c.full_name} · ${c.phone}${!c.is_active ? ' (معطّل)' : ''}` }))}
   placeholder="اختر العميل"
   ariaLabel="العميل"
   portal
@@ -1260,7 +1260,7 @@ const handleOpenRefund = (invoiceId: string) => {
  <div className="flex items-center justify-between mb-4">
  <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
  <FaPen className="text-[#2563EB] text-sm" />
- تعديل الفاتورة — {editingInvoice.invoice_number}
+ تعديل الفاتورة، {editingInvoice.invoice_number}
  </h3>
  <button onClick={() => setEditingInvoice(null)} className="text-[#62666D] hover:text-[#111214] transition"><FaTimes /></button>
  </div>

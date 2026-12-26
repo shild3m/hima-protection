@@ -56,7 +56,7 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
                 </div>
                 <p className="text-lg font-semibold">
                   {offers.length === 0
-                    ? "لا توجد عروض حالياً — ترقّبوا عروضنا الجديدة قريبًا"
+                    ? "لا توجد عروض حالياً، ترقّبوا عروضنا الجديدة قريبًا"
                     : `${offers.length} ${offers.length === 1 ? 'عرض متاح' : 'عروض متاحة'} حالياً`}
                 </p>
               </div>

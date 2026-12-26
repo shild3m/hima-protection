@@ -258,7 +258,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  }
  setNotification({
  type: 'success',
- message: `${deleteTargets.length > 1 ? `تم حذف ${deleteTargets.length} عميل نهائيًا` : 'تم حذف العميل نهائيًا'} — ${deleted.bookings} حجز، ${deleted.invoices} فاتورة، ${deleted.payments} دفعة، ${deleted.vehicles} مركبة`,
+ message: `${deleteTargets.length > 1 ? `تم حذف ${deleteTargets.length} عميل نهائيًا` : 'تم حذف العميل نهائيًا'}، ${deleted.bookings} حجز، ${deleted.invoices} فاتورة، ${deleted.payments} دفعة، ${deleted.vehicles} مركبة`,
  })
  setDeleteTargets([])
  setDeleteCode('')
@@ -567,7 +567,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  {pagination && pagination.total > 0 && (
  <div className="flex items-center justify-between mt-6 px-1">
  <span className="text-xs text-[#62666D]">
- {pagination.total} نتيجة — صفحة {pagination.page} من {pagination.totalPages}
+ {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
  <div className="flex items-center gap-2">
  <button
@@ -655,7 +655,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  {!viewingCustomer.is_active && (
  <div className="flex items-start gap-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-3 text-[11px] font-bold text-[#B45309]">
  <FaExclamationTriangle className="text-[10px] mt-0.5 shrink-0" />
- <span>العميل معطّل — لن يتم إنشاء حجوزات أو فواتير جديدة له حتى يتم تفعيله.</span>
+ <span>العميل معطّل، لن يتم إنشاء حجوزات أو فواتير جديدة له حتى يتم تفعيله.</span>
  </div>
  )}
 

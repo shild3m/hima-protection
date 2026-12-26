@@ -195,7 +195,7 @@ export async function requireAdmin(): Promise<{ user: CurrentUser; role: string 
   }
   if (currentUser.role_name !== 'super_admin' && currentUser.role_name !== 'admin') {
     const { NextResponse } = await import('next/server')
-    return NextResponse.json({ error: 'غير مصرح — الصلاحيات غير كافية' }, { status: 403 })
+    return NextResponse.json({ error: 'غير مصرح، الصلاحيات غير كافية' }, { status: 403 })
   }
   return { user: currentUser, role: currentUser.role_name }
 }

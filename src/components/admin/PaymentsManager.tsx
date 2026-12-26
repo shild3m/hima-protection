@@ -315,7 +315,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  {pagination && pagination.total > 0 && (
  <div className="flex items-center justify-between mt-6 px-1">
  <span className="text-xs text-[#62666D]">
- {pagination.total} نتيجة — صفحة {pagination.page} من {pagination.totalPages}
+ {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
  <div className="flex items-center gap-2">
  <button
@@ -534,7 +534,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
       const inv = invoices.find(i => i.id === v)
       setPaymentForm(p => ({ ...p, invoice_id: v, amount: inv ? inv.remaining : p.amount }))
     }}
-    options={invoices.map(i => ({ value: String(i.id), label: `${i.invoice_number} — ${i.customer_name} (متبقي: ${formatCurrency(i.remaining)} ر.س)` }))}
+    options={invoices.map(i => ({ value: String(i.id), label: `${i.invoice_number} · ${i.customer_name} (متبقي: ${formatCurrency(i.remaining)} ر.س)` }))}
     placeholder="اختر الفاتورة"
     ariaLabel="الفاتورة"
     portal

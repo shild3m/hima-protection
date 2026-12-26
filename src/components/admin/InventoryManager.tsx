@@ -349,7 +349,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <div className="relative bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
  <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E7E8EA]">
  <div>
- <h2 className="text-base font-black text-[#111214] flex items-center gap-2"><FaHistory className="text-[#DC2626] text-sm" /> سجل حركة — {historyMaterial.name}</h2>
+ <h2 className="text-base font-black text-[#111214] flex items-center gap-2"><FaHistory className="text-[#DC2626] text-sm" /> سجل حركة، {historyMaterial.name}</h2>
  <p className="text-[11px] text-[#62666D] mt-1">كل الحركات المسجلة لهذه المادة</p>
  </div>
  <button onClick={closeHistory} className="p-2 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]" aria-label="إغلاق السجل"><FaTimes /></button>

@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { FaHandshake, FaChartLine, FaUsers, FaAward, FaCheckCircle } from 'react-icons/fa';
 
 export const metadata: Metadata = {
-  title: 'شركاؤنا — عنوان الحماية',
-  description: 'كن شريكاً في نجاح عنوان الحماية — شراكة مربحة ودعم كامل.',
+  title: 'شركاؤنا | عنوان الحماية',
+  description: 'كن شريكاً في نجاح عنوان الحماية · شراكة مربحة ودعم كامل.',
   alternates: { canonical: '/dealers' },
 };
 

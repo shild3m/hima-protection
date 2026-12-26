@@ -368,7 +368,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  {pagination && pagination.total > 0 && (
  <div className="flex items-center justify-between mt-6 px-1">
  <span className="text-xs text-[#62666D]">
- {pagination.total} نتيجة — صفحة {pagination.page} من {pagination.totalPages}
+ {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
  <div className="flex items-center gap-2">
  <button

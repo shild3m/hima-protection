@@ -104,7 +104,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  setImageError('')
 
  if (file.type === 'image/heic' || file.type === 'image/heif') {
- setImageError('صيغة HEIC غير مدعومة — حوّل الصورة إلى JPG أولاً')
+ setImageError('صيغة HEIC غير مدعومة، حوّل الصورة إلى JPG أولاً')
  return
  }
  if (!file.type.startsWith('image/')) {
@@ -276,7 +276,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
   {/* Icon */}
   <div className="md:col-span-2">
   <label className="label-light">أيقونة الخدمة</label>
-  <p className="text-[#9CA1A6] text-[11px] mb-2">اختر الأيقونة المناسبة لطبيعة الخدمة — هي التي تظهر على بطاقة الخدمة في الموقع.</p>
+  <p className="text-[#9CA1A6] text-[11px] mb-2">اختر الأيقونة المناسبة لطبيعة الخدمة، هي التي تظهر على بطاقة الخدمة في الموقع.</p>
   <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2">
   {ICON_OPTIONS.map((option) => {
   const OptionIcon = option.component

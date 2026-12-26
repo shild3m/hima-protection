@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'من نحن — عنوان الحماية',
+  title: 'من نحن | عنوان الحماية',
   description:
     'تعرف على عنوان الحماية: فريق متخصص في حماية السيارات بخبرة واسعة في تظليل وحماية الطلاء ونانو سيراميك.',
   alternates: { canonical: '/about' },

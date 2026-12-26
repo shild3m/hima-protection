@@ -158,7 +158,7 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
         <PlateEmblem className="h-full w-full" />
       </div>
 
-      {/* Numbers — left side, Arabic above and English below */}
+      {/* Numbers، left side, Arabic above and English below */}
       <span
         className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-normal text-[#0A0A0A]"
         style={{ left: '20cqi', top: '6cqi', fontSize: '8cqi', lineHeight: 1.45 }}
@@ -172,7 +172,7 @@ export default function SaudiPlate({ plate, className = '', fontFamily }: SaudiP
         <CharRow value={latinDigits} gap="0.3em" />
       </span>
 
-      {/* Letters — right side, Arabic above and English below (same direction so each Arabic letter sits above its matching Latin letter) */}
+      {/* Letters، right side, Arabic above and English below (same direction so each Arabic letter sits above its matching Latin letter) */}
       <span
         className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-normal text-[#0A0A0A]"
         style={{ left: '75cqi', top: '6cqi', fontSize: '8cqi', lineHeight: 1.45 }}

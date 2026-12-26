@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'احجز موعدك — عنوان الحماية',
+  title: 'احجز موعدك | عنوان الحماية',
   description:
     'احجز موعدك الآن للحصول على استشارة مجانية وفحص سيارتك. اختار الخدمة والوقت المناسب.',
   alternates: { canonical: '/booking' },

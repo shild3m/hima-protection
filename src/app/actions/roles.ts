@@ -22,7 +22,7 @@ const RolePermissionsSchema = z.object({
 async function ensureSuperAdmin() {
   const user = await requireAuth()
   if (user.role_name !== 'super_admin') {
-    throw new Error('غير مصرح — الصلاحيات غير كافية')
+    throw new Error('غير مصرح، الصلاحيات غير كافية')
   }
   return user
 }

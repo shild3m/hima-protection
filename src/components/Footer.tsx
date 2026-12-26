@@ -199,7 +199,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
         {/* Bottom Bar */}
         <div className="border-t border-white/[0.06] py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-[#6B6B80] text-sm">
-            &copy; {year} عنوان الحماية — جميع الحقوق محفوظة
+            &copy; {year} عنوان الحماية · جميع الحقوق محفوظة
           </p>
           <div className="flex items-center gap-5">
             <Link href="/privacy" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors">

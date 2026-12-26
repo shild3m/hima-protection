@@ -28,7 +28,7 @@ export interface SiteStatus {
 }
 
 export const DEFAULT_MAINTENANCE_MESSAGE =
-  'نعمل حاليًا على تطوير الموقع والخدمات — سنعود قريبًا جدًا. شكرًا لتفهّمكم.'
+  'نعمل حاليًا على تطوير الموقع والخدمات، سنعود قريبًا جدًا. شكرًا لتفهّمكم.'
 
 const SETTING_KEY = 'site_status'
 const CACHE_MS = 15_000

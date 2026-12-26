@@ -162,7 +162,7 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
           title: b.customer?.full_name ? `حجز ${b.customer.full_name}` : `حجز ${b.id.slice(0, 8)}`,
           subtitle: [b.vehicle ? `${b.vehicle.make} ${b.vehicle.model}` : null, b.status]
             .filter(Boolean)
-            .join(" — "),
+            .join(" · "),
           href: `/admin/bookings?id=${b.id}`,
         }));
       })()
@@ -200,7 +200,7 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
           id: inv.id,
           type: "invoice" as const,
           title: inv.invoice_number,
-          subtitle: `${Number(inv.total || 0).toLocaleString("en-GB")} ر.س — ${
+          subtitle: `${Number(inv.total || 0).toLocaleString("en-GB")} ر.س | ${
             inv.customer?.full_name || inv.status
           }`,
           href: `/admin/invoices?id=${inv.id}`,

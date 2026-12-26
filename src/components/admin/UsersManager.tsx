@@ -486,7 +486,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    value={String(editingStaff?.role === 'super_admin' ? '' : formData.role_id)}
    onChange={v => setFormData(p => ({ ...p, role_id: v }))}
    options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: r.name }))}
-   placeholder={editingStaff?.role === 'super_admin' ? 'مدير عام — لا يمكن تغييره' : 'اختر الدور'}
+   placeholder={editingStaff?.role === 'super_admin' ? 'مدير عام، لا يمكن تغييره' : 'اختر الدور'}
    disabled={editingStaff?.role === 'super_admin'}
    ariaLabel="الدور"
    portal
@@ -606,7 +606,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
          <FaCheckCircle className="text-white text-xl" />
        </div>
        <h3 className="text-lg font-black text-[#111214] mt-4">تم إنشاء الموظف بنجاح</h3>
-       <p className="text-xs text-[#62666D] mt-1.5 leading-relaxed">بيانات الدخول — تُعرض مرة واحدة فقط، احفظها الآن</p>
+       <p className="text-xs text-[#62666D] mt-1.5 leading-relaxed">بيانات الدخول، تُعرض مرة واحدة فقط، احفظها الآن</p>
      </div>
      <div className="p-6 space-y-4">
        <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-2xl p-4 space-y-3">

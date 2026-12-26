@@ -526,7 +526,7 @@ const hasInitial = !!initialServices
   <div className="w-7 h-7 rounded-lg bg-[#FFFBEB] flex items-center justify-center">
   <FaDatabase className="text-[#D97706] text-xs" />
   </div>
-  المواد المطلوبة — {materialsService.name}
+  المواد المطلوبة، {materialsService.name}
   </h3>
   <button onClick={() => setMaterialsService(null)} className="text-[#62666D] hover:text-[#111214] transition">
   <FaTimes />

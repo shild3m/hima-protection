@@ -33,7 +33,7 @@ export const SOCIAL_LABELS: Record<SocialKey, string> = {
 }
 
 export const DEFAULT_SITE_INFO: SiteInfo = {
-  workingHours: '9 صباحاً — 11 مساءً',
+  workingHours: '9 صباحاً إلى 11 مساءً',
   branches: [{ name: 'الرياض', mapsUrl: '' }],
   socials: {
     x: { enabled: false, url: '' },

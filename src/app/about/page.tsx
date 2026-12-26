@@ -13,8 +13,8 @@ import {
 } from 'react-icons/fa';
 
 export const metadata: Metadata = {
-  title: 'عن الشركة — عنوان الحماية',
-  description: 'تعرّف على عنوان الحماية — شركة متخصصة في حماية السيارات بأعلى معايير الجودة العالمية.',
+  title: 'عن الشركة | عنوان الحماية',
+  description: 'تعرّف على عنوان الحماية · شركة متخصصة في حماية السيارات بأعلى معايير الجودة العالمية.',
   alternates: { canonical: '/about' },
 };
 

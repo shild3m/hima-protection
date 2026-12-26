@@ -24,7 +24,7 @@ function formatInventoryError(error: { message?: string } | null | undefined): s
   const raw = error?.message || ''
   const match = raw.match(/INSUFFICIENT_STOCK\|([^|]+)\|([0-9.]+)\|([0-9.]+)/i)
   if (match) {
-    return `المخزون غير كافٍ لمادة ${match[1]} — المطلوب ${match[2]}، المتاح ${match[3]}`
+    return `المخزون غير كافٍ لمادة ${match[1]}، المطلوب ${match[2]}، المتاح ${match[3]}`
   }
   return raw.includes('INSUFFICIENT_STOCK')
     ? 'المخزون غير كافٍ للمواد المطلوبة'
@@ -301,7 +301,7 @@ export async function createInvoice(input: InvoiceInput) {
       return { success: false as const, error: 'العميل غير موجود' }
     }
     if (customer.is_active === false) {
-      return { success: false as const, error: 'العميل معطّل — فعّله أولاً' }
+      return { success: false as const, error: 'العميل معطّل، فعّله أولاً' }
     }
 
     const items = validated.items.map(item => ({
@@ -635,7 +635,7 @@ async function verifyDeleteToken(tokenHash: string): Promise<{ ok: boolean; erro
 export async function deleteInvoice(id: string, tokenHash: string) {
   const user = await requireAuth()
   if (user.role_name !== 'super_admin') {
-    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+    return { success: false as const, error: 'غير مصرح، السوبر أدمن فقط' }
   }
 
   try {
@@ -689,7 +689,7 @@ export async function deleteInvoice(id: string, tokenHash: string) {
 export async function deleteInvoices(ids: string[], tokenHash: string) {
   const user = await requireAuth()
   if (user.role_name !== 'super_admin') {
-    return { success: false as const, error: 'غير مصرح — السوبر أدمن فقط' }
+    return { success: false as const, error: 'غير مصرح، السوبر أدمن فقط' }
   }
 
   const uniqueIds = Array.from(

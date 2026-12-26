@@ -473,7 +473,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  {pagination && pagination.total > 0 && (
  <div className="flex items-center justify-between mt-6 px-1">
  <span className="text-xs text-[#62666D]">
- {pagination.total} نتيجة — صفحة {pagination.page} من {pagination.totalPages}
+ {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
  <div className="flex items-center gap-2">
  <button
@@ -730,7 +730,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
 
  {row.warranty_start && row.warranty_end && (
  <p className="text-[10px] font-bold text-[#059669] mt-1.5">
- ضمان {row.warranty_label} — من {fmtIso(row.warranty_start)} إلى {fmtIso(row.warranty_end)}
+ ضمان {row.warranty_label}، من {fmtIso(row.warranty_start)} إلى {fmtIso(row.warranty_end)}
  </p>
  )}
  </div>

@@ -254,7 +254,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
       setRolePermissions((prev) => ({ ...prev, [res.data.id]: [] }))
       setShowCreate(false)
       setNewRole({ name: '', description: '' })
-      setMessage('تم إنشاء الدور — أضف له الصلاحيات الآن')
+      setMessage('تم إنشاء الدور، أضف له الصلاحيات الآن')
     } catch {
       setError('حدث خطأ غير متوقع')
     } finally {

@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'الموقع تحت الصيانة | عنوان الحماية',
-  description: 'نعمل حاليًا على تطوير الموقع — سنعود قريبًا جدًا.',
+  description: 'نعمل حاليًا على تطوير الموقع، سنعود قريبًا جدًا.',
   robots: { index: false, follow: false },
 }
 

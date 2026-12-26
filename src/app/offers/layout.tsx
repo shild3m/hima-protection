@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'العروض — عنوان الحماية',
+  title: 'العروض | عنوان الحماية',
   description:
     'تابع أحدث عروض وخصومات عنوان الحماية على خدمات تظليل وحماية السيارات. عروض محدودة بأسعار استثنائية.',
   alternates: { canonical: '/offers' },

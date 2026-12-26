@@ -134,7 +134,7 @@ export default function SiteInfoSettingsCard() {
               type="text"
               value={info.workingHours}
               onChange={(e) => { setInfo((p) => ({ ...p, workingHours: e.target.value })); setError(''); setSuccess('') }}
-              placeholder="مثال: 9 صباحاً — 11 مساءً"
+              placeholder="مثال: 9 صباحاً إلى 11 مساءً"
               className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#2563EB] shadow-sm"
               maxLength={120}
              autoComplete="off"/>

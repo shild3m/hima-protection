@@ -266,7 +266,7 @@ export default function SettingsManager() {
        onChange={e => { setMaintenanceMessage(e.target.value); setMaintenanceError('') }} onBlur={saveMessageOnly}
        rows={3}
        maxLength={500}
-       placeholder="نعمل حاليًا على تطوير الموقع — سنعود قريبًا جدًا."
+       placeholder="نعمل حاليًا على تطوير الموقع، سنعود قريبًا جدًا."
        className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm resize-none"
      />
    </div>

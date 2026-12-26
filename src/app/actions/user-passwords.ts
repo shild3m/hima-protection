@@ -16,7 +16,7 @@ export async function resetStaffPassword(
   try {
     const user = await getCurrentUser()
     if (!user || user.role_name !== 'super_admin') {
-      return { success: false as const, error: 'غير مصرح — المدير العام فقط' }
+      return { success: false as const, error: 'غير مصرح، المدير العام فقط' }
     }
 
     const password = newPassword.trim()

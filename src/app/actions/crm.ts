@@ -1290,7 +1290,7 @@ export async function deleteCustomerNote(
 
     if (!deleted || deleted.length === 0) {
       console.error("deleteCustomerNote: 0 rows removed", noteId);
-      return { success: false, error: "لم يتم حذف الملاحظة — تحقق من صلاحيتك للحذف" };
+      return { success: false, error: "لم يتم حذف الملاحظة، تحقق من صلاحيتك للحذف" };
     }
 
     await writeAuditLog(
