@@ -35,7 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           roleName={user.role_name}
           permissions={user.permissions}
         />
-        <main className="flex-1 mr-0 lg:mr-64 min-h-screen">
+        <main className="flex-1 mr-0 lg:mr-64 min-h-screen admin-main">
           <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-[#E7E8EA] px-4 md:px-6 lg:px-8 py-3 flex items-center justify-between">
             <GlobalSearch permissions={user.permissions} />
             <NotificationDropdown initialUnreadCount={unreadResult?.success ? unreadResult.count : undefined} />
