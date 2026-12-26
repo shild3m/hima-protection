@@ -109,9 +109,10 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
             <button
               onClick={onToggleCollapse}
               aria-label="طي القائمة"
-              className="w-7 h-7 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[#8B8F98] hover:text-white flex items-center justify-center transition-all duration-200 shrink-0"
+              title="طي القائمة"
+              className="w-8 h-8 rounded-lg bg-white/[0.08] hover:bg-[#C4121A] text-[#C9CBD1] hover:text-white flex items-center justify-center transition-all duration-200 shrink-0 border border-white/[0.08] hover:border-[#C4121A]"
             >
-              <FaChevronRight className="text-[10px]" />
+              <FaChevronRight className="text-xs" />
             </button>
           )}
         </div>
@@ -130,7 +131,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
                   onClick={onNavigate}
                   title={collapsed ? item.label : undefined}
                   className={`relative flex items-center gap-3 rounded-xl transition-all duration-200 outline-none ${
-                    collapsed ? 'justify-center p-2.5' : 'px-3 py-2.5'
+                    collapsed ? 'justify-center p-2.5' : 'px-3 py-3'
                   } ${
                     isActive
                       ? 'bg-white/[0.07] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
@@ -143,7 +144,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
                   )}
 
                   <span
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-[13px] shrink-0 transition-all duration-200 ${
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm shrink-0 transition-all duration-200 ${
                       isActive
                         ? 'bg-[#C4121A] text-white shadow-[0_6px_16px_rgba(196,18,26,0.35)]'
                         : 'bg-white/[0.05] text-[#8B8F98] group-hover:bg-white/[0.09] group-hover:text-white'
@@ -151,7 +152,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
                   >
                     {item.icon}
                   </span>
-                  {!collapsed && <span className="text-[13px] font-bold truncate">{item.label}</span>}
+                  {!collapsed && <span className="text-sm font-bold truncate">{item.label}</span>}
                 </Link>
 
                 {/* Collapsed tooltip */}
@@ -182,11 +183,11 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, collapsed, 
         <button
           onClick={onSignOut}
           title={collapsed ? 'تسجيل الخروج' : undefined}
-          className={`mt-1 w-full flex items-center gap-3 rounded-xl text-[13px] font-bold text-[#9CA3AF] hover:text-[#F87171] hover:bg-[#DC2626]/10 border border-transparent hover:border-[#DC2626]/20 transition-all duration-200 ${
-            collapsed ? 'justify-center p-2.5' : 'px-3 py-2.5'
+          className={`mt-1 w-full flex items-center gap-3 rounded-xl text-sm font-bold text-[#9CA3AF] hover:text-[#F87171] hover:bg-[#DC2626]/10 border border-transparent hover:border-[#DC2626]/20 transition-all duration-200 ${
+            collapsed ? 'justify-center p-2.5' : 'px-3 py-3'
           }`}
         >
-          <span className="w-9 h-9 rounded-lg bg-white/[0.05] flex items-center justify-center text-[13px] shrink-0">
+          <span className="w-9 h-9 rounded-lg bg-white/[0.05] flex items-center justify-center text-sm shrink-0">
             <FaSignOutAlt />
           </span>
           {!collapsed && <span>تسجيل الخروج</span>}
@@ -258,9 +259,10 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
           <button
             onClick={toggleCollapse}
             aria-label="توسيع القائمة"
-            className="absolute -left-3 top-20 w-6 h-6 rounded-full bg-[#1F2126] border border-white/[0.1] text-[#9CA3AF] hover:text-white flex items-center justify-center shadow-lg transition-all hover:scale-110"
+            title="توسيع القائمة"
+            className="absolute -left-3.5 top-20 w-7 h-7 rounded-full bg-[#1F2126] border border-white/[0.12] text-[#C9CBD1] hover:text-white hover:bg-[#C4121A] hover:border-[#C4121A] flex items-center justify-center shadow-lg transition-all hover:scale-110"
           >
-            <FaChevronRight className="text-[9px] rotate-180" />
+            <FaChevronRight className="text-[10px] rotate-180" />
           </button>
         )}
       </aside>
