@@ -198,10 +198,12 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       <header className="bg-white/95 backdrop-blur border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
           <div className="flex items-center min-w-0">
-            <Link href="/partner" className="inline-flex flex-col items-start shrink-0" aria-label="بوابة الشركاء">
+            <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
               <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 w-auto object-contain" priority />
-              <span className="inline-flex items-center text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] mt-1 mr-1">بوابة الشركاء</span>
             </Link>
+          </div>
+          <div className="flex-1 flex justify-center min-w-0">
+            <span className="text-base sm:text-xl font-black text-[#111214] tracking-tight truncate">بوابة الشركاء</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
