@@ -332,6 +332,20 @@ export async function createDealer(input: {
       return { success: false, error: "هذا البريد الإلكتروني مسجل لشريك آخر" };
     }
 
+    // Also reject staff emails: both share one Auth account, which would
+    // break roles (staff lookup wins) and overwrite the other password.
+    const { data: existingStaff } = await admin
+      .from("staff")
+      .select("id")
+      .ilike("email", email)
+      .maybeSingle();
+    if (existingStaff) {
+      return {
+        success: false,
+        error: "هذا البريد مستخدم لحساب موظف استخدم بريداً آخر",
+      };
+    }
+
     // Link an existing Auth account or create one so the partner can log in
     // directly at /dealer-login with this email and password.
     const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({
@@ -491,6 +505,16 @@ export async function updateDealer(
       .maybeSingle();
     if (emailOwner && emailOwner.id !== dealerId) {
       return { success: false, error: "هذا البريد الإلكتروني مسجل لشريك آخر" };
+    }
+
+    // And it must not belong to a staff account (shared Auth login conflict).
+    const { data: staffOwner } = await admin
+      .from("staff")
+      .select("id")
+      .ilike("email", mergedEmail)
+      .maybeSingle();
+    if (staffOwner) {
+      return { success: false, error: "هذا البريد مستخدم لحساب موظف استخدم بريداً آخر" };
     }
 
     const ALLOWED_FIELDS = [

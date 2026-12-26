@@ -118,6 +118,17 @@ export async function createStaff(input: {
       return { success: false, error: 'هذا البريد مسجل لموظف آخر' }
     }
 
+    // The same email must not be used for a partner (dealer) login either:
+    // both share one Auth account, which would break roles and passwords.
+    const { data: existingDealer } = await admin
+      .from('dealers')
+      .select('id')
+      .ilike('email', data.email)
+      .maybeSingle()
+    if (existingDealer) {
+      return { success: false, error: 'هذا البريد مستخدم لحساب شريك استخدم بريداً آخر' }
+    }
+
     // Nobody can create another super_admin from the UI, not even super_admin.
     if (actualRoleName === 'super_admin') {
       return { success: false, error: 'لا يمكن إنشاء مدير عام' }

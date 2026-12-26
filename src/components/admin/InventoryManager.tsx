@@ -84,6 +84,8 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  const historyRequest = useRef(0)
 
  const canAdjust = hasPermission('inventory', 'adjust')
+ // Standalone waste permission: only the "مواد تالفة" action, nothing else.
+ const canWaste = canAdjust || hasPermission('inventory', 'waste')
 
  const loadMaterials = useCallback(async () => {
  try {
@@ -226,6 +228,10 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <button onClick={() => openAction('out')} className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors">
  <FaMinus className="text-xs" /> خصم مواد
  </button>
+ </div>
+ )}
+ {canWaste && (
+ <div className="flex gap-2 flex-wrap">
  <button onClick={() => openAction('damage')} className="flex items-center gap-2 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors">
  <FaExclamationTriangle className="text-xs" /> إضافة مواد تالفة
  </button>

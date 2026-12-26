@@ -87,6 +87,7 @@ const ACTION_LABELS: Record<string, string> = {
   approve: 'اعتماد',
   pay: 'صرف',
   adjust: 'ضبط',
+  waste: 'مواد تالفة',
   purchase: 'شراء',
   usage: 'استهلاك',
   receive: 'استلام',

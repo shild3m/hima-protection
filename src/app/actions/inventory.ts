@@ -267,7 +267,8 @@ const WasteSchema = z.object({
 
 export async function recordWaste(input: z.infer<typeof WasteSchema>) {
   const user = await requireAuth()
-  if (!user.permissions.includes('inventory:adjust')) {
+  // Standalone "مواد تالفة" permission, or full adjust permission.
+  if (!user.permissions.includes('inventory:adjust') && !user.permissions.includes('inventory:waste')) {
     return { success: false as const, error: 'ليس لديك صلاحية للقيام بهذه العملية' }
   }
 
