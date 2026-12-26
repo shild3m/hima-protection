@@ -104,13 +104,13 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, pinned, onT
         </Link>
       </div>
 
-      {/* Pin tab: under the header, above "لوحة التحكم", in the corner */}
-      <div className="relative h-0">
+      {/* Pin tab: fully inside the bar, under the header, above "لوحة التحكم" */}
+      <div className="shrink-0 flex justify-end px-2.5 pt-3">
         <button
           onClick={onTogglePin}
-          aria-label={pinned ? 'تثبيت الشريط (مثبّت)' : 'تثبيت الشريط'}
+          aria-label={pinned ? 'إلغاء تثبيت الشريط' : 'تثبيت الشريط'}
           title={pinned ? 'إلغاء التثبيت: يختفي الشريط ويظهر عند قرب المؤشر من الحافة' : 'تثبيت الشريط: يبقى ظاهراً دائماً'}
-          className={`absolute -left-3.5 top-2 z-10 w-7 h-7 rounded-full flex items-center justify-center shadow-lg border transition-all duration-200 hover:scale-110 ${
+          className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg border transition-all duration-200 hover:scale-110 ${
             pinned
               ? 'bg-[#C4121A] border-[#C4121A] text-white shadow-[0_0_12px_rgba(196,18,26,0.5)]'
               : 'bg-[#1F2126] border-white/[0.14] text-[#9CA3AF] hover:text-white hover:border-white/30'
@@ -121,7 +121,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, pinned, onT
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pt-5 pb-3 sidebar-scroll" aria-label="التنقل الرئيسي">
+      <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 pt-3 pb-3 sidebar-scroll" aria-label="التنقل الرئيسي">
         <ul className="space-y-1">
           {filteredNav.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
