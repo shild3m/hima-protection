@@ -26,6 +26,8 @@ FaInfoCircle,
 } from 'react-icons/fa'
 import { getServiceIcon, getIconLabel } from '@/lib/service-icons'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 
 interface Service {
  id: string
@@ -273,28 +275,26 @@ const hasInitial = !!initialServices
 
  {/* Header */}
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
- <div>
- <h1 className="text-2xl font-black text-[#111214] flex items-center gap-3">
- <div className="w-8 h-8 rounded-xl bg-[#FEF2F2] flex items-center justify-center">
- <FaWrench className="text-[#DC2626] text-sm" />
- </div>
- إدارة الخدمات
- </h1>
- <p className="text-[#62666D] text-sm mt-1 mr-11">إضافة وتعديل وإدارة الخدمات</p>
- </div>
- {canCreate && (
+ <PageHeader
+ breadcrumb="الرئيسية › الخدمات"
+ title="إدارة الخدمات"
+ description="إضافة وتعديل وإدارة الخدمات"
+ icon={<FaWrench className="text-white text-lg" />}
+ action={
+ canCreate && (
  <button
  onClick={() => { setShowForm(!showForm); setEditingService(null) }}
- className={`font-bold text-sm transition-all rounded-xl px-5 py-2.5 flex items-center gap-2 ${
+ className={`h-11 px-5 font-bold text-sm transition-all rounded-xl inline-flex items-center gap-2 ${
  showForm
- ? 'bg-white/[0.05] text-[#111214] hover:bg-[#F1F2F3] border border-[#E7E8EA]'
- : 'bg-gradient-to-l from-red-600 to-red-700 text-white hover:shadow-lg hover:shadow-red-900/20 border-0'
+ ? 'bg-white text-[#111214] hover:bg-[#F1F2F3] border border-[#E7E8EA]'
+ : 'bg-gradient-to-l from-[#DC2626] to-[#9B1B30] text-white hover:shadow-lg hover:shadow-red-500/25 border-0'
  }`}
  >
  {showForm ? <FaTimes className="text-xs" /> : <FaPlus className="text-xs" />}
  {showForm ? 'إلغاء' : 'إضافة خدمة جديدة'}
  </button>
- )}
+ )
+ } />
  </div>
 
 {/* Create Form */}
@@ -309,7 +309,12 @@ const hasInitial = !!initialServices
   )}
 
  {/* Search + archived filter */}
- <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
+ <PageToolbar
+ count={services.length}
+ countLabel="خدمة"
+ onClear={() => setSearch('')}
+>
+<div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
  <div className="relative max-w-md w-full">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
@@ -337,7 +342,7 @@ const hasInitial = !!initialServices
  <FaArchive className="text-xs" />
  {showArchived ? 'عرض الخدمات النشطة' : 'عرض المؤرشفة'}
  </button>
- </div>
+ </div></PageToolbar>
 
  {/* Service List */}
  {loading ? (

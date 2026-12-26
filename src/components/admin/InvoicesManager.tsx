@@ -88,6 +88,15 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }
  refunded: { label: 'مسترجعة', color: 'text-[#7C3AED]', bg: 'bg-[#FAF5FF] border-[#DDD6FE]' },
 }
 
+const INVOICE_STATUS_META: Record<string, { icon: React.ReactNode; iconBg: string; iconColor: string }> = {
+ draft: { icon: <FaPen />, iconBg: 'bg-[#F1F2F3]', iconColor: 'text-[#62666D]' },
+ issued: { icon: <FaFileInvoiceDollar />, iconBg: 'bg-[#EFF6FF]', iconColor: 'text-[#2563EB]' },
+ partially_paid: { icon: <FaMoneyBill />, iconBg: 'bg-[#FFFBEB]', iconColor: 'text-[#D97706]' },
+ paid: { icon: <FaCheckCircle />, iconBg: 'bg-[#ECFDF5]', iconColor: 'text-[#059669]' },
+ cancelled: { icon: <FaBan />, iconBg: 'bg-[#FEF2F2]', iconColor: 'text-[#DC2626]' },
+ refunded: { icon: <FaUndo />, iconBg: 'bg-[#FAF5FF]', iconColor: 'text-[#7C3AED]' },
+}
+
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: 'نقدي',
   card: 'بطاقة',
@@ -525,16 +534,7 @@ const handleOpenRefund = (invoiceId: string) => {
   </div>
  )}
 
- {stats && (
- <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
- {(['draft', 'issued', 'partially_paid', 'paid', 'cancelled', 'refunded'] as const).map(s => (
- <div key={s} className={`p-3 rounded-xl border ${STATUS_CONFIG[s].bg} text-center`}>
- <div className={`text-lg sm:text-xl font-bold ${STATUS_CONFIG[s].color}`}>{stats.counts[s] || 0}</div>
- <div className="text-[10px] text-[#62666D] font-bold">{STATUS_CONFIG[s].label}</div>
- </div>
- ))}
- </div>
- )}
+
 
  <PageHeader
  breadcrumb="الرئيسية › الفواتير"
@@ -549,6 +549,37 @@ const handleOpenRefund = (invoiceId: string) => {
  </button>
  )
  } />
+
+ {stats && (
+ <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+ {(['draft', 'issued', 'partially_paid', 'paid', 'cancelled', 'refunded'] as const).map(key => {
+ const meta = INVOICE_STATUS_META[key]
+ const active = statusFilter === key
+ return (
+ <button
+ key={key}
+ onClick={() => { setStatusFilter(active ? 'all' : key); setPage(1) }}
+ className={`group relative overflow-hidden rounded-2xl p-4 border-2 text-right transition-all duration-200 ${
+ active
+ ? `${STATUS_CONFIG[key].bg} border-current shadow-lg shadow-black/[0.06] -translate-y-0.5`
+ : 'bg-white border-[#E7E8EA] hover:border-[#D4D6DA] hover:shadow-lg hover:shadow-black/[0.05] hover:-translate-y-0.5'
+ }`}
+ >
+ {active && <div className="absolute top-0 right-0 left-0 h-1 bg-current opacity-70" />}
+ <div className="flex items-start justify-between gap-2">
+ <div className="min-w-0">
+ <div className={`text-2xl sm:text-3xl font-black leading-none tracking-tight ${active ? STATUS_CONFIG[key].color : 'text-[#62666D]'}`}>{stats.counts[key] || 0}</div>
+ <div className={`text-xs sm:text-sm font-black mt-2 truncate ${active ? STATUS_CONFIG[key].color : 'text-[#62666D]'}`}>{STATUS_CONFIG[key].label}</div>
+ </div>
+ <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 transition-all duration-200 ${meta.iconBg} ${meta.iconColor} ${active ? 'opacity-100 scale-105' : 'opacity-60 group-hover:opacity-100 group-hover:scale-105'}`}>
+ {meta.icon}
+ </div>
+ </div>
+ </button>
+ )
+ })}
+ </div>
+ )}
 
  
  <PageToolbar

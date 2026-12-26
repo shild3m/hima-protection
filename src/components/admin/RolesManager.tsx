@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import PageHeader from '@/components/admin/PageHeader'
 import {
   FaUserShield,
   FaSpinner,
@@ -309,20 +310,21 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
   return (
     <div className="p-4 md:p-6 lg:p-8">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-[#111214]">الأدوار والصلاحيات</h1>
-          <p className="text-[#62666D] text-sm mt-1">
-            أنشئ الأدوار وعدّل صلاحياتها بشكل منظّم وحسب الأقسام
-          </p>
-        </div>
-        <button
+        <PageHeader
+ breadcrumb="الرئيسية › الأدوار"
+ title="الأدوار والصلاحيات"
+ description="أنشئ الأدوار وعدّل صلاحياتها بشكل منظّم وحسب الأقسام"
+ icon={<FaUserShield className="text-white text-lg" />}
+ action={
+ <button
           type="button"
           onClick={() => { setShowCreate(true); setError(''); setMessage('') }}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-sm font-bold px-4 py-2.5 transition-colors"
+          className="h-11 px-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all"
         >
           <FaPlus className="text-xs" />
           دور جديد
         </button>
+ } />
       </div>
 
       {message && (

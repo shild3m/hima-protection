@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
  FaMoneyBillWave,
  FaSearch,
@@ -225,22 +227,26 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  </div>
  )}
 
- <div className="flex items-center justify-between">
- <h1 className="text-2xl font-black text-[#111214] flex items-center gap-3">
- <div className="w-8 h-8 rounded-xl bg-[#ECFDF5] flex items-center justify-center">
- <FaMoneyBillWave className="text-[#059669] text-sm" />
- </div>
- المدفوعات
- </h1>
- {canCreate && (
- <button onClick={handleOpenRecordPayment} className="px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+ <PageHeader
+ breadcrumb="الرئيسية › المدفوعات"
+ title="المدفوعات"
+ description="تسجيل ومتابعة دفعات الفواتير"
+ icon={<FaMoneyBillWave className="text-white text-lg" />}
+ action={
+ canCreate && (
+ <button onClick={handleOpenRecordPayment} className="h-11 px-5 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all inline-flex items-center gap-2">
  <FaPlus className="text-xs" />
  تسجيل دفعة
  </button>
- )}
- </div>
+ )
+ } />
 
- <div className="relative flex-1">
+ <PageToolbar
+ count={pagination?.total ?? payments.length}
+ countLabel="دفعة"
+ onClear={() => setSearch('')}
+>
+<div className="relative flex-1">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
  type="text"
@@ -249,7 +255,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  onChange={e => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
   autoComplete="off"/>
- </div>
+ </div></PageToolbar>
 
  {loading ? (
  <div className="flex items-center justify-center py-16">

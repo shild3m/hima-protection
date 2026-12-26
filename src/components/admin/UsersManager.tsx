@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
 import { passwordChecks as passwordChecksShared } from '@/lib/password-rules'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
  FaSearch,
  FaSpinner,
@@ -22,6 +24,7 @@ import {
  FaKey,
  FaEye,
  FaEyeSlash,
+  FaUsers,
 } from 'react-icons/fa'
 
 interface Staff {
@@ -293,19 +296,27 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  </div>
  )}
  <div className="flex items-center justify-between mb-6">
- <div>
- <h1 className="text-2xl font-black text-[#111214]">المستخدمين</h1>
- <p className="text-[#62666D] text-sm mt-1">إدارة الموظفين والصلاحيات</p>
- </div>
- {canCreate && (
- <button onClick={() => handleOpenForm()} className="px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+ <PageHeader
+ breadcrumb="الرئيسية › المستخدمين"
+ title="المستخدمين"
+ description="إدارة الموظفين والصلاحيات"
+ icon={<FaUsers className="text-white text-lg" />}
+ action={
+ canCreate && (
+ <button onClick={() => handleOpenForm()} className="h-11 px-5 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all inline-flex items-center gap-2">
  <FaPlus className="text-xs" />
  موظف جديد
  </button>
- )}
+ )
+ } />
  </div>
 
- <div className="mb-4">
+ <PageToolbar
+ count={staff.length}
+ countLabel="موظف"
+ onClear={() => { setSearch(''); setPage(1) }}
+>
+<div className="mb-4">
  <div className="relative">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
@@ -318,6 +329,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  />
  </div>
  </div>
+</PageToolbar>
 
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
  {loading ? (

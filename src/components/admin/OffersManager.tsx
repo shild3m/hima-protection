@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
   FaSearch,
   FaTimes,
@@ -239,24 +241,27 @@ export default function OffersManager({ initialOffers, initialPagination }: {
       )}
 
       <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-black text-[#111214] flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] flex items-center justify-center">
-              <FaTag className="text-[#2563EB] text-sm" />
-            </div>
-            العروض
-          </h1>
-          <p className="text-[#62666D] text-sm mt-1">إدارة عروض الشركة</p>
-        </div>
-        {canCreate && (
-          <button onClick={() => handleOpenForm()} className="px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+        <PageHeader
+ breadcrumb="الرئيسية › العروض"
+ title="العروض"
+ description="إدارة عروض الشركة"
+ icon={<FaTag className="text-white text-lg" />}
+ action={
+ canCreate && (
+          <button onClick={() => handleOpenForm()} className="h-11 px-5 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all inline-flex items-center gap-2">
             <FaPlus className="text-xs" />
             عرض جديد
           </button>
-        )}
+        )
+ } />
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+      <PageToolbar
+ count={offers.length}
+ countLabel="عرض"
+ onClear={() => { setSearch(''); setPage(1) }}
+>
+<div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative flex-1">
           <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
           <input
@@ -277,6 +282,7 @@ export default function OffersManager({ initialOffers, initialPagination }: {
           ariaLabel="نوع العرض"
         />
       </div>
+</PageToolbar>
 
       <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
         {loading ? (

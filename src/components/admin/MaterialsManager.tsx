@@ -8,6 +8,8 @@ import {
  FaToggleOn, FaToggleOff, FaCubes, FaBarcode, FaWarehouse, FaMoneyBillWave, FaCalendarAlt,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 
 const UNITS: Record<string, string> = {
  meter: 'متر', piece: 'قطعة', roll: 'لفة', box: 'علبة', liter: 'لتر', ml: 'مل', bottle: 'زجاجة',
@@ -146,15 +148,18 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  return (
  <div className="p-4 md:p-6 lg:p-8">
  <div className="flex items-center justify-between mb-6">
- <div>
- <h1 className="text-2xl font-black text-[#111214] mb-1">المواد</h1>
- <p className="text-[#62666D] text-sm">إدارة المواد والمخزون</p>
- </div>
- {canCreate && (
- <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-[#111214] rounded-xl text-sm font-bold transition-colors">
+ <PageHeader
+ breadcrumb="الرئيسية › المواد"
+ title="المواد"
+ description="إدارة المواد والمخزون"
+ icon={<FaCubes className="text-white text-lg" />}
+ action={
+ canCreate && (
+ <button onClick={openCreate} className="h-11 px-5 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all inline-flex items-center gap-2">
  <FaPlus className="text-xs" /> إضافة مادة
  </button>
- )}
+ )
+ } />
  </div>
 
  {notification && (
@@ -165,12 +170,18 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  </div>
  )}
 
- <div className="mb-4 relative">
+ <PageToolbar
+ count={materials.length}
+ countLabel="مادة"
+ onClear={() => { setSearch(''); setPage(1) }}
+>
+<div className="mb-4 relative">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input type="text" placeholder="بحث بالاسم أو الرمز..." value={search}
  onChange={e => setSearch(e.target.value)}
  className="w-full pr-10 pl-4 py-3 bg-white border border-[#E7E8EA] shadow-sm rounded-xl text-[#111214] text-[16px] placeholder:text-[16px] placeholder:text-[#62666D] focus:outline-none focus:border-[#DC2626]"  autoComplete="off"/>
  </div>
+</PageToolbar>
 
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
  {loading ? (

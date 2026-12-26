@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
  FaReceipt,
  FaSearch,
@@ -217,7 +219,29 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  </div>
  )}
 
- <div className="flex flex-col sm:flex-row gap-3">
+ <PageHeader
+ breadcrumb="الرئيسية › المصروفات"
+ title="المصروفات"
+ description="تسجيل ومتابعة مصروفات الشركة"
+ icon={<FaReceipt className="text-white text-lg" />}
+ action={
+ canCreate && (
+ <button
+ onClick={openCreate}
+ className="h-11 px-5 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all inline-flex items-center gap-2"
+ >
+ <FaPlus className="text-xs" />
+ مصروف جديد
+ </button>
+ )
+ } />
+
+ <PageToolbar
+ count={expenses.length}
+ countLabel="مصروف"
+ onClear={() => { setSearch(''); setPage(1) }}
+>
+<div className="flex flex-col sm:flex-row gap-3">
  <div className="relative flex-1">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
@@ -228,16 +252,8 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
   autoComplete="off"/>
  </div>
- {canCreate && (
- <button
- onClick={openCreate}
- className="px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 shrink-0"
- >
- <FaPlus className="text-[10px]" />
- مصروف جديد
- </button>
- )}
  </div>
+</PageToolbar>
 
  {showForm && (
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-4 sm:p-5">

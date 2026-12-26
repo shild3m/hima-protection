@@ -22,6 +22,7 @@ import {
   FaChartBar,
 } from 'react-icons/fa'
 import CommissionRulesManager from '@/components/admin/CommissionRulesManager'
+import PageHeader from '@/components/admin/PageHeader'
 
 type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled'
 
@@ -283,33 +284,30 @@ export default function CommissionsManager() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="bg-white border border-[#E7E8EA] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-[#DC2626] text-white flex items-center justify-center text-lg shrink-0 shadow-sm shadow-[#DC2626]/20">
-            <FaExchangeAlt />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-[#111214]">القواعد والعمولات</h1>
-            <p className="text-[#62666D] text-xs mt-0.5">إدارة القواعد، متابعة العمولات، واعتمادها وصرفها من مكان واحد</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-1">
-          {[
-            { key: 'list', label: 'العمولات', icon: <FaMoneyBillWave className="text-[11px]" /> },
-            { key: 'rules', label: 'قواعد العمولات', icon: <FaSlidersH className="text-[11px]" /> },
-            { key: 'report', label: 'التقرير الشهري', icon: <FaChartBar className="text-[11px]" /> },
-          ].map(tab => (
-            <button
-              key={tab.key}
-              onClick={() => setView(tab.key as 'list' | 'rules' | 'report')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${view === tab.key ? 'bg-[#991B1B] text-white shadow-sm' : 'text-[#62666D] hover:bg-white hover:text-[#111214]'}`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeader
+ breadcrumb="الرئيسية › القواعد والعمولات"
+ title="القواعد والعمولات"
+ description="إدارة القواعد، متابعة العمولات، واعتمادها وصرفها من مكان واحد"
+ icon={<FaExchangeAlt className="text-white text-lg" />}
+ action={
+ <div className="flex flex-wrap items-center gap-1.5 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-1">
+        {[
+          { key: 'list', label: 'العمولات', icon: <FaMoneyBillWave className="text-[11px]" /> },
+          { key: 'rules', label: 'قواعد العمولات', icon: <FaSlidersH className="text-[11px]" /> },
+          { key: 'report', label: 'التقرير الشهري', icon: <FaChartBar className="text-[11px]" /> },
+        ].map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setView(tab.key as 'list' | 'rules' | 'report')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${view === tab.key ? 'bg-[#991B1B] text-white shadow-sm' : 'text-[#62666D] hover:bg-white hover:text-[#111214]'}`}
+          >
+            {tab.icon}
+            {tab.label}
+          </button>
+        ))}
+ </div>
+ }
+ />
 
       {notification && (
         <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-bold border ${notification.type === 'success' ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'}`}>

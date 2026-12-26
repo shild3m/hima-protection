@@ -18,6 +18,7 @@ import {
  FaTrash,
 } from 'react-icons/fa'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
 
 interface CommissionRule {
  id: string
@@ -267,22 +268,34 @@ export default function CommissionRulesManager({ initialRules, initialPagination
  {notification.message}
  </div>
  )}
- <div className={`flex flex-wrap items-center justify-between gap-3 ${embedded ? 'bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3.5' : 'mb-6'}`}>
- <div>
  {embedded ? (
+ <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3.5">
+ <div>
  <h2 className="text-sm font-black text-[#111214]">قواعد حساب العمولات</h2>
- ) : (
- <h1 className="text-2xl font-black text-[#111214]">قواعد العمولات</h1>
- )}
- <p className="text-[#62666D] text-xs mt-0.5">{embedded ? 'تُطبَّق تلقائياً عند اكتمال الإحالة المرتبطة' : 'إدارة قواعد حساب العمولات'}</p>
+ <p className="text-[#62666D] text-xs mt-0.5">تُطبَّق تلقائياً عند اكتمال الإحالة المرتبطة</p>
  </div>
  {canCreate && (
- <button onClick={() => handleOpenForm()} className="px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+ <button onClick={() => handleOpenForm()} className="h-10 px-4 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-xs font-bold transition-all inline-flex items-center gap-2">
  <FaPlus className="text-xs" />
  قاعدة جديدة
  </button>
  )}
  </div>
+ ) : (
+ <PageHeader
+ breadcrumb="الرئيسية › قواعد العمولات"
+ title="قواعد العمولات"
+ description="إدارة قواعد حساب العمولات"
+ icon={<FaExchangeAlt className="text-white text-lg" />}
+ action={
+ canCreate && (
+ <button onClick={() => handleOpenForm()} className="h-11 px-5 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-sm font-bold transition-all inline-flex items-center gap-2">
+ <FaPlus className="text-xs" />
+ قاعدة جديدة
+ </button>
+ )
+ } />
+ )}
 
  {canDelete && selectedIds.length > 0 && (
  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FEF2F2] border border-[#FECACA] rounded-2xl px-4 py-3 text-sm">

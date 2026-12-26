@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import PageHeader from '@/components/admin/PageHeader'
 import {
  FaCheck,
  FaCheckDouble,
  FaSpinner,
  FaBoxOpen,
+  FaBell,
 } from 'react-icons/fa'
 
 interface Notification {
@@ -91,18 +93,21 @@ export default function NotificationsManager({ initialNotifications, initialTota
  return (
  <div className="p-4 md:p-6 lg:p-8">
  <div className="flex items-center justify-between mb-6">
- <div>
- <h1 className="text-2xl font-black text-[#111214]">الإشعارات</h1>
- <p className="text-[#62666D] text-sm mt-1">إدارة الإشعارات</p>
- </div>
- {notifications.some(n => !n.is_read) && (
+ <PageHeader
+ breadcrumb="الرئيسية › الإشعارات"
+ title="الإشعارات"
+ description="إدارة الإشعارات"
+ icon={<FaBell className="text-white text-lg" />}
+ action={
+ notifications.some(n => !n.is_read) && (
  <button
  onClick={handleMarkAllRead}
- className="px-4 py-2 bg-red-600 hover:bg-red-700 text-[#111214] text-xs font-bold rounded-xl transition-colors flex items-center gap-2"
+ className="h-11 px-5 bg-white text-[#111214] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-xs font-bold rounded-xl transition-all inline-flex items-center gap-2"
  >
  <FaCheckDouble className="text-[10px]" /> قراءة الكل
  </button>
- )}
+ )
+ } />
  </div>
 
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">

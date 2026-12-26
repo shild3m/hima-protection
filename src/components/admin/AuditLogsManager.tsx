@@ -1,10 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
  FaSearch,
  FaSpinner,
  FaBoxOpen,
+  FaClipboardCheck,
 } from 'react-icons/fa'
 
 interface AuditLog {
@@ -68,12 +71,18 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
 
  return (
  <div className="p-4 md:p-6 lg:p-8">
- <div className="mb-6">
- <h1 className="text-2xl font-black text-[#111214]">سجل التدقيق</h1>
- <p className="text-[#62666D] text-sm mt-1">سجل العمليات على النظام</p>
- </div>
+ <PageHeader
+ breadcrumb="الرئيسية › سجل التدقيق"
+ title="سجل التدقيق"
+ description="سجل العمليات على النظام"
+ icon={<FaClipboardCheck className="text-white text-lg" />} />
 
- <div className="mb-4">
+ <PageToolbar
+ count={logs.length}
+ countLabel="سجل"
+ onClear={() => { setSearch(''); setPage(1) }}
+>
+<div className="mb-4">
  <div className="relative">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
@@ -85,6 +94,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
   autoComplete="off"/>
  </div>
  </div>
+</PageToolbar>
 
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
  {loading ? (

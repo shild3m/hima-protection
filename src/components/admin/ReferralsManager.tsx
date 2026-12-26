@@ -22,6 +22,8 @@ import {
   FaChevronDown,
 } from 'react-icons/fa'
 import type { DealerReferralSummary, DealerReferralCustomer } from '@/app/actions/referral'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 
 type ReferralStatus = 'created' | 'contacted' | 'redeemed' | 'expired' | 'cancelled' | 'completed'
 
@@ -234,7 +236,11 @@ export default function ReferralsManager() {
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+      <PageToolbar
+ count={Object.values(counts).reduce((a, b) => a + b, 0)}
+ countLabel="إحالة"
+>
+<div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
         <div className="relative flex-1">
           <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs pointer-events-none" />
           <input
@@ -253,6 +259,7 @@ export default function ReferralsManager() {
           <SelectList value={dealerFilter} onChange={v => setDealerFilter(String(v || 'all'))} options={dealerOptions} placeholder="الشريك" />
         </div>
       </div>
+</PageToolbar>
 
       {/* ===== Registered partners with counts + collapsible customer list ===== */}
       <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">

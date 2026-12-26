@@ -3,9 +3,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
  FaSpinner, FaBoxOpen, FaChevronRight, FaChevronLeft, FaCheckCircle,
  FaExclamationTriangle, FaTimes, FaPlus, FaMinus, FaFilter, FaHistory, FaSearch,
+ FaWarehouse,
 } from 'react-icons/fa'
 
 interface Material { id: string; name: string; sku: string; unit: string; current_stock: number; min_stock: number; is_active: boolean }
@@ -216,29 +219,33 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  return (
  <div className="p-4 md:p-6 lg:p-8">
  <div className="flex items-center justify-between mb-6">
- <div>
- <h1 className="text-2xl font-black text-[#111214] mb-1">المخزون</h1>
- <p className="text-[#62666D] text-sm">مواد المخزون والحركات</p>
- </div>
+ <PageHeader
+ breadcrumb="الرئيسية › المخزون"
+ title="المخزون"
+ description="مواد المخزون والحركات"
+ icon={<FaWarehouse className="text-white text-lg" />}
+ action={
+ (canAdjust || canWaste) && (
+ <div className="flex gap-2 flex-wrap justify-end">
  {canAdjust && (
- <div className="flex gap-2 flex-wrap">
- <button onClick={() => openAction('in')} className="flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold transition-colors">
+ <>
+ <button onClick={() => openAction('in')} className="h-11 px-4 rounded-xl bg-gradient-to-l from-emerald-600 to-emerald-700 hover:shadow-lg hover:shadow-emerald-500/25 text-white text-xs font-bold transition-all inline-flex items-center gap-2">
  <FaPlus className="text-xs" /> إضافة مواد
  </button>
- <button onClick={() => openAction('out')} className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-colors">
+ <button onClick={() => openAction('out')} className="h-11 px-4 rounded-xl bg-gradient-to-l from-[#DC2626] to-[#9B1B30] hover:shadow-lg hover:shadow-red-500/25 text-white text-xs font-bold transition-all inline-flex items-center gap-2">
  <FaMinus className="text-xs" /> خصم مواد
  </button>
- </div>
+ </>
  )}
  {canWaste && (
- <div className="flex gap-2 flex-wrap">
- <button onClick={() => openAction('damage')} className="flex items-center gap-2 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition-colors">
+ <button onClick={() => openAction('damage')} className="h-11 px-4 rounded-xl bg-gradient-to-l from-orange-500 to-orange-600 hover:shadow-lg hover:shadow-orange-500/25 text-white text-xs font-bold transition-all inline-flex items-center gap-2">
  <FaExclamationTriangle className="text-xs" /> إضافة مواد تالفة
  </button>
- </div>
  )}
  </div>
-
+ )
+ } />
+ </div>
  {notification && (
  <div className={`mb-4 p-3 rounded-xl text-sm font-bold ${notification.type === 'success' ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]'}`}>
  {notification.type === 'success' ? <FaCheckCircle className="inline ml-2" /> : <FaExclamationTriangle className="inline ml-2" />}
