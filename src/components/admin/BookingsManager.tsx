@@ -7,6 +7,8 @@ import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabi
 import type { VehicleCompletionInput } from '@/app/actions/bookings'
 import SaudiPlate from '@/components/ui/SaudiPlate'
 import SelectList from '@/components/ui/SelectList'
+import PageHeader from '@/components/admin/PageHeader'
+import PageToolbar from '@/components/admin/PageToolbar'
 import {
  FaCalendarAlt,
  FaSearch,
@@ -1176,26 +1178,23 @@ return (
   <div className="space-y-6">
 
   {/* ===== Header ===== */}
- <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
- <div className="flex items-center gap-3.5">
- <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] flex items-center justify-center shadow-lg shadow-red-500/20 shrink-0">
- <FaCalendarAlt className="text-white text-lg" />
- </div>
- <div>
-<h1 className="text-2xl md:text-3xl font-black text-[#111214]">إدارة الحجوزات</h1>
-  <p className="text-[#62666D] text-sm md:text-base mt-1 font-medium">عرض وإدارة حجوزات العملاء</p>
- </div>
- </div>
- {canCreate && (
+<PageHeader
+ breadcrumb="الرئيسية › الحجوزات"
+ title="إدارة الحجوزات"
+ description="عرض وإدارة حجوزات العملاء"
+ icon={<FaCalendarAlt className="text-white text-lg" />}
+ action={
+ canCreate && (
  <button
  onClick={() => setShowCreateForm(true)}
- className="px-5 py-2.5 bg-gradient-to-br from-[#DC2626] to-[#9B1B30] hover:from-[#9B1B30] hover:to-[#7A1526] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-red-500/25 hover:shadow-red-500/30 flex items-center justify-center gap-2"
+ className="h-11 px-5 rounded-xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] hover:from-[#9B1B30] hover:to-[#7A1526] text-white text-sm font-bold transition-all duration-200 shadow-lg shadow-red-500/25 hover:shadow-red-500/30 inline-flex items-center justify-center gap-2"
  >
  <FaPlus className="text-xs" />
  حجز جديد
  </button>
- )}
- </div>
+ )
+ }
+ />
 
  {/* ===== Stats ===== */}
  {stats && (
@@ -1232,6 +1231,11 @@ return (
  )}
 
 {/* ===== Search ===== */}
+<PageToolbar
+ count={pagination?.total ?? bookings.length}
+ countLabel="حجز"
+ onClear={() => { setSearch(''); setReferralsOnly(false); setPage(1) }}
+>
 <div className="flex flex-wrap items-center gap-3 w-full">
 <div className="relative flex-1 min-w-[260px] max-w-xl">
   <FaSearch className="absolute right-4 top-1/2 -translate-y-1/2 text-[#62666D] text-base" />
@@ -1261,7 +1265,10 @@ return (
     <FaHandshake className="text-xs" />
     الإحالات فقط
   </button>
-  </div>
+</div>
+</PageToolbar>
+
+ 
 
   {/* ===== Toast (under search, or above an open popup) ===== */}
   {notification && !anyPopupOpen && (
