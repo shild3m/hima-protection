@@ -28,7 +28,7 @@ function generateInitialPassword(): string {
 }
 
 const StaffCreateSchema = z.object({
-  email: z.string().email('البريد الإلكتروني غير صحيح'),
+  email: z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'البريد الإلكتروني غير صحيح'),
   full_name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل').max(200),
   phone: z.string().max(20).optional(),
   role_id: z.string().uuid('معرف الدور غير صحيح'),

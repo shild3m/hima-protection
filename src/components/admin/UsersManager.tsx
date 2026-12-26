@@ -156,7 +156,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
      if (!email) errs.email = 'البريد الإلكتروني مطلوب'
      else if (/[\u0621-\u064A]/.test(email)) errs.email = 'لا يُسمح بأحرف عربية في البريد الإلكتروني'
      else if (email.length > 254) errs.email = 'البريد الإلكتروني طويل جداً (254 حرف كحد أقصى)'
-     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'صيغة البريد الإلكتروني غير صحيحة'
+     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'البريد الإلكتروني غير صحيح'
    }
 
    if (!fullName) errs.full_name = 'الاسم الكامل مطلوب'

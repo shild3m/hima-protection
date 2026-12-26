@@ -25,7 +25,7 @@ function checkGuestRateLimit(key: string, maxRequests: number, windowMs: number)
 const GuestBookingSchema = z.object({
   customerName: z.string().min(2, 'الاسم مطلوب').max(200),
   customerPhone: z.string().min(5, 'رقم الجوال مطلوب').max(20),
-  customerEmail: z.string().email('البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
+  customerEmail: z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'البريد الإلكتروني غير صحيح').optional().or(z.literal('')),
   carMake: z.string().min(1, 'شركة صنع السيارة مطلوبة').max(100),
   carModel: z.string().min(1, 'موديل السيارة مطلوب').max(100),
   carYear: z.number().int().min(1900).max(new Date().getFullYear() + 1).optional(),
