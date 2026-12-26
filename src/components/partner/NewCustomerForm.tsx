@@ -35,16 +35,11 @@ const SIZE_LABELS: Record<string, string> = {
 }
 
 const AR_ONLY = /[\u0621-\u064A]/
-const EN_LETTER = /[A-Za-z]/
 const PLATE_AR_TO_LAT: Record<string, string> = {
   'ا': 'A', 'أ': 'A', 'إ': 'A', 'آ': 'A',
   'ب': 'B', 'ح': 'J', 'ج': 'J', 'د': 'D', 'ر': 'R', 'س': 'S',
   'ص': 'X', 'ط': 'T', 'ع': 'E', 'ق': 'G', 'ك': 'K', 'ل': 'L',
   'م': 'M', 'ن': 'N', 'ه': 'H', 'و': 'U', 'ى': 'V', 'ي': 'V',
-}
-const PLATE_LAT_TO_AR: Record<string, string> = {
-  A: 'ا', B: 'ب', J: 'ح', D: 'د', R: 'ر', S: 'س', X: 'ص', T: 'ط',
-  E: 'ع', G: 'ق', K: 'ك', L: 'ل', M: 'م', N: 'ن', H: 'هـ', U: 'و', V: 'ى',
 }
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 function toWesternDigits(input: string): string {
@@ -56,19 +51,13 @@ function toArabicDigits(input: string): string {
 function normalizePlateLetters(raw: string): string {
   const out: string[] = []
   for (const ch of raw.replace(/[\u064B-\u065F\u0670]/g, '')) {
-    if (AR_ONLY.test(ch)) {
-      out.push(PLATE_AR_TO_LAT[ch] ? ch : '') // keep only allowed Arabic letters
-    } else if (EN_LETTER.test(ch)) {
-      const ar = PLATE_LAT_TO_AR[ch.toUpperCase()]
-      if (ar) out.push(ar)
+    if (AR_ONLY.test(ch) && PLATE_AR_TO_LAT[ch]) {
+      out.push(ch) // Arabic-only input; keep only allowed plate letters
     }
-    // ignore anything else
+    // anything else (English letters, digits, symbols) is ignored
   }
   // Store as spaced Arabic letters for readability; SaudiPlate accepts spaced input.
   return out.filter(Boolean).slice(0, 3).join(' ')
-}
-function plateLettersLatin(arLetters: string): string {
-  return Array.from((arLetters || '').replace(/\s+/g, '')).map(ch => PLATE_AR_TO_LAT[ch] || '').filter(Boolean).join(' ')
 }
 function normalizePlateDigits(raw: string): string {
   // Digits only (0-9), max 4.
@@ -197,10 +186,12 @@ export default function NewCustomerForm({ businessName }: { businessName: string
       <header className="bg-white border-b border-[#E7E8EA] sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 h-18 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center min-w-0">
-            <Link href="/partner" className="inline-flex flex-col items-start shrink-0" aria-label="بوابة الشركاء">
-              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 sm:h-14 w-auto object-contain" priority />
-              <span className="text-[10px] font-bold text-[#62666D] mt-1 pr-1">بوابة الشركاء</span>
+            <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
+              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 w-auto object-contain" priority />
             </Link>
+          </div>
+          <div className="flex-1 flex justify-center min-w-0">
+            <span className="text-base sm:text-xl font-black text-[#111214] tracking-tight truncate">بوابة الشركاء</span>
           </div>
           <button
             onClick={logout}
@@ -341,14 +332,12 @@ export default function NewCustomerForm({ businessName }: { businessName: string
                           required
                           value={form.plate_letters}
                           onChange={e => { setForm(p => ({ ...p, plate_letters: normalizePlateLetters(e.target.value) })); setErrors(err => ({ ...err, plate: '' })) }}
-                          placeholder="ادخل حروف اللوحة (عربي أو إنجليزي)"
+                          placeholder="ادخل حروف اللوحة"
                           className={inputClass('plate')}
                           autoComplete="off"
                           maxLength={6}
                         />
-                        {form.plate_letters && (
-                          <p className="text-[10px] text-[#9A9DA3] mt-1" dir="ltr">EN: {plateLettersLatin(form.plate_letters)}</p>
-                        )}
+
                       </div>
                       <div>
                         <label className="text-[11px] font-bold text-[#62666D] mb-1.5 block">رقم اللوحة *</label>
