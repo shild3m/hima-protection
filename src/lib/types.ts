@@ -148,6 +148,7 @@ export interface Dealer {
   phone: string;
   email: string | null;
   address: string | null;
+  branch_id?: string | null;
   status: "active" | "inactive" | "suspended";
   commission_type: "fixed" | "percentage";
   commission_value: number;
@@ -183,6 +184,7 @@ export interface Referral {
   id: string;
   referral_code: string;
   dealer_id: string;
+  branch_id?: string | null;
   customer_id: string | null;
   vehicle_id: string | null;
   customer_name: string;

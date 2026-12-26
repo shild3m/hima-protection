@@ -99,14 +99,24 @@ const DEALER_SORT_FIELDS = [
 // AUTH + PERMISSION HELPERS
 // ============================================================
 
-type AuthenticatedUser = { id: string; email?: string };
+type AuthenticatedUser = {
+  id: string;
+  email?: string;
+  role_name: string;
+  branch_id: string | null;
+};
 
 async function requireAuth(): Promise<AuthenticatedUser> {
   const user = await getCurrentUser();
   if (!user) {
     throw new Error("UNAUTHORIZED");
   }
-  return { id: user.auth_user_id, email: user.email };
+  return {
+    id: user.auth_user_id,
+    email: user.email,
+    role_name: user.role_name,
+    branch_id: user.branch_id,
+  };
 }
 
 async function requirePermission(
@@ -268,7 +278,7 @@ export async function getDealer(
     const { data, error } = await supabase
       .from("dealers")
       .select(
-        "id, user_id, business_name, phone, email, address, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
+        "id, user_id, business_name, phone, email, address, branch_id, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
       )
       .eq("id", dealerId)
       .single();
@@ -295,6 +305,7 @@ export async function createDealer(input: {
   address?: string;
   status?: string;
   notes?: string;
+  branch_id?: string;
 }): Promise<{
   success: boolean;
   dealer?: Dealer;
@@ -304,6 +315,25 @@ export async function createDealer(input: {
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "dealers", "create");
+
+    // Branch rule: a branch manager always creates the dealer inside his own
+    // branch; super_admin must pick the branch explicitly.
+    let branchId: string | null = null;
+    if (user.role_name === "super_admin") {
+      branchId = input.branch_id?.trim() || null;
+      if (!branchId || !UUID_REGEX.test(branchId)) {
+        return { success: false, error: "حدد فرع الوكيل" };
+      }
+      const { data: branch } = await getSupabaseAdmin().from("branches").select("id").eq("id", branchId).maybeSingle();
+      if (!branch) {
+        return { success: false, error: "الفرع غير موجود" };
+      }
+    } else {
+      branchId = user.branch_id;
+      if (!branchId) {
+        return { success: false, error: "لا يوجد فرع مرتبط بحسابك" };
+      }
+    }
 
     const validationError = validateDealerInput(input);
     if (validationError) {
@@ -398,12 +428,13 @@ export async function createDealer(input: {
         phone: normalizedPhone,
         email,
         address: input.address?.trim() || null,
+        branch_id: branchId,
         status: input.status || "active",
         notes: input.notes?.trim() || null,
         is_active: true,
       })
       .select(
-        "id, user_id, business_name, phone, email, address, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
+        "id, user_id, business_name, phone, email, address, branch_id, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
       )
       .single();
 
@@ -450,6 +481,7 @@ export async function updateDealer(
     status?: string;
     notes?: string;
     is_active?: boolean;
+    branch_id?: string;
   }
 ): Promise<{
   success: boolean;
@@ -532,6 +564,22 @@ export async function updateDealer(
       if (input[field as keyof typeof input] !== undefined) {
         updateData[field] = input[field as keyof typeof input];
       }
+    }
+
+    // Only super_admin may move a dealer to another branch.
+    if (input.branch_id !== undefined) {
+      if (user.role_name !== "super_admin") {
+        return { success: false, error: "تغيير فرع الوكيل متاح للمدير العام فقط" };
+      }
+      const newBranch = input.branch_id?.trim() || null;
+      if (newBranch && !UUID_REGEX.test(newBranch)) {
+        return { success: false, error: "معرف الفرع غير صحيح" };
+      }
+      if (newBranch) {
+        const { data: branch } = await admin.from("branches").select("id").eq("id", newBranch).maybeSingle();
+        if (!branch) return { success: false, error: "الفرع غير موجود" };
+      }
+      updateData.branch_id = newBranch;
     }
 
     if (Object.keys(updateData).length === 0 && !newPassword) {
@@ -634,7 +682,7 @@ export async function updateDealer(
       .update(updateData)
       .eq("id", dealerId)
       .select(
-        "id, user_id, business_name, phone, email, address, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
+        "id, user_id, business_name, phone, email, address, branch_id, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
       )
       .single();
 

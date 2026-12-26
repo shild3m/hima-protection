@@ -59,6 +59,18 @@ async function getDealerIdForUser(userId: string): Promise<string | null> {
   return data?.id || null;
 }
 
+/** The partner's branch — referrals inherit it so branch staff can see them. */
+async function getDealerBranchForUser(userId: string): Promise<string | null> {
+  const admin = getSupabaseAdmin();
+  const { data } = await admin
+    .from("dealers")
+    .select("branch_id")
+    .eq("user_id", userId)
+    .eq("is_active", true)
+    .maybeSingle();
+  return data?.branch_id || null;
+}
+
 const REFERRAL_SORT_FIELDS = [
   "created_at",
   "customer_name",
@@ -131,6 +143,7 @@ export async function createReferral(input: {
     if (!dealerId) {
       return { success: false, error: "لا يوجد حساب شريك مرتبط بحسابك" };
     }
+    const referralBranchId = await getDealerBranchForUser(user.id);
 
     if (!input.customer_name || input.customer_name.trim().length < 2) {
       return { success: false, error: "اسم العميل مطلوب (حرفين على الأقل)" };
@@ -242,6 +255,7 @@ export async function createReferral(input: {
     const payload: Record<string, unknown> = {
       referral_code: referralCode,
       dealer_id: dealerId,
+      branch_id: referralBranchId,
       customer_name: input.customer_name.trim(),
       customer_phone: normalizedPhone,
       car_make: input.car_make?.trim() || null,
@@ -265,10 +279,13 @@ export async function createReferral(input: {
 
     // Migration 059 not applied yet: the serial is mandatory, so do not drop it.
     if (insertError?.code === "42703") {
-      if (insertError.message?.includes("plate_number")) {
-        return { success: false, error: "تعذر حفظ رقم اللوحة — يرجى تنفيذ ترحيل قاعدة البيانات 060" };
+      if (insertError.message?.includes("branch_id")) {
+        return { success: false, error: "تعذر حفظ فرع الإحالة، يرجى تنفيذ ترحيل قاعدة البيانات 061" };
       }
-      return { success: false, error: "تعذر حفظ الرقم التسلسلي — يرجى تنفيذ ترحيل قاعدة البيانات 059" };
+      if (insertError.message?.includes("plate_number")) {
+        return { success: false, error: "تعذر حفظ رقم اللوحة، يرجى تنفيذ ترحيل قاعدة البيانات 060" };
+      }
+      return { success: false, error: "تعذر حفظ الرقم التسلسلي، يرجى تنفيذ ترحيل قاعدة البيانات 059" };
     }
 
     if (insertError) {

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import { validatePassword, passwordChecks as passwordChecksShared } from '@/lib/password-rules'
 import { formatSaudiPhoneInput, isValidSaudiPhone } from '@/lib/phone'
+import SelectList from '@/components/ui/SelectList'
 import {
   FaSearch,
   FaEye,
@@ -31,6 +32,7 @@ interface Dealer {
   business_name: string
   phone: string
   email: string | null
+  branch_id?: string | null
   status: string
   is_active: boolean
   referral_count?: number
@@ -50,9 +52,11 @@ interface Referral {
 export default function DealersManager({ initialDealers }: {
   initialDealers?: Dealer[]
 } = {}) {
-  const { hasPermission } = useAuth()
+  const { hasPermission, staffInfo } = useAuth()
+  const isSuperAdmin = staffInfo?.role === 'super_admin'
   const skipInitialFetch = useRef(initialDealers !== undefined)
   const [dealers, setDealers] = useState<Dealer[]>(initialDealers ?? [])
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([])
   const [loading, setLoading] = useState(initialDealers === undefined)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -62,7 +66,7 @@ export default function DealersManager({ initialDealers }: {
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [editingDealer, setEditingDealer] = useState<Dealer | null>(null)
-  const [formData, setFormData] = useState({ business_name: '', phone: '', email: '', password: '', address: '', notes: '' })
+  const [formData, setFormData] = useState({ business_name: '', phone: '', email: '', password: '', address: '', notes: '', branch_id: '' })
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [formSubmitting, setFormSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -117,14 +121,19 @@ export default function DealersManager({ initialDealers }: {
   const handleOpenForm = (dealer?: Dealer) => {
     if (dealer) {
       setEditingDealer(dealer)
-      setFormData({ business_name: dealer.business_name, phone: dealer.phone, email: dealer.email || '', password: '', address: (dealer as Dealer & { address?: string }).address || '', notes: (dealer as Dealer & { notes?: string }).notes || '' })
+      setFormData({ business_name: dealer.business_name, phone: dealer.phone, email: dealer.email || '', password: '', address: (dealer as Dealer & { address?: string }).address || '', notes: (dealer as Dealer & { notes?: string }).notes || '', branch_id: dealer.branch_id || '' })
     } else {
       setEditingDealer(null)
-      setFormData({ business_name: '', phone: '', email: '', password: '', address: '', notes: '' })
+      setFormData({ business_name: '', phone: '', email: '', password: '', address: '', notes: '', branch_id: '' })
     }
     setFormErrors({})
     setShowPassword(false)
     setShowForm(true)
+    if (isSuperAdmin && branches.length === 0) {
+      import('@/app/actions/branches').then(({ getBranches }) => getBranches()).then(res => {
+        if (res.success) setBranches(res.data || [])
+      }).catch(() => {})
+    }
   }
 
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -153,12 +162,21 @@ export default function DealersManager({ initialDealers }: {
       const policyError = validatePassword(pw)
       if (policyError) errs.password = policyError
     }
+
+    // Branch: super_admin must pick one when creating; branch managers are
+    // assigned automatically on the server (hidden field).
+    if (isSuperAdmin && !editingDealer && !formData.branch_id) {
+      errs.branch_id = 'حدد فرع الوكيل'
+    }
     if (Object.keys(errs).length > 0) { setFormErrors(errs); return }
     setFormSubmitting(true)
     try {
       if (editingDealer) {
         const { updateDealer } = await import('@/app/actions/dealer')
-        const result = await updateDealer(editingDealer.id, { business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const branchPatch = isSuperAdmin && formData.branch_id !== (editingDealer.branch_id || '')
+          ? { branch_id: formData.branch_id }
+          : {}
+        const result = await updateDealer(editingDealer.id, { business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined, ...branchPatch })
         if (result.success) {
           if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
           else setNotification({ type: 'success', message: pw ? 'تم تحديث الوكيل وكلمة المرور بنجاح' : 'تم تحديث الوكيل بنجاح' })
@@ -169,7 +187,7 @@ export default function DealersManager({ initialDealers }: {
         }
       } else {
         const { createDealer } = await import('@/app/actions/dealer')
-        const result = await createDealer({ business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined })
+        const result = await createDealer({ business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined, branch_id: formData.branch_id || undefined })
         if (result.success) {
           if (result.initialPassword) setCreatedCredentials({ email, password: result.initialPassword })
           else setNotification({ type: 'success', message: 'تم إنشاء الوكيل بنجاح' })
@@ -565,6 +583,21 @@ export default function DealersManager({ initialDealers }: {
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">العنوان</label>
                 <input type="text" value={formData.address} maxLength={500} onChange={e => setFormData(p => ({ ...p, address: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="العنوان"  autoComplete="off"/>
               </div>
+              {isSuperAdmin && (
+                <div>
+                  <label className="text-xs font-bold text-[#62666D] mb-1 block">الفرع {editingDealer ? '' : '*'}</label>
+                  <SelectList
+                    value={formData.branch_id}
+                    onChange={v => { setFormData(p => ({ ...p, branch_id: String(v || '') })); setFormErrors(p => ({ ...p, branch_id: '' })) }}
+                    options={branches.map(b => ({ value: b.id, label: b.name }))}
+                    placeholder="اختر الفرع"
+                    ariaLabel="الفرع"
+                    portal
+                  />
+                  {formErrors.branch_id && <p className="text-[#DC2626] text-xs mt-1">{formErrors.branch_id}</p>}
+                  {!editingDealer && <p className="text-[10px] text-[#9A9DA3] mt-1">الوكيل سيكون تابعاً لهذا الفرع، وصلاحيات الفرع تُطبَّق عليه.</p>}
+                </div>
+              )}
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">ملاحظات</label>
                 <textarea rows={2} value={formData.notes} maxLength={2000} onChange={e => setFormData(p => ({ ...p, notes: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] resize-none" placeholder="ملاحظات..." />
