@@ -303,10 +303,8 @@ export async function createDealer(input: {
     }
 
     const email = input.email.trim();
-    const password = input.password?.trim() || "";
-    if (!password) {
-      return { success: false, error: "كلمة المرور مطلوبة" };
-    }
+    // Auto-generate when the admin leaves the field empty (new partner flow).
+    const password = input.password?.trim() || generateInitialPassword();
     const passwordError = validatePassword(password);
     if (passwordError) {
       return { success: false, error: passwordError };
@@ -348,6 +346,7 @@ export async function createDealer(input: {
       const { error: pwError } = await admin.auth.admin.updateUserById(authUserId, {
         password,
         email_confirm: true,
+        user_metadata: { ...(existingAuthUser.user_metadata || {}), must_change_password: true },
       });
       if (pwError) {
         return { success: false, error: "تعذّر تعيين كلمة مرور لحساب الدخول" };
@@ -359,7 +358,7 @@ export async function createDealer(input: {
           email,
           password,
           email_confirm: true,
-          user_metadata: { business_name: input.business_name.trim(), role: "dealer" },
+          user_metadata: { business_name: input.business_name.trim(), role: "dealer", must_change_password: true },
         });
       if (authError || !createdAuth.user) {
         return { success: false, error: "تعذّر إنشاء حساب دخول للشريك" };
@@ -534,7 +533,7 @@ export async function updateDealer(
       }
 
       if (authUserId) {
-        const authChanges: { email?: string; password?: string; email_confirm?: boolean } = {};
+        const authChanges: { email?: string; password?: string; email_confirm?: boolean; user_metadata?: Record<string, unknown> } = {};
         if (emailChanged) {
           // Reject if another Auth account already owns the new email.
           const owner = usersData.users.find(
@@ -546,7 +545,11 @@ export async function updateDealer(
           authChanges.email = mergedEmail;
           authChanges.email_confirm = true;
         }
-        if (newPassword) authChanges.password = newPassword;
+        if (newPassword) {
+          authChanges.password = newPassword;
+          const current = usersData.users.find((u) => u.id === authUserId);
+          authChanges.user_metadata = { ...(current?.user_metadata || {}), must_change_password: true };
+        }
         if (Object.keys(authChanges).length > 0) {
           const { error: authUpdateError } = await admin.auth.admin.updateUserById(
             authUserId,
@@ -566,6 +569,7 @@ export async function updateDealer(
           const { error: pwError } = await admin.auth.admin.updateUserById(authUserId, {
             password: passwordToUse,
             email_confirm: true,
+            user_metadata: { ...(existingAuthUser.user_metadata || {}), must_change_password: true },
           });
           if (pwError) {
             return { success: false, error: "تعذّر تعيين كلمة مرور لحساب الدخول" };
@@ -580,6 +584,7 @@ export async function updateDealer(
               user_metadata: {
                 business_name: updateData.business_name || current.business_name,
                 role: "dealer",
+                must_change_password: true,
               },
             });
           if (authError || !createdAuth.user) {

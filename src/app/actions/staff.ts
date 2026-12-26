@@ -143,7 +143,7 @@ export async function createStaff(input: {
         email: data.email,
         password: generatedPassword,
         email_confirm: true,
-        user_metadata: { full_name: data.full_name },
+        user_metadata: { full_name: data.full_name, must_change_password: true },
       })
       if (authError || !createdAuth.user) {
         return { success: false, error: 'تعذر إنشاء حساب الدخول للموظف' }

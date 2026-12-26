@@ -5,6 +5,7 @@ import AdminSidebar from '@/components/admin/AdminSidebar'
 import NotificationDropdown from '@/components/admin/NotificationDropdown'
 import GlobalSearch from '@/components/admin/GlobalSearch'
 import AdminProviders from '@/components/admin/AdminProviders'
+import ForcePasswordChange from '@/components/ForcePasswordChange'
 
 export const metadata = {
   title: 'لوحة التحكم',
@@ -27,6 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <AdminProviders serverUser={user}>
+      <ForcePasswordChange />
       <div className="min-h-screen bg-[#F7F7F5] flex" dir="rtl">
         <AdminSidebar
           userName={user.name}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
+import { validatePassword, passwordChecks as passwordChecksShared } from '@/lib/password-rules'
 import {
   FaSearch,
   FaEye,
@@ -134,10 +135,11 @@ export default function DealersManager({ initialDealers }: {
     if (!formData.email.trim()) errs.email = 'البريد الإلكتروني مطلوب للدخول'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) errs.email = 'البريد الإلكتروني غير صحيح'
     const pw = formData.password.trim()
-    if (!pw) errs.password = 'كلمة المرور مطلوبة'
-    else if (pw.length < 8 || pw.length > 72) errs.password = 'كلمة المرور من 8 إلى 72 حرفاً'
-    else if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(pw)) errs.password = 'حروف إنجليزية وأرقام ورموز فقط (@ $ ! % * ? & _)'
-    else if (!/[A-Z]/.test(pw) || !/[a-z]/.test(pw) || !/[0-9]/.test(pw) || !/[@$!%*?&_]/.test(pw)) errs.password = 'لازم تحتوي على حرف كبير وصغير ورقم ورمز خاص'
+    // Password is optional: when left empty on create, the server auto-generates one.
+    if (pw) {
+      const policyError = validatePassword(pw)
+      if (policyError) errs.password = policyError
+    }
     if (Object.keys(errs).length > 0) { setFormErrors(errs); return }
     setFormSubmitting(true)
     try {
@@ -518,23 +520,32 @@ export default function DealersManager({ initialDealers }: {
               </div>
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">
-                  كلمة المرور
+                  كلمة المرور <span className="text-[#9A9DA3] font-medium">(اختيارية)</span>
                 </label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={formData.password}
-                    onChange={e => setFormData(p => ({ ...p, password: e.target.value }))}
+                    onChange={e => { setFormData(p => ({ ...p, password: e.target.value })); setFormErrors(p => ({ ...p, password: '' })) }}
                     className={`w-full bg-white border ${formErrors.password ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`}
-                    placeholder="8 أحرف على الأقل"
+                    placeholder="اتركها فارغة ليتم توليدها تلقائياً"
                     dir="ltr"
                     autoComplete="new-password"
-                    required
                   />
                   <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] hover:text-[#62666D]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
                     {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
                   </button>
                 </div>
+                {formData.password && (
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
+                    {passwordChecksShared(formData.password).map(c => (
+                      <div key={c.label} className="flex items-center gap-1.5 text-[10px] font-bold">
+                        <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-[8px] ${c.ok ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-[#F7F7F5] text-[#B7B9BE] border border-[#E7E8EA]'}`}>{c.ok ? '✓' : '•'}</span>
+                        <span className={c.ok ? 'text-[#047857]' : 'text-[#8A8D92]'}>{c.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {formErrors.password && <p className="text-[#DC2626] text-xs mt-1">{formErrors.password}</p>}
               </div>
               <div>
@@ -570,6 +581,10 @@ export default function DealersManager({ initialDealers }: {
             </div>
             <div className="p-6 space-y-4">
               <p className="text-xs text-[#62666D] leading-relaxed">أعطِ هذه البيانات للشريك؛ تُعرض مرة واحدة فقط ويمكن تغيير كلمة المرور من صفحة الوكلاء في أي وقت.</p>
+              <div className="flex items-start gap-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2.5">
+                <FaExclamationTriangle className="text-[#D97706] text-xs shrink-0 mt-0.5" />
+                <p className="text-[11px] text-[#92400E] leading-relaxed font-bold">سيُطلب من الشريك تغيير كلمة المرور تلقائياً عند أول تسجيل دخول.</p>
+              </div>
               <div className="bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-4 space-y-3 text-sm">
                 <div>
                   <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">البريد الإلكتروني</div>

@@ -3,6 +3,7 @@
 import { getCurrentUser, getSupabaseAdmin } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
 import { sha256 } from '@/lib/crypto'
+import { validatePassword } from '@/lib/password-rules'
 
 // One special code for the whole system: delete actions and password resets.
 const SETTING_KEY = 'booking_delete_secret'
@@ -19,26 +20,9 @@ export async function resetStaffPassword(
     }
 
     const password = newPassword.trim()
-    if (password.length < 8) {
-      return { success: false as const, error: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل' }
-    }
-    if (password.length > 72) {
-      return { success: false as const, error: 'كلمة المرور طويلة جداً' }
-    }
-    if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(password)) {
-      return { success: false as const, error: 'كلمة المرور تقبل حروف إنجليزية وأرقاماً ورموزاً خاصة فقط (@ $ ! % * ? & _)' }
-    }
-    if (!/[A-Z]/.test(password)) {
-      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل' }
-    }
-    if (!/[a-z]/.test(password)) {
-      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على حرف صغير واحد على الأقل' }
-    }
-    if (!/[0-9]/.test(password)) {
-      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل' }
-    }
-    if (!/[@$!%*?&_]/.test(password)) {
-      return { success: false as const, error: 'كلمة المرور يجب أن تحتوي على رمز خاص واحد على الأقل' }
+    const policyError = validatePassword(password)
+    if (policyError) {
+      return { success: false as const, error: policyError }
     }
     if (!secretCode.trim()) {
       return { success: false as const, error: 'أدخل الرمز الخاص' }
@@ -72,8 +56,11 @@ export async function resetStaffPassword(
       return { success: false as const, error: 'لا يوجد حساب دخول مرتبط بهذا الموظف' }
     }
 
+    // Preserve existing metadata and only add the force-change flag.
+    const { data: authUser } = await admin.auth.admin.getUserById(staff.user_id)
     const { error } = await admin.auth.admin.updateUserById(staff.user_id, {
       password,
+      user_metadata: { ...(authUser?.user?.user_metadata || {}), must_change_password: true },
     })
     if (error) {
       return { success: false as const, error: 'تعذر تغيير كلمة المرور' }

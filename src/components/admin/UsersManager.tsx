@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
+import { passwordChecks as passwordChecksShared } from '@/lib/password-rules'
 import {
  FaSearch,
  FaSpinner,
@@ -72,14 +73,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  const canDelete = hasPermission('staff', 'delete')
 
  const pw = passwordForm.newPassword
- const passwordChecks = [
-   { label: '8 أحرف على الأقل (وبحد أقصى 72)', ok: pw.length >= 8 && pw.length <= 72 },
-   { label: 'حرف كبير واحد (A-Z)', ok: /[A-Z]/.test(pw) },
-   { label: 'حرف صغير واحد (a-z)', ok: /[a-z]/.test(pw) },
-   { label: 'رقم واحد (0-9)', ok: /[0-9]/.test(pw) },
-   { label: 'رمز خاص (@ $ ! % * ? & _)', ok: /[@$!%*?&_]/.test(pw) },
-   { label: 'حروف إنجليزية وأرقام ورموز فقط', ok: /^[A-Za-z0-9@$!%*?&_]*$/.test(pw) },
- ]
+ const passwordChecks = passwordChecksShared(pw)
 
  useEffect(() => {
    if (!notification) return
@@ -605,33 +599,40 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  )}
 
  {createdCredentials && (
- <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md shadow-xl">
-     <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
-       <div>
-         <h3 className="text-[#111214] font-black">بيانات الدخول للموظف</h3>
-         <p className="text-[#62666D] text-xs mt-0.5">احفظ الكلمة الآن — لن تظهر مرة ثانية</p>
+ <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+   <div className="bg-white border border-[#E7E8EA] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+     <div className="relative px-6 pt-8 pb-6 text-center bg-gradient-to-b from-[#ECFDF5] to-white border-b border-[#F1F2F3]">
+       <div className="w-14 h-14 rounded-2xl bg-[#059669] flex items-center justify-center mx-auto shadow-lg shadow-[#059669]/25">
+         <FaCheckCircle className="text-white text-xl" />
        </div>
-       <button onClick={() => setCreatedCredentials(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
+       <h3 className="text-lg font-black text-[#111214] mt-4">تم إنشاء الموظف بنجاح</h3>
+       <p className="text-xs text-[#62666D] mt-1.5 leading-relaxed">بيانات الدخول — تُعرض مرة واحدة فقط، احفظها الآن</p>
      </div>
      <div className="p-6 space-y-4">
-       <div>
-         <label className="text-xs font-bold text-[#62666D] mb-1 block">البريد</label>
-         <input readOnly value={createdCredentials.email} dir="ltr" className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214]"  autoComplete="off"/>
+       <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-2xl p-4 space-y-3">
+         <div>
+           <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">البريد الإلكتروني</div>
+           <div className="font-bold text-[#111214] select-all text-sm" dir="ltr">{createdCredentials.email}</div>
+         </div>
+         <div className="h-px bg-[#ECEDEC]" />
+         <div>
+           <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">كلمة المرور الأولية</div>
+           <div className="font-black text-[#111214] select-all text-sm tracking-wide" dir="ltr">{createdCredentials.password}</div>
+         </div>
        </div>
-       <div>
-         <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الأولية</label>
-         <input readOnly value={createdCredentials.password} dir="ltr" className="w-full bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214]"  autoComplete="off"/>
+       <div className="flex items-start gap-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2.5">
+         <FaExclamationTriangle className="text-[#D97706] text-xs shrink-0 mt-0.5" />
+         <p className="text-[11px] text-[#92400E] leading-relaxed font-bold">سيُطلب من الموظف تغيير كلمة المرور تلقائياً عند أول تسجيل دخول.</p>
        </div>
-       <div className="flex gap-3 pt-2">
+       <div className="flex gap-3">
          <button
            type="button"
            onClick={() => navigator.clipboard?.writeText(`${createdCredentials.email}\n${createdCredentials.password}`)}
-           className="flex-1 px-4 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold"
+           className="flex-1 px-4 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all"
          >
            نسخ البيانات
          </button>
-         <button onClick={() => setCreatedCredentials(null)} className="px-4 py-2.5 bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] rounded-xl text-sm font-bold">تم الحفظ</button>
+         <button onClick={() => setCreatedCredentials(null)} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all">تم الحفظ</button>
        </div>
      </div>
    </div>

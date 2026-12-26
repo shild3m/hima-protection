@@ -1,19 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
-/** Shared password policy for staff and partner (dealer) accounts. */
-export function validatePassword(password: string): string | null {
-  const pw = password.trim()
-  if (pw.length < 8) return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'
-  if (pw.length > 72) return 'كلمة المرور طويلة جداً (72 حرفاً كحد أقصى)'
-  if (!/^[A-Za-z0-9@$!%*?&_]+$/.test(pw)) {
-    return 'كلمة المرور تقبل الحروف الإنجليزية والأرقام والرموز فقط (@ $ ! % * ? & _)'
-  }
-  if (!/[A-Z]/.test(pw)) return 'كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل'
-  if (!/[a-z]/.test(pw)) return 'كلمة المرور يجب أن تحتوي على حرف صغير واحد على الأقل'
-  if (!/[0-9]/.test(pw)) return 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل'
-  if (!/[@$!%*?&_]/.test(pw)) return 'كلمة المرور يجب أن تحتوي على رمز خاص واحد على الأقل (@ $ ! % * ? & _)'
-  return null
-}
+// Shared policy lives in password-rules.ts (client + server safe).
+export { validatePassword, passwordChecks } from './password-rules'
 
 /** Generates a strong initial password that satisfies validatePassword(). */
 export function generateInitialPassword(): string {
