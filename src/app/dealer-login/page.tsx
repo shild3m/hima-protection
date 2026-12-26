@@ -87,11 +87,11 @@ export default function DealerLoginPage() {
           </div>
           <h2 className="text-4xl font-black text-white mb-4">بوابة الشركاء</h2>
           <p className="text-[#B6B8C0] text-lg leading-loose">
-            مساحتك الخاصة لمتابعة إحالاتك وعمولاتك بكل وضوح وخصوصية
+            نظام متابعة الإحالات والعمولات
           </p>
           <div className="mt-10 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/5 border border-white/10 text-[#D8DAE0] text-sm">
             <FaShieldAlt className="text-[#C4121A]" />
-            حسابك الخاص &middot; بياناتك فقط
+            بيانات محمية
           </div>
         </div>
       </div>
