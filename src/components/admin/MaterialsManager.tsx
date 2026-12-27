@@ -147,7 +147,7 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  }
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  
  <PageHeader
  breadcrumb="الرئيسية › المواد"
@@ -171,7 +171,9 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  </div>
  )}
 
- <PageToolbar
+ <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+  <PageToolbar
+ flush
  count={materials.length}
  countLabel="مادة"
  onClear={() => { setSearch(''); setPage(1) }}
@@ -184,7 +186,7 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  </div>
 </PageToolbar>
 
- <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+ 
  {loading ? (
  <div className="p-8 text-center"><FaSpinner className="animate-spin text-[#DC2626] text-2xl mx-auto" /></div>
  ) : materials.length === 0 ? (

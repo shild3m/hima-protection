@@ -70,14 +70,16 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
  }
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  <PageHeader
  breadcrumb="الرئيسية › سجل التدقيق"
  title="سجل التدقيق"
  description="سجل العمليات على النظام"
  icon={<FaClipboardCheck className="text-white text-lg" />} />
 
- <PageToolbar
+ <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+  <PageToolbar
+ flush
  count={logs.length}
  countLabel="سجل"
  onClear={() => { setSearch(''); setPage(1) }}
@@ -96,7 +98,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
  </div>
 </PageToolbar>
 
- <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+ 
  {loading ? (
  <div className="p-12 text-center">
  <FaSpinner className="animate-spin text-[#DC2626] text-2xl mx-auto mb-2" />

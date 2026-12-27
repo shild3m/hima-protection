@@ -315,7 +315,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  }
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  {notification && (
  <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm flex items-center gap-3 animate-bounceIn ${
  notification.type === 'success'
@@ -368,7 +368,9 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  )}
 
  
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
  <PageToolbar
+ flush
   count={customers.length}
   countLabel="عميل"
   onClear={() => { setSearch(''); setStatusFilter('all'); setPage(1) }}
@@ -414,7 +416,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  
 
  {canDelete && customers.length > 0 && (
- <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5">
+ <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[#E7E8EA] bg-[#FCFCFB]">
  <label className="flex items-center gap-2 text-xs font-bold text-[#4B4F55] cursor-pointer select-none">
  <input
  type="checkbox"
@@ -456,11 +458,11 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  </div>
  ) : (
  <>
- <div className="grid gap-3">
+ <div>
  {customers.map((customer) => (
  <div
  key={customer.id}
- className="group bg-white border border-[#E7E8EA] hover:border-[#E7E8EA] rounded-xl p-3 sm:p-4 flex items-center justify-between transition-all duration-200"
+ className="group px-4 sm:px-5 py-3.5 flex items-center justify-between transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0"
  >
  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
  {canDelete && (
@@ -574,7 +576,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  </div>
 
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between mt-6 px-1">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB]">
  <span className="text-xs text-[#62666D]">
  {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
@@ -600,6 +602,8 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  )}
  </>
  )}
+
+</div>
 
  {viewingCustomer && (
  <div

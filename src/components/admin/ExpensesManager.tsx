@@ -238,28 +238,9 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  )
  } />
 
- <PageToolbar
- count={expenses.length}
- countLabel="مصروف"
- onClear={() => { setSearch(''); setPage(1) }}
->
-<div className="flex flex-col sm:flex-row gap-3">
- <div className="relative flex-1">
- <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
- <input
- type="text"
- placeholder="بحث بالعنوان أو الملاحظات..."
- value={search}
- onChange={e => setSearch(e.target.value)}
- className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
-  autoComplete="off"/>
- </div>
- </div>
-</PageToolbar>
-
  {showForm && (
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-4 sm:p-5">
- <div className="flex items-center justify-between mb-4">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB]">
  <h3 className="text-sm font-bold text-[#111214]">
  {editingExpense ? 'تعديل المصروف' : 'مصروف جديد'}
  </h3>
@@ -327,6 +308,29 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  </div>
  )}
 
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
+ <PageToolbar
+ flush
+ count={expenses.length}
+ countLabel="مصروف"
+ onClear={() => { setSearch(''); setPage(1) }}
+>
+<div className="flex flex-col sm:flex-row gap-3">
+ <div className="relative flex-1">
+ <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
+ <input
+ type="text"
+ placeholder="بحث بالعنوان أو الملاحظات..."
+ value={search}
+ onChange={e => setSearch(e.target.value)}
+ className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-2.5 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
+  autoComplete="off"/>
+ </div>
+ </div>
+</PageToolbar>
+
+ 
+
  {loading ? (
  <div className="flex items-center justify-center py-16">
  <div className="w-10 h-10 border-2 border-[#FECACA] border-t-red-500 rounded-full animate-spin"></div>
@@ -338,9 +342,9 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  </div>
  ) : (
  <>
- <div className="space-y-2 sm:space-y-3">
+ <div>
  {expenses.map(expense => (
- <div key={expense.id} className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-3 sm:p-4 hover:border-[#FECACA] transition-all group">
+ <div key={expense.id} className="px-4 sm:px-5 py-3.5 transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0 group">
  <div className="flex items-start justify-between gap-3">
  <div className="flex-1 min-w-0">
  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -408,6 +412,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  )}
  </>
  )}
+ </div>
  </div>
  )
 }

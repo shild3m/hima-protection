@@ -73,7 +73,7 @@ export default function ReportsManager({ initialBookingStats, initialInvoiceStat
  }
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  <PageHeader
  breadcrumb="الرئيسية › التقارير"
  title="التقارير"

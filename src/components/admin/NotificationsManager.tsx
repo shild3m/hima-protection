@@ -91,7 +91,7 @@ export default function NotificationsManager({ initialNotifications, initialTota
  const totalPages = Math.ceil(total / pageSize)
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  
  <PageHeader
  breadcrumb="الرئيسية › الإشعارات"

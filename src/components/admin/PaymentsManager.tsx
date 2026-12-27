@@ -242,7 +242,9 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  )
  } />
 
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
  <PageToolbar
+ flush
  count={pagination?.total ?? payments.length}
  countLabel="دفعة"
  onClear={() => setSearch('')}
@@ -269,9 +271,9 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  </div>
  ) : (
  <>
- <div className="space-y-2 sm:space-y-3">
+ <div>
  {payments.map(payment => (
- <div key={payment.id} className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-3 sm:p-4 hover:border-[#FECACA] transition-all group">
+ <div key={payment.id} className="px-4 sm:px-5 py-3.5 transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0 group">
  <div className="flex items-start justify-between gap-3">
  <div className="flex-1 min-w-0">
  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -320,7 +322,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  </div>
 
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between mt-6 px-1">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB]">
  <span className="text-xs text-[#62666D]">
  {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
@@ -347,7 +349,9 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  </>
  )}
 
- {viewingPayment && (
+ </div>
+
+{viewingPayment && (
  <div
  role="presentation"
  className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"

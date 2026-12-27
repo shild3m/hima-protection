@@ -10,6 +10,7 @@ import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
+import DatePicker from '@/components/ui/DatePicker'
 import {
  FaCalendarAlt,
  FaSearch,
@@ -141,20 +142,9 @@ function NotificationBanner({
   )
 }
 
-const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
-const WEEKDAY_HEADERS = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']
 const toArabicDate = (iso: string) => {
   const [y, m, d] = iso.split('-')
   return `${d}/${m}/${y}`
-}
-const HIJRI_MONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الثاني', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة']
-const hijriIntl = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { year: 'numeric', month: 'numeric', day: 'numeric' })
-const toHijri = (iso: string) => {
-  if (!iso) return null
-  const [y, m, d] = iso.split('-').map(Number)
-  const parts = hijriIntl.formatToParts(new Date(y, m - 1, d))
-  const num = (t: string) => Number(parts.find(p => p.type === t)?.value || 0)
-  return { y: num('year'), m: num('month'), d: num('day') }
 }
 
 /** All service names for a booking: the primary service plus its booking_items. */
@@ -291,10 +281,6 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [warrantyYears, setWarrantyYears] = useState(1)
  const [warrantyEditing, setWarrantyEditing] = useState(false)
  const [savingWarranty, setSavingWarranty] = useState(false)
- const [warrantyCalOpen, setWarrantyCalOpen] = useState(false)
- const [calYear, setCalYear] = useState(new Date().getFullYear())
- const [calMonth, setCalMonth] = useState(new Date().getMonth())
- const [calMode, setCalMode] = useState<'miladi' | 'hijri'>('miladi')
  const [invoiceView, setInvoiceView] = useState<{ loading: boolean; data: { id: string; invoice_number: string; status: string; total: number; paid_amount: number; created_at: string; items?: { id: string; description: string; quantity: number; unit_price: number; total: number; service?: { id: string; name: string } }[]; payments?: { id: string; amount: number; payment_method: string | null; paid_at: string | null }[] } | null }>({ loading: false, data: null })
 
  const canUpdate = hasPermission('bookings', 'update')
@@ -962,51 +948,11 @@ const handleWarrantyYearsChange = (y: number) => {
   setWarrantyEnd(computeWarrantyEnd(warrantyStart, y))
 }
 
- const moveCal = (delta: number) => {
-  const d = new Date(calYear, calMonth + delta, 1)
-  setCalYear(d.getFullYear())
-  setCalMonth(d.getMonth())
- }
-
- useEffect(() => {
-  if (warrantyEditing && warrantyStart) {
-   const d = new Date(warrantyStart + 'T00:00:00')
-   setCalYear(d.getFullYear())
-   setCalMonth(d.getMonth())
-  }
- }, [warrantyEditing])
-
- const calDays: (string | null)[] = (() => {
-  const first = new Date(calYear, calMonth, 1)
-  const offset = first.getDay()
-  const total = new Date(calYear, calMonth + 1, 0).getDate()
-  const cells: (string | null)[] = []
-  for (let i = 0; i < offset; i++) cells.push(null)
-  for (let d = 1; d <= total; d++) cells.push(`${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`)
-  return cells
- })()
-
- const now = new Date()
- const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-
- const calFirstIso = calDays.find(Boolean) || ''
- const formatStartDisplay = (iso: string) => {
-  if (!iso) return 'اختر التاريخ'
-  if (calMode === 'hijri') {
-   const h = toHijri(iso)
-   return h ? `${h.d}/${h.m}/${h.y} هـ` : toArabicDate(iso)
-  }
-  return toArabicDate(iso)
- }
 
  const formatEndDisplay = (iso: string) => {
   if (!iso) return '—'
-  if (calMode === 'hijri') {
-   const h = toHijri(iso)
-   return h ? `${h.d}/${h.m}/${h.y} هـ` : toArabicDate(iso)
-  }
   return toArabicDate(iso)
- }
+}
 
  const handleOpenInvoice = async (invoiceIdArg?: string) => {
  const id = invoiceIdArg || viewingBooking?.linked_invoice?.id
@@ -1232,7 +1178,9 @@ return (
  )}
 
 {/* ===== Search ===== */}
-<PageToolbar
+<div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
+ <PageToolbar
+ flush
  count={pagination?.total ?? bookings.length}
  countLabel="حجز"
  onClear={() => { setSearch(''); setReferralsOnly(false); setPage(1) }}
@@ -1281,7 +1229,7 @@ return (
 
   {/* ===== Bulk selection bar (super admin) ===== */}
   {isSuperAdmin && !loading && bookings.length > 0 && (
-    <div className="flex items-center justify-between gap-3 bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3">
+    <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-[#E7E8EA] bg-[#FCFCFB]">
       <label className="flex items-center gap-2.5 cursor-pointer select-none">
         <input
           type="checkbox"
@@ -1344,7 +1292,7 @@ return (
  </div>
  ) : (
  <>
- <div className="grid gap-3">
+ <div>
 {bookings.map((booking) => {
   const meta = STATUS_META[booking.status] || STATUS_META.new
   const warrantyYears = booking.warranty_start_date && booking.warranty_end_date
@@ -1371,7 +1319,7 @@ return (
   return (
  <div
  key={booking.id}
- className="group relative bg-white rounded-2xl border border-[#E7E8EA] hover:border-[#D4D6DA] hover:shadow-lg hover:shadow-black/[0.04] p-4 transition-all duration-200"
+ className="group relative px-4 sm:px-5 py-4 transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0"
  >
  <div className="flex items-center gap-4">
  {isSuperAdmin && (
@@ -1600,7 +1548,7 @@ return (
 
  {/* ===== Pagination ===== */}
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between mt-4 px-1 gap-3">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB] gap-3">
  <span className="text-xs text-[#62666D] font-semibold">
  <span className="font-black text-[#111214]">{pagination.total}</span> نتيجة · صفحة <span className="font-black text-[#111214]">{pagination.page}</span> من {pagination.totalPages}
  </span>
@@ -1627,7 +1575,9 @@ return (
  </>
  )}
 
- {/* ===== Detail Modal ===== */}
+ </div>
+
+  {/* ===== Detail Modal ===== */}
  {viewingBooking && (
  <div
  role="presentation"
@@ -1917,64 +1867,12 @@ return (
   {warrantyEditing ? (
   <div className="mt-2.5 space-y-3">
   <div>
-  <label className="text-xs font-bold text-[#62666D] mb-1 block">بداية الضمان</label>
-  <button type="button" onClick={() => {
-    const d = new Date((warrantyStart || new Date().toISOString().slice(0, 10)) + 'T00:00:00')
-    setCalYear(d.getFullYear())
-    setCalMonth(d.getMonth())
-    setWarrantyCalOpen(v => !v)
-  }} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] font-bold flex items-center justify-between gap-2 focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all">
-  <span className="flex items-center gap-2">
-  <FaCalendarAlt className="text-[#DC2626]/70 text-xs" />
-  {warrantyStart ? formatStartDisplay(warrantyStart) : 'اضغط لاختيار التاريخ'}
-  </span>
-  <FaChevronDown className={`text-[10px] text-[#9CA1A6] transition-transform ${warrantyCalOpen ? 'rotate-180' : ''}`} />
-  </button>
-  {warrantyCalOpen && (
-  <div className="mt-2 flex justify-center">
-  <div className="w-[270px] bg-white border border-[#E7E8EA] rounded-2xl shadow-md p-3">
-  <div className="flex items-center p-0.5 bg-[#F7F7F5] rounded-[10px] mb-2">
-  <button type="button" onClick={() => setCalMode('miladi')} className={`flex-1 py-1 rounded-lg text-xs font-bold transition-all ${calMode === 'miladi' ? 'bg-white text-[#DC2626] shadow-sm border border-[#E7E8EA]' : 'text-[#62666D]'}`}>ميلادي</button>
-  <button type="button" onClick={() => setCalMode('hijri')} className={`flex-1 py-1 rounded-lg text-xs font-bold transition-all ${calMode === 'hijri' ? 'bg-white text-[#DC2626] shadow-sm border border-[#E7E8EA]' : 'text-[#62666D]'}`}>هجري</button>
-  </div>
-  <div className="flex items-center justify-between mb-2">
-  <button type="button" onClick={() => moveCal(-1)} title="الشهر السابق" className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all">
-  <FaChevronRight className="text-[10px]" />
-  </button>
-  <span className="text-[13px] font-black text-[#111214]">{calMode === 'hijri'
-    ? (() => {
-      const h = toHijri(calFirstIso)
-      return h ? `${HIJRI_MONTHS[h.m - 1]} ${h.y} هـ` : `${ARABIC_MONTHS[calMonth]} ${calYear}`
-    })()
-    : `${ARABIC_MONTHS[calMonth]} ${calYear}`}</span>
-  <button type="button" onClick={() => moveCal(1)} title="الشهر التالي" className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all">
-  <FaChevronLeft className="text-[10px]" />
-  </button>
-  </div>
-  <div className="grid grid-cols-7 gap-0.5 text-center">
-  {WEEKDAY_HEADERS.map((w, i) => (
-  <span key={i} className="text-[9px] font-black text-[#9CA1A6] py-1">{w}</span>
-  ))}
-  {calDays.map((iso, i) => {
-    if (!iso) return <span key={`e${i}`} />
-    const isSel = iso === warrantyStart
-    const isToday = iso === todayIso
-    const hijriCell = calMode === 'hijri' ? toHijri(iso) : null
-    const dayNum = hijriCell ? hijriCell.d : Number(iso.split('-')[2])
-    return (
-    <button key={iso} type="button" onClick={() => { handleWarrantyStartChange(iso); setWarrantyCalOpen(false) }} className="p-0.5">
-    <div className={`w-8 h-8 mx-auto flex flex-col items-center justify-center rounded-full text-xs font-bold transition-all ${isSel ? 'bg-gradient-to-br from-[#DC2626] to-[#9B1B30] text-white shadow-md shadow-red-500/25' : isToday ? 'text-[#DC2626] ring-1 ring-[#FECACA] bg-[#FFF1F2]' : 'text-[#111214] hover:bg-[#FEE2E2] hover:text-[#DC2626]'}`}>
-    <span className="leading-none pt-1">{dayNum}</span>
-    {isToday && <span className={`leading-none mt-0.5 text-[7px] font-black ${isSel ? 'text-white' : 'text-[#DC2626]'}`}>اليوم</span>}
-    </div>
-    </button>
-    )
-  })}
-  </div>
-  </div>
-  </div>
-  )}
-  <p className="text-center mt-2 text-sm font-black text-[#111214]">{warrantyStart ? formatStartDisplay(warrantyStart) : 'لم يُحدَّد بعد'}</p>
+  <DatePicker
+    label="بداية الضمان"
+    value={warrantyStart}
+    onChange={handleWarrantyStartChange}
+    placeholder="اضغط لاختيار التاريخ"
+  />
   </div>
   <div>
   <label className="text-xs font-bold text-[#62666D] mb-1 block text-center">مدة الضمان</label>

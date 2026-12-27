@@ -210,7 +210,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  const totalPages = pagination?.totalPages || 1
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  {notification && (
  <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm flex items-center gap-3 animate-bounceIn ${
  notification.type === 'success'
@@ -263,7 +263,9 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </div>
  )}
 
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
  <PageToolbar
+ flush
  count={vehicles.length}
  countLabel="مركبة"
  onClear={() => { setSearch(''); setPage(1) }}
@@ -335,11 +337,11 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </div>
  ) : (
  <>
- <div className="grid gap-3">
+ <div>
  {vehicles.map((vehicle) => (
  <div
  key={vehicle.id}
- className="group bg-white border border-[#E7E8EA] hover:border-[#E7E8EA] rounded-xl p-3 sm:p-4 flex items-center justify-between transition-all duration-200"
+ className="group px-4 sm:px-5 py-3.5 flex items-center justify-between transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-0"
  >
  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
  <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border ${
@@ -478,7 +480,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </div>
 
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between mt-6 px-1">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB]">
  <span className="text-xs text-[#62666D]">
  {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
@@ -505,7 +507,9 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </>
  )}
 
- {viewingVehicle && (
+ </div>
+
+{viewingVehicle && (
  <div
  role="presentation"
  className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"

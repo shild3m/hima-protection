@@ -254,7 +254,7 @@ const hasInitial = !!initialServices
  const filteredServices = services
 
  return (
- <div>
+ <div className="space-y-4 sm:space-y-6">
  {/* Notification Toast */}
  {notification && (
  <div className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-xl shadow-2xl border font-bold text-sm flex items-center gap-3 animate-bounceIn ${
@@ -310,7 +310,9 @@ const hasInitial = !!initialServices
   )}
 
  {/* Search + archived filter */}
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
  <PageToolbar
+ flush
  count={services.length}
  countLabel="خدمة"
  onClear={() => setSearch('')}
@@ -346,6 +348,7 @@ const hasInitial = !!initialServices
  </div></PageToolbar>
 
  {/* Service List */}
+ <div className="p-4 sm:p-5">
  {loading ? (
  <div className="flex items-center justify-center py-16">
  <div className="flex flex-col items-center gap-4">
@@ -510,7 +513,10 @@ const hasInitial = !!initialServices
   </div>
   )}
 
-{/* Service Materials Modal */}
+</div>
+</div>
+
+  {/* Service Materials Modal */}
   {materialsService && (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setMaterialsService(null)}>
   <div className="relative bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[85vh] flex flex-col" onClick={e => e.stopPropagation()}>

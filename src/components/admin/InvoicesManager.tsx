@@ -583,7 +583,9 @@ const handleOpenRefund = (invoiceId: string) => {
  )}
 
  
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
  <PageToolbar
+ flush
   count={pagination?.total ?? invoices.length}
   countLabel="فاتورة"
   onClear={() => { setSearch(''); setStatusFilter('all'); setPage(1) }}
@@ -615,7 +617,7 @@ const handleOpenRefund = (invoiceId: string) => {
 
  {/* ===== Bulk selection bar (super admin) ===== */}
  {isSuperAdmin && !loading && invoices.length > 0 && (
-   <div className="flex items-center justify-between gap-3 bg-white border border-[#E7E8EA] rounded-2xl px-4 py-3">
+   <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-[#E7E8EA] bg-[#FCFCFB]">
      <label className="flex items-center gap-2.5 cursor-pointer select-none">
        <input
          type="checkbox"
@@ -672,9 +674,9 @@ const handleOpenRefund = (invoiceId: string) => {
  </div>
  ) : (
  <>
- <div className="space-y-2 sm:space-y-3">
+ <div>
  {invoices.map(invoice => (
- <div key={invoice.id} className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-3 sm:p-4 hover:border-[#FECACA] transition-all group">
+ <div key={invoice.id} className="px-4 sm:px-5 py-3.5 transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0 group">
  {isSuperAdmin && (
    <label className="inline-flex items-center gap-2 cursor-pointer select-none mb-2">
      <input
@@ -814,7 +816,7 @@ const handleOpenRefund = (invoiceId: string) => {
  </div>
 
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between mt-6 px-1">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB]">
  <span className="text-xs text-[#62666D]">
  {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>
@@ -841,7 +843,9 @@ const handleOpenRefund = (invoiceId: string) => {
  </>
  )}
 
- {exportTarget && (
+ </div>
+
+{exportTarget && (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setExportTarget(null)}>
   <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="flex items-center justify-between mb-4">

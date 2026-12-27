@@ -267,7 +267,7 @@ export default function DealersManager({ initialDealers }: {
   }
 
   return (
-    <div>
+    <div className="space-y-4 sm:space-y-6">
       {notification && (
         <div className={`p-3 rounded-xl border text-sm font-bold mb-4 ${
           notification.type === 'success' ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#059669]' : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
@@ -292,7 +292,9 @@ export default function DealersManager({ initialDealers }: {
           } />
       
 
-      <PageToolbar
+      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+  <PageToolbar
+ flush
  count={dealers.length}
  countLabel="وكيل"
  onClear={() => setSearch('')}
@@ -311,7 +313,7 @@ export default function DealersManager({ initialDealers }: {
       </div>
 </PageToolbar>
 
-      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+      
         {loading ? (
           <div className="p-12 text-center">
             <FaSpinner className="animate-spin text-[#DC2626] text-2xl mx-auto mb-2" />

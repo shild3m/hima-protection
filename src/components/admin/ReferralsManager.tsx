@@ -237,7 +237,9 @@ export default function ReferralsManager() {
         ))}
       </div>
 
+      <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
       <PageToolbar
+ flush
  count={Object.values(counts).reduce((a, b) => a + b, 0)}
  countLabel="إحالة"
 >
@@ -263,7 +265,7 @@ export default function ReferralsManager() {
 </PageToolbar>
 
       {/* ===== Registered partners with counts + collapsible customer list ===== */}
-      <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
+      
         <div className="px-4 py-3.5 border-b border-[#7F1D1D] bg-[#991B1B] flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-black text-white flex items-center gap-2">
             <FaBuilding className="text-white text-xs" />
