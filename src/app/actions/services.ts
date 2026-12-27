@@ -194,7 +194,7 @@ export async function createService(input: ServiceInput) {
       return { success: false as const, error: 'تعذر إنشاء الخدمة' }
     }
 
-    await logAudit({ userId: user.staff_id, action: 'create', resourceType: 'service', resourceId: data.id, newValues: data })
+    await logAudit({ userId: user.auth_user_id, action: 'create', resourceType: 'service', resourceId: data.id, newValues: data })
 
     updateTag(CACHE_TAGS.services)
     updateTag(CACHE_TAGS.publicServices)
@@ -254,7 +254,7 @@ export async function updateService(id: string, input: Partial<ServiceInput>) {
       return { success: false as const, error: 'تعذر تحديث الخدمة' }
     }
 
-    await logAudit({ userId: user.staff_id, action: 'update', resourceType: 'service', resourceId: id, newValues: updateData })
+    await logAudit({ userId: user.auth_user_id, action: 'update', resourceType: 'service', resourceId: id, newValues: updateData })
 
     if (validated.image_url !== undefined && existing.image_url && existing.image_url !== data.image_url) {
       await removeServiceImageFile(existing.image_url)
@@ -298,7 +298,7 @@ export async function toggleServiceStatus(id: string) {
       return { success: false as const, error: 'تعذر تغيير حالة الخدمة' }
     }
 
-    await logAudit({ userId: user.staff_id, action: 'toggle_status', resourceType: 'service', resourceId: id, newValues: { is_active: !existing.is_active } })
+    await logAudit({ userId: user.auth_user_id, action: 'toggle_status', resourceType: 'service', resourceId: id, newValues: { is_active: !existing.is_active } })
 
     updateTag(CACHE_TAGS.services)
     updateTag(CACHE_TAGS.publicServices)
@@ -343,7 +343,7 @@ export async function deleteService(id: string) {
       }
     }
 
-    await logAudit({ userId: user.staff_id, action: 'delete', resourceType: 'service', resourceId: id })
+    await logAudit({ userId: user.auth_user_id, action: 'delete', resourceType: 'service', resourceId: id })
 
     updateTag(CACHE_TAGS.services)
     updateTag(CACHE_TAGS.publicServices)
@@ -377,7 +377,7 @@ export async function restoreService(id: string) {
       return { success: false as const, error: 'الخدمة غير موجودة' }
     }
 
-    await logAudit({ userId: user.staff_id, action: 'restore', resourceType: 'service', resourceId: id })
+    await logAudit({ userId: user.auth_user_id, action: 'restore', resourceType: 'service', resourceId: id })
 
     updateTag(CACHE_TAGS.services)
     updateTag(CACHE_TAGS.publicServices)

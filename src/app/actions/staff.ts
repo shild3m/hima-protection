@@ -40,6 +40,7 @@ const StaffCreateSchema = z.object({
 
 const StaffUpdateSchema = z.object({
   full_name: z.string().min(2).max(200).optional(),
+  email: z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'البريد الإلكتروني غير صحيح').optional(),
   phone: z.string().max(20).optional(),
   role_id: z.string().uuid().optional(),
   is_active: z.boolean().optional(),
@@ -214,7 +215,7 @@ export async function createStaff(input: {
       .select()
       .single()
     if (error) return { success: false, error: 'تعذر إنشاء الموظف' }
-    await logAudit({ userId: user.staff_id, action: 'create', resourceType: 'staff', resourceId: result.id, newValues: { email: data.email, full_name: data.full_name, role: actualRoleName }, branchId: result.branch_id ?? null })
+    await logAudit({ userId: user.auth_user_id, action: 'create', resourceType: 'staff', resourceId: result.id, newValues: { email: data.email, full_name: data.full_name, role: actualRoleName }, branchId: result.branch_id ?? null })
     return { success: true, data: result, initialPassword }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
@@ -223,6 +224,7 @@ export async function createStaff(input: {
 
 export async function updateStaff(id: string, input: {
   full_name?: string
+  email?: string
   phone?: string
   role_id?: string
   is_active?: boolean
@@ -244,7 +246,7 @@ export async function updateStaff(id: string, input: {
 
     const { data: target } = await admin
       .from('staff')
-      .select('id, role, is_active, branch_id')
+      .select('id, email, role, user_id, is_active, branch_id')
       .eq('id', id)
       .single()
     if (!target) return { success: false, error: 'الموظف غير موجود' }
@@ -278,6 +280,50 @@ export async function updateStaff(id: string, input: {
       }
     }
 
+    // Email change: super_admin may change any e-mail; a branch manager may
+    // change e-mails of his branch's staff but never his own account (its
+    // creator is the super admin - approved rule).
+    let newEmail: string | null = null
+    if (data.email !== undefined) {
+      const email = data.email.trim().toLowerCase()
+      if (id === user.staff_id && user.role_name !== 'super_admin') {
+        return { success: false, error: 'لا يمكنك تغيير بريد حسابك الخاص' }
+      }
+      if (email !== (target.email || '').toLowerCase()) {
+        const { data: emailTaken } = await admin
+          .from('staff')
+          .select('id')
+          .ilike('email', email)
+          .neq('id', id)
+          .maybeSingle()
+        if (emailTaken) {
+          return { success: false, error: 'هذا البريد مسجل لموظف آخر' }
+        }
+
+        const { data: dealerTaken } = await admin
+          .from('dealers')
+          .select('id')
+          .ilike('email', email)
+          .maybeSingle()
+        if (dealerTaken) {
+          return { success: false, error: 'هذا البريد مستخدم لحساب شريك استخدم بريداً آخر' }
+        }
+
+        const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 })
+        if (usersError) {
+          return { success: false, error: 'تعذّر التحقق من حسابات الدخول' }
+        }
+        const owner = usersData.users.find(
+          u => u.id !== target.user_id && u.email && u.email.toLowerCase() === email
+        )
+        if (owner) {
+          return { success: false, error: 'هذا البريد مستخدم بحساب دخول آخر' }
+        }
+
+        newEmail = email
+      }
+    }
+
     // Resolve role_id to actual role name from database if provided
     let actualRoleName: string | null = null
     if (data.role_id) {
@@ -303,6 +349,7 @@ export async function updateStaff(id: string, input: {
       updated_at: new Date().toISOString(),
     }
     if (data.full_name !== undefined) updateData.full_name = data.full_name
+    if (newEmail) updateData.email = newEmail
     if (data.phone !== undefined) updateData.phone = data.phone
     if (data.role_id !== undefined) {
       updateData.role_id = data.role_id
@@ -311,6 +358,18 @@ export async function updateStaff(id: string, input: {
     if (data.is_active !== undefined) updateData.is_active = data.is_active
     if (user.role_name === 'super_admin' && data.branch_id !== undefined) {
       updateData.branch_id = data.branch_id
+    }
+
+    // The login e-mail lives in Supabase Auth: sync it first so a failure
+    // there leaves the staff row untouched.
+    if (newEmail && target.user_id) {
+      const { error: authError } = await admin.auth.admin.updateUserById(target.user_id, {
+        email: newEmail,
+        email_confirm: true,
+      })
+      if (authError) {
+        return { success: false, error: 'تعذر تحديث بريد حساب الدخول' }
+      }
     }
 
     let updateQuery = admin
@@ -327,7 +386,15 @@ export async function updateStaff(id: string, input: {
       const user_id = result?.user_id
       if (user_id) invalidateUserCache(user_id)
     }
-    await logAudit({ userId: user.staff_id, action: 'update', resourceType: 'staff', resourceId: id, newValues: updateData, branchId: data.branch_id !== undefined ? data.branch_id : target.branch_id })
+    await logAudit({
+      userId: user.auth_user_id,
+      action: 'update',
+      resourceType: 'staff',
+      resourceId: id,
+      newValues: updateData,
+      oldValues: newEmail ? { email: target.email } : undefined,
+      branchId: data.branch_id !== undefined ? data.branch_id : target.branch_id,
+    })
     return { success: true, data: result }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
@@ -368,7 +435,7 @@ export async function toggleStaffStatus(id: string) {
     // Invalidate affected user's permission cache so toggles take effect immediately
     const user_id = data?.user_id
     if (user_id) invalidateUserCache(user_id)
-    await logAudit({ userId: user.staff_id, action: 'toggle_status', resourceType: 'staff', resourceId: id, newValues: { is_active: !current.is_active }, branchId: current.branch_id })
+    await logAudit({ userId: user.auth_user_id, action: 'toggle_status', resourceType: 'staff', resourceId: id, newValues: { is_active: !current.is_active }, branchId: current.branch_id })
     return { success: true, data }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
@@ -410,7 +477,7 @@ export async function deleteStaff(id: string) {
     if (target.user_id) invalidateUserCache(target.user_id)
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'delete',
       resourceType: 'staff',
       resourceId: id,

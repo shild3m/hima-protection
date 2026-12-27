@@ -7,6 +7,7 @@ import { formatSaudiPhoneInput, isValidSaudiPhone } from '@/lib/phone'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import CredentialsModal from '@/components/admin/CredentialsModal'
 import DateDisplay from '@/components/ui/DateDisplay'
 import {
   FaSearch,
@@ -17,6 +18,7 @@ import {
   FaBoxOpen,
   FaPlus,
   FaPen,
+  FaKey,
   FaTrash,
   FaCheckCircle,
   FaExclamationTriangle,
@@ -76,6 +78,10 @@ export default function DealersManager({ initialDealers }: {
   const [showPassword, setShowPassword] = useState(false)
   const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [resetDealer, setResetDealer] = useState<Dealer | null>(null)
+  const [resetForm, setResetForm] = useState({ newPassword: '', confirmPassword: '' })
+  const [resetError, setResetError] = useState('')
+  const [resetSaving, setResetSaving] = useState(false)
 
   const canCreate = hasPermission('dealers', 'create')
   const canUpdate = hasPermission('dealers', 'update')
@@ -140,6 +146,46 @@ export default function DealersManager({ initialDealers }: {
     }
   }
 
+  const handleOpenReset = (dealer: Dealer) => {
+    setResetDealer(dealer)
+    setResetForm({ newPassword: '', confirmPassword: '' })
+    setResetError('')
+    setShowPassword(false)
+  }
+
+  const handleResetSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setResetError('')
+    if (!resetDealer) return
+    const pw = resetForm.newPassword.trim()
+    const confirm = resetForm.confirmPassword.trim()
+    const policyError = validatePassword(pw)
+    if (policyError) { setResetError(policyError); return }
+    if (pw !== confirm) { setResetError('كلمتا المرور غير متطابقتين'); return }
+    setResetSaving(true)
+    try {
+      const { updateDealer } = await import('@/app/actions/dealer')
+      // updateDealer validates name/phone/email, so pass the row's current
+      // values and let only the password change.
+      const result = await updateDealer(resetDealer.id, {
+        business_name: resetDealer.business_name,
+        phone: resetDealer.phone,
+        email: resetDealer.email || '',
+        password: pw,
+      })
+      if (result.success) {
+        setNotification({ type: 'success', message: 'تم إعادة تعيين كلمة المرور بنجاح' })
+        setResetDealer(null)
+      } else {
+        setResetError(result.error || 'حدث خطأ')
+      }
+    } catch {
+      setResetError('حدث خطأ غير متوقع')
+    } finally {
+      setResetSaving(false)
+    }
+  }
+
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormErrors({})
@@ -180,7 +226,7 @@ export default function DealersManager({ initialDealers }: {
         const branchPatch = isSuperAdmin && formData.branch_id !== (editingDealer.branch_id || '')
           ? { branch_id: formData.branch_id }
           : {}
-        const result = await updateDealer(editingDealer.id, { business_name: name, phone, email, password: pw, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined, ...branchPatch })
+        const result = await updateDealer(editingDealer.id, { business_name: name, phone, email, address: formData.address.trim() || undefined, notes: formData.notes.trim() || undefined, ...branchPatch })
         if (result.success) {
           if (result.initialPassword) setCreatedCredentials({ email: formData.email.trim(), password: result.initialPassword })
           else setNotification({ type: 'success', message: pw ? 'تم تحديث الوكيل وكلمة المرور بنجاح' : 'تم تحديث الوكيل بنجاح' })
@@ -351,6 +397,7 @@ export default function DealersManager({ initialDealers }: {
                       <div className="flex items-center gap-1">
                         <button onClick={() => handleViewDealer(dealer)} title="عرض" aria-label="عرض الوكيل" className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D] hover:text-[#111214]"><FaEye className="text-xs" /></button>
                         {canUpdate && <button onClick={() => handleOpenForm(dealer)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D] hover:text-[#111214]"><FaPen className="text-xs" /></button>}
+                        {canUpdate && <button onClick={() => handleOpenReset(dealer)} title="إعادة تعيين كلمة المرور" aria-label="إعادة تعيين كلمة المرور" className="p-1.5 rounded-lg hover:bg-[#EEF2FF] text-[#4F46E5]"><FaKey className="text-xs" /></button>}
                         {canDelete && (
                           <button
                             onClick={() => handleToggleDealer(dealer)}
@@ -564,6 +611,7 @@ export default function DealersManager({ initialDealers }: {
                 <input type="email" value={formData.email} maxLength={254} onChange={e => { setFormData(p => ({ ...p, email: e.target.value.replace(/[\u0621-\u064A\s]/g, '').toLowerCase() })); setFormErrors(p => ({ ...p, email: '' })) }} className={`w-full bg-white border ${formErrors.email ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} placeholder="email@example.com" dir="ltr" autoComplete="off" required />
                 {formErrors.email && <p className="text-[#DC2626] text-xs mt-1">{formErrors.email}</p>}
               </div>
+              {!editingDealer && (
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">
                   كلمة المرور <span className="text-[#9A9DA3] font-medium">(اختيارية)</span>
@@ -594,6 +642,7 @@ export default function DealersManager({ initialDealers }: {
                 )}
                 {formErrors.password && <p className="text-[#DC2626] text-xs mt-1">{formErrors.password}</p>}
               </div>
+              )}
               <div>
                 <label className="text-xs font-bold text-[#62666D] mb-1 block">العنوان</label>
                 <input type="text" value={formData.address} maxLength={500} onChange={e => setFormData(p => ({ ...p, address: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" placeholder="العنوان"  autoComplete="off"/>
@@ -632,35 +681,85 @@ export default function DealersManager({ initialDealers }: {
         </div>
       )}
 
-      {createdCredentials && (
+      {resetDealer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E7E8EA] flex items-center justify-between">
-              <h3 className="text-[#111214] font-black flex items-center gap-2"><FaCheckCircle className="text-[#059669]" /> بيانات دخول الشريك</h3>
-              <button onClick={() => setCreatedCredentials(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              <p className="text-xs text-[#62666D] leading-relaxed">أعطِ هذه البيانات للشريك؛ تُعرض مرة واحدة فقط ويمكن تغيير كلمة المرور من صفحة الوكلاء في أي وقت.</p>
-              <div className="flex items-start gap-2 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2.5">
-                <FaExclamationTriangle className="text-[#D97706] text-xs shrink-0 mt-0.5" />
-                <p className="text-[11px] text-[#92400E] leading-relaxed font-bold">سيُطلب من الشريك تغيير كلمة المرور تلقائياً عند أول تسجيل دخول.</p>
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md max-h-[80vh] overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
+              <div>
+                <h3 className="text-[#111214] font-black">إعادة تعيين كلمة المرور</h3>
+                <p className="text-[#62666D] text-xs mt-0.5" dir="ltr">{resetDealer.email || resetDealer.business_name}</p>
               </div>
-              <div className="bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-4 space-y-3 text-sm">
-                <div>
-                  <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">البريد الإلكتروني</div>
-                  <div className="font-bold text-[#111214] select-all" dir="ltr">{createdCredentials.email}</div>
-                </div>
-                <div>
-                  <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">كلمة المرور</div>
-                  <div className="font-bold text-[#111214] select-all" dir="ltr">{createdCredentials.password}</div>
-                </div>
-              </div>
-              <div className="text-xs text-[#62666D]">صفحة دخول الشركاء: <span className="font-bold text-[#DC2626]" dir="ltr">/dealer-login</span></div>
-              <button onClick={() => setCreatedCredentials(null)} className="w-full px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all">تم، إغلاق</button>
+              <button onClick={() => setResetDealer(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
             </div>
+            <form onSubmit={handleResetSubmit} className="p-6 space-y-4" autoComplete="off">
+              <p className="text-xs text-[#62666D] leading-relaxed">سيُجبر الوكيل على تغيير كلمة المرور عند أول تسجيل دخول.</p>
+              {resetError && (
+                <div className="bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-xs font-bold rounded-xl px-3 py-2.5 text-center">{resetError}</div>
+              )}
+              <div>
+                <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور الجديدة *</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={resetForm.newPassword}
+                    maxLength={72}
+                    onChange={e => { setResetForm(p => ({ ...p, newPassword: e.target.value })); setResetError('') }}
+                    className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
+                    placeholder="كلمة مرور قوية"
+                    dir="ltr"
+                    autoComplete="new-password"
+                  />
+                  <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] hover:text-[#62666D]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+                    {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+                  </button>
+                </div>
+                {resetForm.newPassword && (
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
+                    {passwordChecksShared(resetForm.newPassword).map(c => (
+                      <div key={c.label} className="flex items-center gap-1.5 text-[10px] font-bold">
+                        <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-[8px] ${c.ok ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-[#F7F7F5] text-[#B7B9BE] border border-[#E7E8EA]'}`}>{c.ok ? '✓' : '•'}</span>
+                        <span className={c.ok ? 'text-[#047857]' : 'text-[#8A8D92]'}>{c.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[#62666D] mb-1 block">تأكيد كلمة المرور *</label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={resetForm.confirmPassword}
+                  maxLength={72}
+                  onChange={e => { setResetForm(p => ({ ...p, confirmPassword: e.target.value })); setResetError('') }}
+                  className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]"
+                  placeholder="أعد كتابة كلمة المرور"
+                  dir="ltr"
+                  autoComplete="new-password"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button type="submit" disabled={resetSaving} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50">
+                  {resetSaving ? 'جاري الحفظ...' : 'إعادة التعيين'}
+                </button>
+                <button type="button" onClick={() => setResetDealer(null)} className="px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all">إلغاء</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
+
+      {createdCredentials && (
+        <CredentialsModal
+          email={createdCredentials.email}
+          password={createdCredentials.password}
+          title="تم إنشاء الوكيل بنجاح"
+          who="الشريك"
+          loginPath="/partner"
+          goLabel="الذهاب إلى صفحة الشركاء"
+          onClose={() => setCreatedCredentials(null)}
+        />
+      )}
+
     </div>
   )
 }

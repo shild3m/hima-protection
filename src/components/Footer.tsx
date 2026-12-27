@@ -46,7 +46,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
     .map((key) => ({ key, ...siteInfo.socials[key] }))
     .filter((s) => s.enabled && s.url);
 
-  if (pathname.startsWith('/dealer-login') || pathname.startsWith('/partner')) return null;
+  if (pathname.startsWith('/partner-login') || pathname.startsWith('/partner')) return null;
 
   return (
     <footer className="bg-[#0A0A0B] text-white relative">

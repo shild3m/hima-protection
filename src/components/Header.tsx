@@ -47,7 +47,7 @@ export default function Header() {
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
-  if (pathname.startsWith('/dealer-login') || pathname.startsWith('/partner')) return null;
+  if (pathname.startsWith('/partner-login') || pathname.startsWith('/partner')) return null;
 
   return (
     <>

@@ -112,7 +112,7 @@ export async function createRole(input: { name: string; description?: string | n
     if (error) return { success: false as const, error: 'تعذر إنشاء الدور (ربما الاسم مستخدم)' }
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'create',
       resourceType: 'roles',
       resourceId: data.id,
@@ -158,7 +158,7 @@ export async function updateRole(id: string, input: { name: string; description?
     if (error) return { success: false as const, error: 'تعذر تحديث الدور' }
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'update',
       resourceType: 'roles',
       resourceId: id,
@@ -256,7 +256,7 @@ export async function setRolePermissions(roleId: string, permissionIds: string[]
       .sort()
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'update_permissions',
       resourceType: 'roles',
       resourceId: roleId,
@@ -298,7 +298,7 @@ export async function deleteRole(id: string) {
     if (error) return { success: false as const, error: 'تعذر حذف الدور' }
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'delete',
       resourceType: 'roles',
       resourceId: id,

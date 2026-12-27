@@ -9,7 +9,7 @@ export default async function DealerLayout({
 }) {
   const user = await getCurrentUser()
   if (!user) {
-    redirect('/dealer-login')
+    redirect('/partner-login')
   }
   if (user.role_name !== 'dealer') {
     redirect('/staff-login')

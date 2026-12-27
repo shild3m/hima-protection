@@ -388,7 +388,7 @@ export async function createDealer(input: {
     }
 
     // Link an existing Auth account or create one so the partner can log in
-    // directly at /dealer-login with this email and password.
+    // directly at /partner-login with this email and password.
     const { data: usersData, error: usersError } = await admin.auth.admin.listUsers({
       page: 1,
       perPage: 1000,

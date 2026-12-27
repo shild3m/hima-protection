@@ -9,7 +9,7 @@ export const metadata = {
 
 export default async function PartnerPage() {
   const user = await getCurrentUser()
-  if (!user) redirect('/dealer-login')
+  if (!user) redirect('/partner-login')
   if (user.role_name !== 'dealer') redirect('/staff-login')
 
   const admin = getSupabaseAdmin()
@@ -20,7 +20,7 @@ export default async function PartnerPage() {
     .maybeSingle()
 
   if (!dealer || !dealer.is_active || dealer.status !== 'active') {
-    redirect('/dealer-login')
+    redirect('/partner-login')
   }
 
   return <PartnerPortal businessName={dealer.business_name} />

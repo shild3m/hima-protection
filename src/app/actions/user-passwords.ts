@@ -69,7 +69,7 @@ export async function changeOwnPassword(
     }
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'change_password',
       resourceType: 'staff',
       resourceId: user.staff_id,
@@ -150,7 +150,7 @@ export async function resetStaffPassword(
     }
 
     await logAudit({
-      userId: user.staff_id,
+      userId: user.auth_user_id,
       action: 'reset_password',
       resourceType: 'staff',
       resourceId: staffId,

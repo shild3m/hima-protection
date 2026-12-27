@@ -100,7 +100,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
     setLoggingOut(true)
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.replace('/dealer-login')
+    router.replace('/partner-login')
   }
 
   function validate() {

@@ -130,7 +130,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
     setLoggingOut(true);
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.replace("/dealer-login");
+    router.replace("/partner-login");
   }
 
   const commissionByReferral = useMemo(() => {
