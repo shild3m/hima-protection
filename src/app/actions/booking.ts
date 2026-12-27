@@ -166,12 +166,13 @@ export async function createBooking(
 
   // Map the branch chosen in the public form to bookings.branch_id so branch
   // staff only see bookings belonging to their branch.
-  const branchName = (input.branchName || input.notes?.replace(/^الفرع:\s*/, '') || '').trim();
+  const branchName = (input.branchName || input.notes?.replace(/^الفرع:\s*/u, '') || '').trim();
   if (result.booking_id && branchName) {
     const { data: branch } = await adminClient
       .from('branches')
       .select('id')
-      .ilike('name', branchName)
+      .or(`name.ilike.${branchName.replace(/[,()*%]/g, '')},name.ilike.%${branchName.replace(/[,()*%]/g, '')}%`)
+      .eq('is_active', true)
       .maybeSingle();
     if (branch?.id) {
       await adminClient

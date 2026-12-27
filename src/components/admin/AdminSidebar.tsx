@@ -27,6 +27,7 @@ import {
   FaTag,
   FaReceipt,
   FaThumbtack,
+  FaMapMarkerAlt,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 
@@ -64,6 +65,7 @@ const NAV_ITEMS: NavItem[] = [
 interface AdminSidebarProps {
   userName: string
   roleName: string
+  branchName: string
   permissions: string[]
 }
 
@@ -72,6 +74,7 @@ interface SidebarContentProps {
   pathname: string
   userName: string
   roleName: string
+  branchName: string
   pinned: boolean
   onTogglePin: () => void
   onNavigate: () => void
@@ -85,7 +88,7 @@ function initials(name: string) {
   return (parts[0][0] || '') + (parts[1][0] || '')
 }
 
-function SidebarContent({ filteredNav, pathname, userName, roleName, pinned, onTogglePin, onNavigate, onSignOut }: SidebarContentProps) {
+function SidebarContent({ filteredNav, pathname, userName, roleName, branchName, pinned, onTogglePin, onNavigate, onSignOut }: SidebarContentProps) {
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#141518] to-[#0D0E10]">
       {/* Brand */}
@@ -166,6 +169,10 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, pinned, onT
             {initials(userName)}
           </div>
           <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1 max-w-full text-[10px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-2 py-0.5 mb-1">
+              <FaMapMarkerAlt className="text-[9px] shrink-0" />
+              <span className="truncate">{branchName}</span>
+            </span>
             <p className="text-white text-xs font-bold truncate">{userName}</p>
             <p className="text-[#6B6B80] text-[10px] truncate">{roleName}</p>
           </div>
@@ -184,7 +191,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, pinned, onT
   )
 }
 
-export default function AdminSidebar({ userName, roleName, permissions }: AdminSidebarProps) {
+export default function AdminSidebar({ userName, roleName, branchName, permissions }: AdminSidebarProps) {
   const pathname = usePathname()
   const { signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -253,6 +260,7 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
           pathname={pathname}
           userName={userName}
           roleName={roleName}
+          branchName={branchName}
           pinned={pinned}
           onTogglePin={togglePin}
           onNavigate={hidePeek}
@@ -276,6 +284,7 @@ export default function AdminSidebar({ userName, roleName, permissions }: AdminS
               pathname={pathname}
               userName={userName}
               roleName={roleName}
+              branchName={branchName}
               pinned
               onTogglePin={() => {}}
               onNavigate={closeMobile}

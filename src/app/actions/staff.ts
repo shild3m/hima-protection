@@ -5,6 +5,7 @@ import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
+import { validatePassword } from '@/lib/password-rules'
 
 function generateInitialPassword(): string {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
@@ -31,8 +32,9 @@ const StaffCreateSchema = z.object({
   email: z.string().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'البريد الإلكتروني غير صحيح'),
   full_name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل').max(200),
   phone: z.string().max(20).optional(),
-  role_id: z.string().uuid('معرف الدور غير صحيح'),
+  role_id: z.string().uuid('معرف الدور غير صحيح').optional(),
   branch_id: z.string().uuid('معرف الفرع غير صحيح').optional().nullable(),
+  password: z.string().max(72).optional(),
 })
 
 const StaffUpdateSchema = z.object({
@@ -80,8 +82,9 @@ export async function createStaff(input: {
   email: string
   full_name: string
   phone?: string
-  role_id: string
+  role_id?: string
   branch_id?: string | null
+  password?: string
 }) {
   try {
     const user = await requirePermission('staff', 'create')
@@ -96,11 +99,34 @@ export async function createStaff(input: {
     const data = parsed.data
     const admin = getSupabaseAdmin()
 
+    const chosenPassword = data.password?.trim() || ''
+    if (chosenPassword) {
+      const passwordError = validatePassword(chosenPassword)
+      if (passwordError) return { success: false, error: passwordError }
+    }
+
+    // Non-super-admin callers (e.g. branch_admin) always create an "admin"
+    // staff member in their own branch; role and branch are fixed server-side.
+    let resolvedRoleId = data.role_id
+    if (user.role_name !== 'super_admin') {
+      const { data: fixedRole, error: fixedRoleError } = await admin
+        .from('roles')
+        .select('id')
+        .eq('name', 'admin')
+        .maybeSingle()
+      if (fixedRoleError || !fixedRole) {
+        return { success: false, error: 'الدور المحدد غير موجود' }
+      }
+      resolvedRoleId = fixedRole.id
+    } else if (!resolvedRoleId) {
+      return { success: false, error: 'يرجى اختيار الدور' }
+    }
+
     // Resolve role_id to actual role name from database (do NOT trust client-provided role string)
     const { data: roleRecord } = await admin
       .from('roles')
       .select('id, name')
-      .eq('id', data.role_id)
+      .eq('id', resolvedRoleId)
       .single()
 
     if (!roleRecord) {
@@ -148,11 +174,21 @@ export async function createStaff(input: {
 
     if (existingAuthUser) {
       authUserId = existingAuthUser.id
+      const passwordToUse = chosenPassword || generateInitialPassword()
+      const { error: updateAuthError } = await admin.auth.admin.updateUserById(authUserId, {
+        password: passwordToUse,
+        email_confirm: true,
+        user_metadata: { ...(existingAuthUser.user_metadata || {}), must_change_password: true },
+      })
+      if (updateAuthError) {
+        return { success: false, error: 'تعذر تحديث كلمة مرور حساب تسجيل الدخول' }
+      }
+      initialPassword = passwordToUse
     } else {
-      const generatedPassword = generateInitialPassword()
+      const passwordToUse = chosenPassword || generateInitialPassword()
       const { data: createdAuth, error: authError } = await admin.auth.admin.createUser({
         email: data.email,
-        password: generatedPassword,
+        password: passwordToUse,
         email_confirm: true,
         user_metadata: { full_name: data.full_name, must_change_password: true },
       })
@@ -160,7 +196,7 @@ export async function createStaff(input: {
         return { success: false, error: 'تعذر إنشاء حساب الدخول للموظف' }
       }
       authUserId = createdAuth.user.id
-      initialPassword = generatedPassword
+      initialPassword = passwordToUse
     }
 
     const { data: result, error } = await admin
@@ -169,7 +205,7 @@ export async function createStaff(input: {
         email: data.email,
         full_name: data.full_name,
         phone: data.phone || null,
-        role_id: data.role_id,
+        role_id: resolvedRoleId,
         role: actualRoleName,
         branch_id: user.role_name === 'super_admin' ? (data.branch_id || null) : user.branch_id,
         user_id: authUserId,
@@ -285,8 +321,8 @@ export async function updateStaff(id: string, input: {
     }
     const { data: result, error } = await updateQuery.select().single()
     if (error) return { success: false, error: 'تعذر تحديث بيانات الموظف' }
-    // Invalidate permission cache when role or active status changed
-    if (data.role_id !== undefined || data.is_active !== undefined) {
+    // Invalidate permission cache when role, active status or branch changed
+    if (data.role_id !== undefined || data.is_active !== undefined || data.branch_id !== undefined) {
       const user_id = result?.user_id
       if (user_id) invalidateUserCache(user_id)
     }

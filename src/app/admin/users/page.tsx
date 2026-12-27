@@ -19,6 +19,8 @@ export default async function AdminUsersPage() {
         initialStaff={staffResult?.success ? staffResult.data : undefined}
         initialTotal={staffResult?.success ? staffResult.pagination?.total : undefined}
         initialBranches={branchesResult.success ? branchesResult.data.map(b => ({ id: b.id, name: b.name })) : undefined}
+        currentRole={user.role_name}
+        currentBranchId={user.branch_id}
       />
     </AdminPageGuard>
   )

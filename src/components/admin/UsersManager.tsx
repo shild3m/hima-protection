@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
-import { passwordChecks as passwordChecksShared } from '@/lib/password-rules'
+import { passwordChecks as passwordChecksShared, validatePassword } from '@/lib/password-rules'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
@@ -40,12 +40,15 @@ interface Staff {
  created_at: string
 }
 
-export default function UsersManager({ initialStaff, initialTotal, initialBranches }: {
+export default function UsersManager({ initialStaff, initialTotal, initialBranches, currentRole, currentBranchId }: {
  initialStaff?: Staff[]
  initialTotal?: number
  initialBranches?: { id: string; name: string }[]
+ currentRole?: string
+ currentBranchId?: string | null
 } = {}) {
  const { hasPermission, staffInfo } = useAuth()
+ const isSuperAdmin = (currentRole ?? staffInfo?.role) === 'super_admin'
  const skipInitialFetch = useRef(initialStaff !== undefined)
  const [staff, setStaff] = useState<Staff[]>(initialStaff ?? [])
  const [loading, setLoading] = useState(initialStaff === undefined)
@@ -59,7 +62,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  const [editingStaff, setEditingStaff] = useState<Staff | null>(null)
  const [roles, setRoles] = useState<{ id: string; name: string }[]>([])
  const [branches, setBranches] = useState<{ id: string; name: string }[]>(initialBranches ?? [])
- const [formData, setFormData] = useState({ email: '', full_name: '', role_id: '', role: '', branch_id: '' })
+ const [formData, setFormData] = useState({ email: '', full_name: '', role_id: '', role: '', branch_id: '', password: '' })
  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
  const [formSubmitting, setFormSubmitting] = useState(false)
  const [actionLoading, setActionLoading] = useState<string | null>(null)
@@ -135,13 +138,20 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  }
 
  const handleOpenForm = async (s?: Staff) => {
-   await Promise.all([loadRoles(), loadBranches()])
+   await Promise.all([isSuperAdmin ? loadRoles() : Promise.resolve(), loadBranches()])
    if (s) {
      setEditingStaff(s)
-     setFormData({ email: s.email, full_name: s.full_name, role_id: s.role_id, role: s.role, branch_id: s.branch_id || '' })
+     setFormData({ email: s.email, full_name: s.full_name, role_id: s.role_id, role: s.role, branch_id: s.branch_id || '', password: '' })
    } else {
      setEditingStaff(null)
-     setFormData({ email: '', full_name: '', role_id: '', role: '', branch_id: branches[0]?.id || '' })
+     setFormData({
+       email: '',
+       full_name: '',
+       role_id: '',
+       role: '',
+       branch_id: isSuperAdmin ? (branches[0]?.id || '') : (currentBranchId || ''),
+       password: '',
+     })
    }
    setFormErrors({})
    setFormModalError('')
@@ -167,16 +177,23 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    else if (fullName.length < 2) errs.full_name = 'الاسم يجب أن يكون حرفين على الأقل'
    else if (fullName.length > 200) errs.full_name = 'الاسم طويل جداً (200 حرف كحد أقصى)'
 
-   if (!formData.role_id) errs.role_id = 'يرجى اختيار الدور'
+   if (isSuperAdmin && editingStaff?.role !== 'super_admin' && !formData.role_id) errs.role_id = 'يرجى اختيار الدور'
+   const chosenPassword = formData.password.trim()
+   if (!editingStaff && chosenPassword) {
+     const policyError = validatePassword(chosenPassword)
+     if (policyError) errs.password = policyError
+   }
    if (Object.keys(errs).length > 0) { setFormErrors(errs); return }
    setFormSubmitting(true)
     try {
       if (editingStaff) {
        const { updateStaff } = await import('@/app/actions/staff')
         const roleChanged = formData.role_id !== editingStaff.role_id
+        const branchChanged = formData.branch_id !== (editingStaff.branch_id || '')
         const result = await updateStaff(editingStaff.id, {
           full_name: fullName,
           ...(roleChanged ? { role_id: formData.role_id } : {}),
+          ...(branchChanged ? { branch_id: formData.branch_id || null } : {}),
         })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم تحديث الموظف بنجاح' })
@@ -187,7 +204,12 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
        }
      } else {
        const { createStaff } = await import('@/app/actions/staff')
-        const result = await createStaff({ email, full_name: fullName, role_id: formData.role_id, branch_id: formData.branch_id || null })
+        const result = await createStaff({
+          email,
+          full_name: fullName,
+          ...(isSuperAdmin ? { role_id: formData.role_id, branch_id: formData.branch_id || null } : {}),
+          ...(chosenPassword ? { password: chosenPassword } : {}),
+        })
        if (result.success) {
          setNotification({ type: 'success', message: 'تم إنشاء الموظف بنجاح' })
          setShowForm(false)
@@ -495,20 +517,21 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    <span className="text-[10px] text-[#9A9DA3]">{formData.full_name.trim().length}/200</span>
  </div>
  </div>
+ {isSuperAdmin && editingStaff?.role !== 'super_admin' && (
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الدور *</label>
  <SelectList
-   value={String(editingStaff?.role === 'super_admin' ? '' : formData.role_id)}
+   value={String(formData.role_id)}
    onChange={v => setFormData(p => ({ ...p, role_id: v }))}
    options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: r.name }))}
-   placeholder={editingStaff?.role === 'super_admin' ? 'مدير عام، لا يمكن تغييره' : 'اختر الدور'}
-   disabled={editingStaff?.role === 'super_admin'}
+   placeholder="اختر الدور"
    ariaLabel="الدور"
    portal
  />
  {formErrors.role_id && <p className="text-[#DC2626] text-xs mt-1">{formErrors.role_id}</p>}
  </div>
- {(!editingStaff || (staffInfo?.role === 'super_admin' && editingStaff.role !== 'super_admin')) && (
+ )}
+ {isSuperAdmin && (!editingStaff || editingStaff.role !== 'super_admin') && (
  <div>
  <label className="text-xs font-bold text-[#62666D] mb-1 block">الفرع</label>
  <SelectList
@@ -519,6 +542,37 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    ariaLabel="الفرع"
    portal
  />
+ </div>
+ )}
+ {!editingStaff && (
+ <div>
+ <label className="text-xs font-bold text-[#62666D] mb-1 block">كلمة المرور <span className="text-[#9A9DA3] font-medium">(اختيارية)</span></label>
+ <div className="relative">
+   <input
+     type={showPassword ? 'text' : 'password'}
+     value={formData.password}
+     maxLength={72}
+     onChange={e => { setFormData(p => ({ ...p, password: e.target.value })); setFormErrors(p => ({ ...p, password: '' })) }}
+     className={`w-full bg-white border ${formErrors.password ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 pl-10 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`}
+     placeholder="اتركها فارغة ليتم توليدها تلقائياً"
+     dir="ltr"
+     autoComplete="new-password"
+   />
+   <button type="button" onClick={() => setShowPassword(p => !p)} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] hover:text-[#62666D]" aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}>
+     {showPassword ? <FaEyeSlash className="text-sm" /> : <FaEye className="text-sm" />}
+   </button>
+ </div>
+ {formData.password && (
+   <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1">
+     {passwordChecksShared(formData.password).map(c => (
+       <div key={c.label} className="flex items-center gap-1.5 text-[10px] font-bold">
+         <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-[8px] ${c.ok ? 'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]' : 'bg-[#F7F7F5] text-[#B7B9BE] border border-[#E7E8EA]'}`}>{c.ok ? '✓' : '•'}</span>
+         <span className={c.ok ? 'text-[#047857]' : 'text-[#8A8D92]'}>{c.label}</span>
+       </div>
+     ))}
+   </div>
+ )}
+ {formErrors.password && <p className="text-[#DC2626] text-xs mt-1">{formErrors.password}</p>}
  </div>
  )}
  <div className="flex gap-3 pt-2">

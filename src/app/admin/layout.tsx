@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/auth'
+import { requireAuth, getSupabaseAdmin } from '@/lib/auth'
 import { getUnreadCount } from '@/app/actions/notifications'
 import { redirect } from 'next/navigation'
 import AdminSidebar from '@/components/admin/AdminSidebar'
@@ -26,6 +26,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ? await getUnreadCount()
     : null
 
+  const branchResult = user.branch_id
+    ? await getSupabaseAdmin().from('branches').select('name').eq('id', user.branch_id).maybeSingle()
+    : null
+  const branchName = branchResult?.data?.name || 'كل الفروع'
+
   return (
     <AdminProviders serverUser={user}>
       <ForcePasswordChange />
@@ -33,6 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminSidebar
           userName={user.name}
           roleName={user.role_name}
+          branchName={branchName}
           permissions={user.permissions}
         />
         <main className="flex-1 mr-0 lg:mr-64 min-h-screen admin-main">
