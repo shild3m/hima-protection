@@ -6,6 +6,7 @@ import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
+import DatePicker from '@/components/ui/DatePicker'
 import {
   FaSearch,
   FaTimes,
@@ -417,12 +418,21 @@ export default function OffersManager({ initialOffers, initialPagination }: {
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-[#62666D] mb-1 block">تاريخ البداية</label>
-                  <input type="date" value={formData.start_date} onChange={e => setFormData(p => ({ ...p, start_date: e.target.value }))} className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]" dir="ltr"  autoComplete="off"/>
+                  <DatePicker
+                    label="تاريخ البداية"
+                    value={formData.start_date || ''}
+                    onChange={v => setFormData(p => ({ ...p, start_date: v }))}
+                    placeholder="اختر التاريخ"
+                  />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#62666D] mb-1 block">تاريخ الانتهاء</label>
-                  <input type="date" value={formData.end_date} onChange={e => setFormData(p => ({ ...p, end_date: e.target.value }))} className={`w-full bg-white border ${formErrors.end_date ? 'border-[#DC2626]' : 'border-[#E7E8EA]'} rounded-xl px-3 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626]`} dir="ltr"  autoComplete="off"/>
+                  <DatePicker
+                    label="تاريخ الانتهاء"
+                    value={formData.end_date || ''}
+                    onChange={v => setFormData(p => ({ ...p, end_date: v }))}
+                    placeholder="اختر التاريخ"
+                    error={formErrors.end_date}
+                  />
                   {formErrors.end_date && <p className="text-[#DC2626] text-xs mt-1">{formErrors.end_date}</p>}
                 </div>
               </div>

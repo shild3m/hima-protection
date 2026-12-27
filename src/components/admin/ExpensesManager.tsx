@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
+import DatePicker from '@/components/ui/DatePicker'
 import {
  FaReceipt,
  FaSearch,
@@ -289,15 +290,13 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  placeholder="0.00"
   autoComplete="off"/>
  </div>
- <div>
- <label className="block text-xs font-bold text-[#62666D] mb-1.5">التاريخ *</label>
- <input
- type="date"
+ <DatePicker
+ label="التاريخ"
+ required
  value={formDate}
- onChange={e => setFormDate(e.target.value)}
- className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-lg px-3 py-2 text-sm text-[#111214] placeholder-slate-500 focus:outline-none focus:border-[#DC2626] transition"
-  autoComplete="off"/>
- </div>
+ onChange={setFormDate}
+ placeholder="اختر التاريخ"
+ />
  <div>
  <label className="block text-xs font-bold text-[#62666D] mb-1.5">ملاحظات</label>
  <input
