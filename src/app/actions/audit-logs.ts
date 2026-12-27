@@ -1,18 +1,44 @@
 'use server'
 
-import { requireAuth, requirePermission, getSupabaseAdmin } from '@/lib/auth'
+import { requirePermission, getSupabaseAdmin } from '@/lib/auth'
 
-export async function getAuditLogs(search?: string, page = 1, pageSize = 20) {
+export type AuditKind = 'create' | 'update' | 'delete' | 'status' | 'financial' | 'auth' | 'other'
+
+const KIND_PATTERNS: Record<Exclude<AuditKind, 'other'>, string[]> = {
+  create: ['%create%', '%_created%'],
+  update: ['%update%', '%_updated%'],
+  delete: ['%delete%', '%_deleted%'],
+  status: ['%status%', '%toggle%', '%activated%', '%deactivated%', '%restore%'],
+  financial: ['%payment%', '%invoice%', '%commission%', '%refund%', '%export%'],
+  auth: ['%password%', '%permission%', '%login%'],
+}
+
+export async function getAuditLogs(
+  search?: string,
+  page = 1,
+  pageSize = 20,
+  kind?: AuditKind | ''
+) {
   try {
     await requirePermission('audit_logs', 'read')
     const admin = getSupabaseAdmin()
     let query = admin
       .from('audit_logs')
-      .select('id, user_id, action, resource_type, resource_id, ip_address, created_at', { count: 'exact' })
+      .select('id, user_id, action, resource_type, resource_id, ip_address, old_values, new_values, created_at', { count: 'exact' })
+
+    if (kind && kind !== 'other') {
+      const patterns = KIND_PATTERNS[kind]
+      query = query.or(patterns.map((p) => `action.ilike.${p}`).join(','))
+    } else if (kind === 'other') {
+      const all = Object.values(KIND_PATTERNS).flat()
+      for (const p of all) query = query.not('action', 'ilike', p)
+    }
 
     if (search && search.trim()) {
-      const sanitized = search.trim().replace(/[%_]/g, '')
-      query = query.or(`action.ilike.%${sanitized}%,resource_type.ilike.%${sanitized}%`)
+      const sanitized = search.trim().replace(/[%_.,()]/g, '')
+      if (sanitized) {
+        query = query.or(`action.ilike.%${sanitized}%,resource_type.ilike.%${sanitized}%,resource_id.ilike.%${sanitized}%`)
+      }
     }
 
     const from = (page - 1) * pageSize
@@ -24,9 +50,29 @@ export async function getAuditLogs(search?: string, page = 1, pageSize = 20) {
       console.error('Get audit logs error:', error)
       return { success: false, error: 'تعذر جلب سجلات التدقيق' }
     }
+
+    const rows = data || []
+    const userIds = Array.from(new Set(rows.map((r) => r.user_id).filter(Boolean)))
+
+    let nameById: Record<string, string> = {}
+    if (userIds.length > 0) {
+      const { data: staffRows } = await admin
+        .from('staff')
+        .select('id, full_name, email')
+        .in('id', userIds)
+      for (const s of staffRows || []) {
+        nameById[s.id] = s.full_name || s.email || s.id
+      }
+    }
+
+    const enriched = rows.map((r) => ({
+      ...r,
+      user_name: nameById[r.user_id] || null,
+    }))
+
     return {
       success: true,
-      data: data || [],
+      data: enriched,
       pagination: { page, pageSize, total: count || 0, totalPages: Math.ceil((count || 0) / pageSize) },
     }
   } catch {

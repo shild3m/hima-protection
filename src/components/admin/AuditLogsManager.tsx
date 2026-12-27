@@ -1,163 +1,488 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import SelectList from '@/components/ui/SelectList'
 import {
- FaSearch,
- FaSpinner,
- FaBoxOpen,
+  FaSearch,
+  FaSpinner,
+  FaBoxOpen,
   FaClipboardCheck,
+  FaTimes,
+  FaEye,
+  FaUser,
+  FaGlobe,
 } from 'react-icons/fa'
 
+type AuditKind = 'create' | 'update' | 'delete' | 'status' | 'financial' | 'auth' | 'other'
+
 interface AuditLog {
- id: string
- user_id: string
- action: string
- resource_type: string
- resource_id: string | null
- ip_address: string | null
- created_at: string
+  id: string
+  user_id: string
+  user_name: string | null
+  action: string
+  resource_type: string
+  resource_id: string | null
+  ip_address: string | null
+  old_values: Record<string, unknown> | null
+  new_values: Record<string, unknown> | null
+  created_at: string
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  admin_booking_created: 'إضافة حجز (من لوحة التحكم)',
+  admin_booking_deleted: 'حذف حجز',
+  admin_delete_token_changed: 'تغيير رمز تأكيد الحذف',
+  admin_invoice_deleted: 'حذف فاتورة',
+  booking_created_from_referral: 'إنشاء حجز من إحالة',
+  booking_status_changed: 'تغيير حالة الحجز',
+  booking_warranty_updated: 'تحديث ضمان الحجز',
+  commission_approved: 'اعتماد عمولة',
+  commission_cancelled: 'إلغاء عمولة',
+  commission_paid: 'صرف عمولة',
+  commission_rule_created: 'إضافة قاعدة عمولة',
+  commission_rule_updated: 'تعديل قاعدة عمولة',
+  commission_rules_deleted: 'حذف قاعدة عمولة',
+  contact_numbers_updated: 'تحديث أرقام التواصل',
+  create: 'إضافة',
+  customer_created: 'إضافة عميل',
+  customer_deactivated: 'تعطيل عميل',
+  customer_hard_deleted: 'حذف عميل نهائياً',
+  customer_note_created: 'إضافة ملاحظة عميل',
+  customer_note_deleted: 'حذف ملاحظة عميل',
+  customer_updated: 'تعديل بيانات عميل',
+  dealer_activated: 'تفعيل شريك',
+  dealer_created: 'إضافة شريك',
+  dealer_deactivated: 'تعطيل شريك',
+  dealer_updated: 'تعديل بيانات شريك',
+  delete: 'حذف',
+  expense_created: 'إضافة مصروف',
+  expense_deleted: 'حذف مصروف',
+  expense_updated: 'تعديل مصروف',
+  invoice_created_auto: 'إنشاء فاتورة تلقائياً',
+  invoice_issued: 'إصدار فاتورة',
+  manage: 'إدارة',
+  material_created: 'إضافة مادة',
+  material_deleted: 'حذف مادة',
+  material_updated: 'تعديل مادة',
+  offer_created: 'إضافة عرض',
+  offer_deleted: 'حذف عرض',
+  offer_updated: 'تعديل عرض',
+  payment_recorded: 'تسجيل دفعة',
+  payment_recorded_auto: 'تسجيل دفعة تلقائياً',
+  payment_recorded_remaining: 'تسجيل الدفعة المتبقية',
+  read: 'عرض',
+  referral_created: 'إضافة إحالة',
+  reset_password: 'إعادة تعيين كلمة المرور',
+  restore: 'استرجاع',
+  service_materials_saved: 'حفظ مواد الخدمة',
+  site_info_updated: 'تحديث بيانات الموقع',
+  stock_adjustment: 'تعديل رصيد المخزون',
+  toggle_status: 'تغيير الحالة',
+  update: 'تعديل',
+  update_permissions: 'تعديل الصلاحيات',
+  vehicle_created: 'إضافة مركبة',
+  vehicle_deactivated: 'تعطيل مركبة',
+  vehicle_updated: 'تعديل بيانات مركبة',
+}
+
+const RESOURCE_LABELS: Record<string, string> = {
+  bookings: 'الحجوزات',
+  customers: 'العملاء',
+  expenses: 'المصروفات',
+  invoices: 'الفواتير',
+  materials: 'المواد / المخزون',
+  payments: 'المدفوعات',
+  roles: 'الأدوار والصلاحيات',
+  service: 'خدمة',
+  services: 'الخدمات',
+  settings: 'الإعدادات',
+  staff: 'المستخدمون',
+  system_settings: 'إعدادات النظام',
+  vehicles: 'المركبات',
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'الاسم',
+  full_name: 'الاسم الكامل',
+  email: 'البريد الإلكتروني',
+  phone: 'رقم الجوال',
+  status: 'الحالة',
+  notes: 'ملاحظات',
+  amount: 'المبلغ',
+  total: 'الإجمالي',
+  price: 'السعر',
+  quantity: 'الكمية',
+  direction: 'الاتجاه',
+  in: 'إضافة',
+  out: 'خصم',
+  remaining_stock: 'الرصيد بعد العملية',
+  reserved_stock: 'الرصيد المحجوز',
+  role: 'الدور',
+  role_id: 'الدور',
+  branch_id: 'الفرع',
+  is_active: 'مفعّل',
+  reason: 'السبب',
+  method: 'طريقة الدفع',
+  booking_id: 'رقم الحجز',
+  invoice_id: 'رقم الفاتورة',
+  customer_id: 'العميل',
+  service_id: 'الخدمة',
+  warranty_days: 'أيام الضمان',
+  warranty_expires_at: 'انتهاء الضمان',
+  start_date: 'تاريخ البداية',
+  end_date: 'تاريخ النهاية',
+  discount_value: 'قيمة الخصم',
+  plate_number: 'رقم اللوحة',
+  token: 'الرمز',
+  description: 'الوصف',
+  category: 'التصنيف',
+  unit: 'الوحدة',
+  min_stock: 'الحد الأدنى',
+  current_stock: 'الرصيد الحالي',
+  cost_price: 'سعر التكلفة',
+  selling_price: 'سعر البيع',
+  title: 'العنوان',
+}
+
+function actionLabel(action: string): string {
+  return ACTION_LABELS[action] || action.replace(/_/g, ' ')
+}
+
+function resourceLabel(type: string): string {
+  return RESOURCE_LABELS[type] || type
+}
+
+function kindOf(action: string): AuditKind {
+  const a = action.toLowerCase()
+  if (a.includes('delete')) return 'delete'
+  if (a.includes('create')) return 'create'
+  if (a.includes('update') || a.includes('edit')) return 'update'
+  if (a.includes('status') || a.includes('toggle') || a.includes('activated') || a.includes('deactivated') || a.includes('restore')) return 'status'
+  if (a.includes('payment') || a.includes('invoice') || a.includes('commission') || a.includes('refund') || a.includes('export')) return 'financial'
+  if (a.includes('password') || a.includes('permission') || a.includes('login')) return 'auth'
+  return 'other'
+}
+
+function badgeClass(kind: AuditKind): string {
+  switch (kind) {
+    case 'create': return 'bg-[#ECFDF5] text-[#059669] border-[#A7F3D0]'
+    case 'update': return 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+    case 'delete': return 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]'
+    case 'status': return 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]'
+    case 'financial': return 'bg-[#F5F3FF] text-[#7C3AED] border-[#DDD6FE]'
+    case 'auth': return 'bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]'
+    default: return 'bg-[#F7F7F5] text-[#62666D] border-[#E7E8EA]'
+  }
+}
+
+function formatValue(v: unknown): string {
+  if (v === null || v === undefined || v === '') return 'فارغ'
+  if (typeof v === 'boolean') return v ? 'نعم' : 'لا'
+  if (typeof v === 'string') {
+    if (FIELD_LABELS[v]) return FIELD_LABELS[v]
+    if (/^\d{4}-\d{2}-\d{2}T/.test(v)) {
+      try { return new Date(v).toLocaleString('en-GB') } catch { return v }
+    }
+    return v
+  }
+  if (typeof v === 'number') return String(v)
+  if (Array.isArray(v)) return v.length === 0 ? 'فارغ' : JSON.stringify(v)
+  if (typeof v === 'object') return JSON.stringify(v)
+  return String(v)
+}
+
+function diffEntries(oldV: Record<string, unknown> | null, newV: Record<string, unknown> | null) {
+  const keys = Array.from(new Set([...(oldV ? Object.keys(oldV) : []), ...(newV ? Object.keys(newV) : [])]))
+  const rows: { key: string; label: string; before: string; after: string; changed: boolean }[] = []
+  for (const key of keys) {
+    if (key === 'id' || key === 'created_at' || key === 'updated_at') continue
+    const before = oldV && key in oldV ? formatValue(oldV[key]) : ''
+    const after = newV && key in newV ? formatValue(newV[key]) : ''
+    const changed = JSON.stringify(oldV?.[key]) !== JSON.stringify(newV?.[key])
+    rows.push({ key, label: FIELD_LABELS[key] || key, before, after, changed })
+  }
+  rows.sort((a, b) => (a.changed === b.changed ? 0 : a.changed ? -1 : 1))
+  return rows
 }
 
 export default function AuditLogsManager({ initialLogs, initialTotal }: {
- initialLogs?: AuditLog[]
- initialTotal?: number
+  initialLogs?: AuditLog[]
+  initialTotal?: number
 } = {}) {
- const skipInitialFetch = useRef(initialLogs !== undefined)
- const [logs, setLogs] = useState<AuditLog[]>(initialLogs ?? [])
- const [loading, setLoading] = useState(initialLogs === undefined)
- const [search, setSearch] = useState('')
- const [debouncedSearch, setDebouncedSearch] = useState('')
- const [page, setPage] = useState(1)
- const [total, setTotal] = useState(initialTotal ?? 0)
- const [pageSize] = useState(20)
+  const skipInitialFetch = useRef(initialLogs !== undefined)
+  const [logs, setLogs] = useState<AuditLog[]>(initialLogs ?? [])
+  const [loading, setLoading] = useState(initialLogs === undefined)
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [kind, setKind] = useState<AuditKind | ''>('')
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(initialTotal ?? 0)
+  const [pageSize] = useState(20)
+  const [detail, setDetail] = useState<AuditLog | null>(null)
 
- const loadLogs = useCallback(async (p: number) => {
- setLoading(true)
- try {
- const { getAuditLogs } = await import('@/app/actions/audit-logs')
- const result = await getAuditLogs(debouncedSearch || undefined, p, pageSize)
- if (result.success) {
- setLogs(result.data || [])
- setTotal(result.pagination?.total || 0)
- }
- } finally {
- setLoading(false)
- }
- }, [debouncedSearch, pageSize])
+  const loadLogs = useCallback(async (p: number) => {
+    setLoading(true)
+    try {
+      const { getAuditLogs } = await import('@/app/actions/audit-logs')
+      // When searching, fetch a larger window so Arabic label/name filtering works.
+      const useClientSearch = debouncedSearch.trim().length > 0
+      const result = await getAuditLogs(undefined, useClientSearch ? 1 : p, useClientSearch ? 200 : pageSize, kind)
+      if (result.success) {
+        setLogs((result.data || []) as AuditLog[])
+        setTotal(result.pagination?.total || 0)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [debouncedSearch, pageSize, kind])
 
- useEffect(() => {
-   const t = setTimeout(() => setDebouncedSearch(search), 300)
-   return () => clearTimeout(t)
- }, [search])
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300)
+    return () => clearTimeout(t)
+  }, [search])
 
- useEffect(() => {
-   if (skipInitialFetch.current) {
-     skipInitialFetch.current = false
-     return
-   }
-   loadLogs(page)
- }, [page, loadLogs])
+  useEffect(() => { setPage(1) }, [debouncedSearch, kind])
 
- const totalPages = Math.ceil(total / pageSize)
+  useEffect(() => {
+    if (skipInitialFetch.current) {
+      skipInitialFetch.current = false
+      // still allow future loads
+      return
+    }
+    loadLogs(page)
+  }, [page, loadLogs])
 
- const actionBadge = (action: string) => {
- if (action.includes('create')) return <span className="px-2 py-0.5 rounded-md bg-[#ECFDF5] text-[#059669] text-[10px] font-bold">إنشاء</span>
- if (action.includes('update')) return <span className="px-2 py-0.5 rounded-md bg-[#FFFBEB] text-[#D97706] text-[10px] font-bold">تعديل</span>
- if (action.includes('delete')) return <span className="px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#DC2626] text-[10px] font-bold">حذف</span>
- return <span className="px-2 py-0.5 rounded-md bg-[#F7F7F5] text-[#62666D] text-[10px] font-bold">{action}</span>
- }
+  const filtered = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase()
+    if (!q) return logs
+    return logs.filter((log) => {
+      const hay = [
+        actionLabel(log.action),
+        log.action,
+        resourceLabel(log.resource_type),
+        log.resource_type,
+        log.user_name || '',
+        log.resource_id || '',
+        log.ip_address || '',
+      ].join(' ').toLowerCase()
+      return hay.includes(q)
+    })
+  }, [logs, debouncedSearch])
 
- return (
- <div className="space-y-4 sm:space-y-6">
- <PageHeader
- breadcrumb="الرئيسية › سجل التدقيق"
- title="سجل التدقيق"
- description="سجل العمليات على النظام"
- icon={<FaClipboardCheck className="text-white text-lg" />} />
+  const useClientPaging = debouncedSearch.trim().length > 0
+  const clientTotalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const visible = useClientPaging ? filtered.slice((page - 1) * pageSize, page * pageSize) : filtered
+  const totalPages = useClientPaging ? clientTotalPages : Math.ceil(total / pageSize)
+  const shownCount = useClientPaging ? filtered.length : total
 
- <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
-  <PageToolbar
- flush
- count={logs.length}
- countLabel="سجل"
- onClear={() => { setSearch(''); setPage(1) }}
->
-<div className="mb-4">
- <div className="relative">
- <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
- <input
- type="text"
- placeholder="بحث في السجلات..."
- value={search}
- onChange={(e) => setSearch(e.target.value)}
- className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl py-2.5 pr-10 pl-4 text-[#111214] text-sm placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
-  autoComplete="off"/>
- </div>
- </div>
-</PageToolbar>
+  const detailRows = useMemo(() => {
+    if (!detail) return []
+    return diffEntries(detail.old_values, detail.new_values)
+  }, [detail])
 
- 
- {loading ? (
- <div className="p-12 text-center">
- <FaSpinner className="animate-spin text-[#DC2626] text-2xl mx-auto mb-2" />
- <p className="text-[#62666D] text-sm">جاري التحميل...</p>
- </div>
- ) : logs.length === 0 ? (
- <div className="p-12 text-center">
- <FaBoxOpen className="text-[#62666D] text-3xl mx-auto mb-2" />
- <p className="text-[#62666D] text-sm">لا توجد سجلات</p>
- </div>
- ) : (
- <div className="overflow-x-auto">
- <table className="w-full text-sm">
- <thead>
- <tr className="bg-[#991B1B] border-b border-[#991B1B]">
- <th className="text-right px-4 py-3 text-white font-bold text-xs">العملية</th>
- <th className="text-right px-4 py-3 text-white font-bold text-xs">النوع</th>
- <th className="text-right px-4 py-3 text-white font-bold text-xs">المعرّف</th>
- <th className="text-right px-4 py-3 text-white font-bold text-xs">التاريخ</th>
- </tr>
- </thead>
- <tbody>
- {logs.map(log => (
- <tr key={log.id} className="border-b border-[#E7E8EA] hover:bg-[#F1F2F3]">
- <td className="px-4 py-3">{actionBadge(log.action)}</td>
- <td className="px-4 py-3 text-[#111214] text-xs">{log.resource_type}</td>
- <td className="px-4 py-3 text-[#62666D] text-xs font-mono">
- {log.resource_id ? log.resource_id.substring(0, 8) + '...' : '—'}
- </td>
- <td className="px-4 py-3 text-[#62666D] text-xs">
- {new Date(log.created_at).toLocaleString('en-GB')}
- </td>
- </tr>
- ))}
- </tbody>
- </table>
- </div>
- )}
- </div>
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <PageHeader
+        breadcrumb="الرئيسية › سجل التدقيق"
+        title="سجل التدقيق"
+        description="سجل العمليات التي تمت على النظام مع اسم المستخدم والتفاصيل"
+        icon={<FaClipboardCheck className="text-white text-lg" />} />
 
- {totalPages > 1 && (
- <div className="flex items-center justify-center gap-2 mt-4">
- <button
- onClick={() => setPage(p => Math.max(1, p - 1))}
- disabled={page === 1}
- className="px-3 py-1.5 rounded-lg bg-[#F7F7F5] text-[#62666D] text-xs font-bold disabled:opacity-30"
- >
- السابق
- </button>
- <span className="text-[#62666D] text-xs">{page} / {totalPages}</span>
- <button
- onClick={() => setPage(p => Math.min(totalPages, p + 1))}
- disabled={page === totalPages}
- className="px-3 py-1.5 rounded-lg bg-[#F7F7F5] text-[#62666D] text-xs font-bold disabled:opacity-30"
- >
- التالي
- </button>
- </div>
- )}
- </div>
- )
+      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
+        <PageToolbar
+          flush
+          count={shownCount}
+          countLabel="سجل"
+          onClear={() => { setSearch(''); setKind(''); setPage(1) }}
+        >
+          <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="relative sm:col-span-2">
+              <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
+              <input
+                type="text"
+                placeholder="ابحث باسم الإجراء أو المستخدم أو العنصر..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl py-2.5 pr-10 pl-4 text-[#111214] text-sm placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
+               autoComplete="off"/>
+            </div>
+            <SelectList
+              value={kind}
+              onChange={(v) => { setKind(v as AuditKind | ''); setPage(1) }}
+              options={[
+                { value: '', label: 'كل العمليات' },
+                { value: 'create', label: 'إضافة' },
+                { value: 'update', label: 'تعديل' },
+                { value: 'delete', label: 'حذف' },
+                { value: 'status', label: 'تغيير حالة' },
+                { value: 'financial', label: 'مالي (فواتير / دفعات)' },
+                { value: 'auth', label: 'كلمات المرور والصلاحيات' },
+                { value: 'other', label: 'عمليات أخرى' },
+              ]}
+            />
+          </div>
+        </PageToolbar>
+
+        {loading ? (
+          <div className="p-12 text-center">
+            <FaSpinner className="animate-spin text-[#DC2626] text-2xl mx-auto mb-2" />
+            <p className="text-[#62666D] text-sm">جاري التحميل...</p>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="p-12 text-center">
+            <FaBoxOpen className="text-[#62666D] text-3xl mx-auto mb-2" />
+            <p className="text-[#62666D] text-sm">لا توجد سجلات</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-[#991B1B] border-b border-[#991B1B]">
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">الإجراء</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">العنصر</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">المستخدم</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">الوقت</th>
+                  <th className="text-right px-4 py-3 text-white font-bold text-xs">التفاصيل</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((log) => {
+                  const k = kindOf(log.action)
+                  const hasDetails = !!(log.old_values || log.new_values)
+                  return (
+                    <tr key={log.id} className="border-b border-[#E7E8EA] hover:bg-[#F1F2F3]">
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold ${badgeClass(k)}`}>
+                          {actionLabel(log.action)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-[#111214] text-xs font-bold">{resourceLabel(log.resource_type)}</p>
+                        {log.resource_id && (
+                          <p className="text-[#9A9DA3] text-[10px] font-mono mt-0.5" dir="ltr" title={log.resource_id}>
+                            {log.resource_id.length > 18 ? log.resource_id.substring(0, 8) + '...' : log.resource_id}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="w-7 h-7 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] flex items-center justify-center shrink-0">
+                            <FaUser className="text-[#9A9DA3] text-[10px]" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[#111214] text-xs font-medium truncate max-w-[180px]">
+                              {log.user_name || 'مستخدم غير معروف'}
+                            </p>
+                            {log.ip_address && (
+                              <p className="text-[#9A9DA3] text-[10px] font-mono flex items-center gap-1" dir="ltr">
+                                <FaGlobe className="text-[8px]" /> {log.ip_address}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap" dir="ltr">
+                        {new Date(log.created_at).toLocaleString('en-GB')}
+                      </td>
+                      <td className="px-4 py-3">
+                        {hasDetails ? (
+                          <button
+                            type="button"
+                            onClick={() => setDetail(log)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F7F5] hover:bg-[#FEE2E2] text-[#62666D] hover:text-[#DC2626] text-[11px] font-bold transition-colors"
+                          >
+                            <FaEye className="text-[10px]" /> عرض
+                          </button>
+                        ) : (
+                          <span className="text-[#C7C9CC] text-xs">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 mt-4">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+            className="px-3 py-1.5 rounded-lg bg-[#F7F7F5] text-[#62666D] text-xs font-bold disabled:opacity-30"
+          >
+            السابق
+          </button>
+          <span className="text-[#62666D] text-xs">{page} / {totalPages}</span>
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+            className="px-3 py-1.5 rounded-lg bg-[#F7F7F5] text-[#62666D] text-xs font-bold disabled:opacity-30"
+          >
+            التالي
+          </button>
+        </div>
+      )}
+
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setDetail(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#E7E8EA]">
+              <div>
+                <h3 className="text-base font-bold text-[#111214]">تفاصيل العملية</h3>
+                <p className="text-[#62666D] text-xs mt-0.5">{actionLabel(detail.action)} - {resourceLabel(detail.resource_type)}</p>
+              </div>
+              <button type="button" onClick={() => setDetail(null)} className="w-9 h-9 rounded-xl bg-[#F7F7F5] hover:bg-[#FEE2E2] text-[#62666D] hover:text-[#DC2626] flex items-center justify-center transition-colors" aria-label="إغلاق">
+                <FaTimes />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 border-b border-[#F1F2F3] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <p className="text-[#9A9DA3] mb-1">المستخدم</p>
+                <p className="text-[#111214] font-medium">{detail.user_name || 'مستخدم غير معروف'}</p>
+              </div>
+              <div>
+                <p className="text-[#9A9DA3] mb-1">الوقت</p>
+                <p className="text-[#111214] font-medium" dir="ltr">{new Date(detail.created_at).toLocaleString('en-GB')}</p>
+              </div>
+              <div>
+                <p className="text-[#9A9DA3] mb-1">معرّف العنصر</p>
+                <p className="text-[#111214] font-mono break-all" dir="ltr">{detail.resource_id || '-'}</p>
+              </div>
+            </div>
+
+            <div className="overflow-auto max-h-[55vh]">
+              {detailRows.length === 0 ? (
+                <p className="p-6 text-center text-[#62666D] text-sm">لا توجد تفاصيل مسجلة لهذه العملية.</p>
+              ) : (
+                <table className="w-full text-xs">
+                  <thead className="sticky top-0 bg-[#F7F7F5]">
+                    <tr className="border-b border-[#E7E8EA]">
+                      <th className="text-right px-4 py-3 text-[#62666D] font-bold">الحقل</th>
+                      <th className="text-right px-4 py-3 text-[#62666D] font-bold">قبل</th>
+                      <th className="text-right px-4 py-3 text-[#62666D] font-bold">بعد</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detailRows.map((row) => (
+                      <tr key={row.key} className={`border-b border-[#F1F2F3] ${row.changed ? 'bg-[#FFFBEB]/40' : ''}`}>
+                        <td className="px-4 py-3 text-[#111214] font-medium whitespace-nowrap">{row.label}</td>
+                        <td className="px-4 py-3 text-[#62666D] break-words max-w-[220px]">{row.before || '-'}</td>
+                        <td className={`px-4 py-3 break-words max-w-[220px] ${row.changed ? 'text-[#111214] font-medium' : 'text-[#62666D]'}`}>{row.after || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }

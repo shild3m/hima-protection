@@ -14,6 +14,11 @@ function hasPerm(userPerms: string[], perm: string): boolean {
   return userPerms.includes(perm)
 }
 
+/** Super admins see all branches; everyone else is scoped to their own branch. */
+function bookingBranchId(user: { role_name: string; branch_id: string | null }): string | null {
+  return user.role_name === 'super_admin' ? null : (user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+}
+
 // ============================================================
 // DATE VALIDATION
 // ============================================================
@@ -142,42 +147,55 @@ export async function getDashboardKPIs(): Promise<{
     const queries: Promise<void>[] = []
 
     // --- BOOKINGS: AGGREGATE via head:true count + status GROUP BY ---
+    const branchId = bookingBranchId(user)
+    const scopedBookings = () => {
+      let q = admin.from('bookings').select('id', { count: 'exact', head: true })
+      if (branchId) q = q.eq('branch_id', branchId)
+      return q
+    }
     if (hasPerm(perms, 'bookings:read')) {
       queries.push(
         (async () => {
           const [todayCountResult, statusResult, inServiceResult, completedResult] = await Promise.all([
-            admin
-              .from('bookings')
-              .select('id', { count: 'exact', head: true })
-              .gte('created_at', todayStr),
-            tryRpc(
-              admin,
-              'dashboard_bookings_by_status',
-              { p_date: todayStr },
-              async () => {
-                const { data: statuses } = await admin
-                  .from('bookings')
-                  .select('status')
-                  .gte('created_at', todayStr)
-                  .lte('created_at', todayStr + 'T23:59:59.999Z')
-                const byStatus: Record<string, number> = {}
-                if (statuses) {
-                  for (const s of statuses) {
-                    byStatus[s.status] = (byStatus[s.status] || 0) + 1
+            scopedBookings().gte('created_at', todayStr),
+            branchId
+              ? (async () => {
+                  let q = admin
+                    .from('bookings')
+                    .select('status')
+                    .gte('created_at', todayStr)
+                    .lte('created_at', todayStr + 'T23:59:59.999Z')
+                    .eq('branch_id', branchId)
+                  const { data: statuses } = await q
+                  const byStatus: Record<string, number> = {}
+                  if (statuses) {
+                    for (const s of statuses) {
+                      byStatus[s.status] = (byStatus[s.status] || 0) + 1
+                    }
                   }
-                }
-                return byStatus
-              }
-            ),
-            admin
-              .from('bookings')
-              .select('id', { count: 'exact', head: true })
-              .eq('status', 'in_progress'),
-            admin
-              .from('bookings')
-              .select('id', { count: 'exact', head: true })
-              .eq('status', 'completed')
-              .gte('created_at', todayStr),
+                  return byStatus
+                })()
+              : tryRpc(
+                  admin,
+                  'dashboard_bookings_by_status',
+                  { p_date: todayStr },
+                  async () => {
+                    const { data: statuses } = await admin
+                      .from('bookings')
+                      .select('status')
+                      .gte('created_at', todayStr)
+                      .lte('created_at', todayStr + 'T23:59:59.999Z')
+                    const byStatus: Record<string, number> = {}
+                    if (statuses) {
+                      for (const s of statuses) {
+                        byStatus[s.status] = (byStatus[s.status] || 0) + 1
+                      }
+                    }
+                    return byStatus
+                  }
+                ),
+            scopedBookings().eq('status', 'in_progress'),
+            scopedBookings().eq('status', 'completed').gte('created_at', todayStr),
           ])
 
           kpis.bookingsToday = todayCountResult.count || 0
@@ -412,6 +430,7 @@ export async function getBookingsChartData(
     if (!dv.valid) return { success: false, error: dv.error }
 
     const admin = getSupabaseAdmin()
+    const branchId = bookingBranchId(await resolveUser())
 
     const statusLabels: Record<string, string> = {
       new: 'جديد',
@@ -424,7 +443,21 @@ export async function getBookingsChartData(
       no_show: 'لم يحضر',
     }
 
-    const statusCounts = await tryRpc(
+    const statusCounts = branchId
+      ? await (async () => {
+          const { data } = await admin
+            .from('bookings')
+            .select('status')
+            .gte('created_at', from)
+            .lte('created_at', to + 'T23:59:59.999Z')
+            .eq('branch_id', branchId)
+          const counts: Record<string, number> = {}
+          if (data) for (const b of data) counts[b.status] = (counts[b.status] || 0) + 1
+          return Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([status, count]) => ({ status, count }))
+        })()
+      : await tryRpc(
       admin,
       'dashboard_bookings_chart',
       { p_from: from, p_to: to },
@@ -484,8 +517,30 @@ export async function getServicesChartData(
     if (!dv.valid) return { success: false, error: dv.error }
 
     const admin = getSupabaseAdmin()
+    const branchId = bookingBranchId(await resolveUser())
 
-    const serviceCounts = await tryRpc(
+    const serviceCounts = branchId
+      ? await (async () => {
+          const { data } = await admin
+            .from('bookings')
+            .select('service_id, services(name)')
+            .gte('created_at', from)
+            .lte('created_at', to + 'T23:59:59.999Z')
+            .eq('status', 'completed')
+            .eq('branch_id', branchId)
+          const counts: Record<string, number> = {}
+          if (data) {
+            for (const b of data) {
+              const svcArr = b.services as unknown as { name: string }[] | null
+              const name = svcArr?.[0]?.name || 'خدمة محذوفة'
+              counts[name] = (counts[name] || 0) + 1
+            }
+          }
+          return Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([service_name, count]) => ({ service_name, count }))
+        })()
+      : await tryRpc(
       admin,
       'dashboard_services_chart',
       { p_from: from, p_to: to },
@@ -667,11 +722,14 @@ export async function getRecentActivity(
     if (canBookings) {
       queries.push(
         (async () => {
-          const { data } = await admin
+          let q = admin
             .from('bookings')
             .select('id, status, created_at, customer_id, customers(full_name), vehicles(make, model)')
             .order('created_at', { ascending: false })
             .limit(5)
+          const branchId = bookingBranchId(user)
+          if (branchId) q = q.eq('branch_id', branchId)
+          const { data } = await q
           if (data) {
             for (const b of data) {
               const custArr = b.customers as unknown as { full_name: string }[] | null

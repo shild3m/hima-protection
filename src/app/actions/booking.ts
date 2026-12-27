@@ -15,6 +15,8 @@ export interface BookingInput {
   preferredDate?: string;
   preferredTime?: string;
   notes?: string;
+  /** Branch selected in the public booking form (maps to public.branches.name). */
+  branchName?: string;
   idempotencyKey?: string;
 }
 
@@ -160,6 +162,23 @@ export async function createBooking(
 
   if (!result.success) {
     return { success: false, error: result.error || "حدث خطأ" };
+  }
+
+  // Map the branch chosen in the public form to bookings.branch_id so branch
+  // staff only see bookings belonging to their branch.
+  const branchName = (input.branchName || input.notes?.replace(/^الفرع:\s*/, '') || '').trim();
+  if (result.booking_id && branchName) {
+    const { data: branch } = await adminClient
+      .from('branches')
+      .select('id')
+      .ilike('name', branchName)
+      .maybeSingle();
+    if (branch?.id) {
+      await adminClient
+        .from('bookings')
+        .update({ branch_id: branch.id })
+        .eq('id', result.booking_id);
+    }
   }
 
   // Persist extra selected services as booking_items (same pattern as admin).

@@ -23,6 +23,12 @@ export interface AdminBookingInput {
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
+const NO_BRANCH = '00000000-0000-0000-0000-000000000000'
+
+/** Super admins see every branch; everyone else is scoped to their own branch. */
+function bookingBranchId(user: { role_name: string; branch_id: string | null }): string | null {
+  return user.role_name === 'super_admin' ? null : (user.branch_id ?? NO_BRANCH)
+}
 
 function sanitizeError(error: unknown): string {
   if (error instanceof z.ZodError) {
@@ -169,7 +175,9 @@ export async function getBookings(
      * normal listing keeps the plain join so a user who can read bookings but
      * not customers still sees their rows.
      */
-    const buildQuery = (inner: 'customer' | 'vehicle' | null = null, referralIds?: string[]) => {
+    const branchId = bookingBranchId(user)
+
+  const buildQuery = (inner: 'customer' | 'vehicle' | null = null, referralIds?: string[]) => {
       const customerRel = inner === 'customer' ? 'customers!inner' : 'customers'
       const vehicleRel = inner === 'vehicle' ? 'vehicles!inner' : 'vehicles'
 
@@ -186,6 +194,9 @@ export async function getBookings(
         `, { count: 'exact' })
         .order('created_at', { ascending: false })
 
+      if (branchId) {
+        query = query.eq('branch_id', branchId)
+      }
       if (status && status !== 'all') {
         query = query.eq('status', status)
       }
@@ -365,7 +376,7 @@ export async function getBooking(id: string) {
 
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let detailQuery = supabase
       .from('bookings')
       .select(`
         *,
@@ -375,7 +386,11 @@ export async function getBooking(id: string) {
         booking_items(*, service:services(id, name, base_price))
       `)
       .eq('id', id)
-      .single()
+    const branchId = bookingBranchId(user)
+    if (branchId) {
+      detailQuery = detailQuery.eq('branch_id', branchId)
+    }
+    const { data, error } = await detailQuery.single()
 
     if (error || !data) {
       return { success: false as const, error: 'الحجز غير موجود' }
@@ -469,7 +484,7 @@ export async function createBookingFromReferral(input: {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   )
 
-  const selectFull = 'id, referral_code, dealer_id, customer_name, customer_phone, vin, size, car_make, car_model, car_year, car_color, status, is_active'
+  const selectFull = 'id, referral_code, dealer_id, customer_name, customer_phone, vin, size, car_make, car_model, car_year, car_color, status, is_active, branch_id'
   let { data: referral } = await admin
     .from('referrals')
     .select(selectFull)
@@ -478,10 +493,16 @@ export async function createBookingFromReferral(input: {
   if (!referral) {
     const retry = await admin
       .from('referrals')
-      .select('id, referral_code, dealer_id, customer_name, customer_phone, status, is_active')
+      .select('id, referral_code, dealer_id, customer_name, customer_phone, status, is_active, branch_id')
       .eq('id', input.referralId)
       .maybeSingle()
     referral = retry.data as typeof referral
+  }
+
+  const userBranchId = bookingBranchId(user)
+  const referralBranchId = (referral as { branch_id?: string | null })?.branch_id || null
+  if (userBranchId && referralBranchId && referralBranchId !== userBranchId) {
+    return { success: false, error: 'لا تملك صلاحية إنشاء حجز من إحالة تابعة لفرع آخر' }
   }
 
   if (!referral) return { success: false, error: 'الإحالة غير موجودة' }
@@ -558,6 +579,7 @@ export async function createBookingFromReferral(input: {
       preferred_time: input.preferredTime || null,
       customer_notes: input.notes?.trim() || null,
       created_by: user.auth_user_id,
+      ...(referralBranchId || userBranchId ? { branch_id: referralBranchId || userBranchId } : {}),
     })
     .select('id')
     .single()
@@ -701,11 +723,13 @@ export async function updateBookingStatus(
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('bookings')
       .select('id, status, customer_id, vehicle_id, warranty_start_date, warranty_end_date')
       .eq('id', id)
-      .maybeSingle()
+    const branchId = bookingBranchId(user)
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'الحجز غير موجود' }
@@ -1091,11 +1115,13 @@ export async function updateBookingWarranty(
 
   try {
     const supabase = await createClient()
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('bookings')
       .select('id, status')
       .eq('id', id)
-      .maybeSingle()
+    const branchId = bookingBranchId(user)
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'الحجز غير موجود' }
@@ -1164,14 +1190,19 @@ export async function getBookingStats() {
 
     const ALL_STATUSES = ['new', 'contacted', 'in_progress', 'completed', 'cancelled'] as const
     const counts: Record<string, number> = {}
+    const branchId = bookingBranchId(user)
+
+    const scoped = () => {
+      let q = supabase.from('bookings').select('*', { count: 'exact', head: true })
+      if (branchId) q = q.eq('branch_id', branchId)
+      return q
+    }
 
     // HEAD count queries return a count with no rows, so the payload no longer
     // grows with the table (it used to select every booking and count in JS).
     const results = await Promise.all([
-      ...ALL_STATUSES.map((status) =>
-        supabase.from('bookings').select('*', { count: 'exact', head: true }).eq('status', status)
-      ),
-      supabase.from('bookings').select('*', { count: 'exact', head: true }),
+      ...ALL_STATUSES.map((status) => scoped().eq('status', status)),
+      scoped(),
     ])
 
     const failed = results.find((r) => r.error)
@@ -1319,9 +1350,14 @@ export async function adminCreateBooking(input: AdminBookingInput) {
         .eq('user_id', user.auth_user_id)
         .maybeSingle()
       const creatorName = staffRow?.full_name || user.email || user.name
+      const userBranchId = bookingBranchId(user)
       await admin
         .from('bookings')
-        .update({ created_by: user.auth_user_id, created_by_name: creatorName })
+        .update({
+          created_by: user.auth_user_id,
+          created_by_name: creatorName,
+          ...(userBranchId ? { branch_id: userBranchId } : {}),
+        })
         .eq('id', result.booking_id)
 
       await admin

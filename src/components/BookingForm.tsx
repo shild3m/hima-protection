@@ -158,6 +158,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
         customerName: formData.customerName.trim(),
         customerPhone: formData.customerPhone.trim(),
         serviceIds: selectedServiceIds,
+        branchName: selectedBranch || undefined,
         notes: selectedBranch ? `الفرع: ${selectedBranch}` : undefined,
         idempotencyKey,
       });
