@@ -507,14 +507,14 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  {viewingVehicle && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => setViewingVehicle(null)}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل المركبة"
- className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto"
+ className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[88vh] overflow-y-auto"
  onClick={e => e.stopPropagation()}
  >
  {/* Header */}

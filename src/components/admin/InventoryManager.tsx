@@ -351,9 +351,9 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </div>
 
  {historyMaterial && (
- <div className="fixed inset-0 z-50">
+ <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
  <div className="absolute inset-0 bg-black/60" onClick={closeHistory} />
- <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[760px] flex flex-col overflow-hidden shadow-xl">
+ <div className="relative bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
  <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E7E8EA]">
  <div>
  <h2 className="text-base font-black text-[#111214] flex items-center gap-2"><FaHistory className="text-[#DC2626] text-sm" /> سجل حركة، {historyMaterial.name}</h2>
@@ -436,9 +436,9 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  )}
 
  {showAction && (
- <div className="fixed inset-0 z-50">
+ <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
  <div className="absolute inset-0 bg-black/60" onClick={() => { setShowAction(null); setActionError('') }} />
- <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[440px]">
+ <div className="relative bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-md">
  <div className="flex items-center justify-between mb-4">
  <h2 className="text-lg font-black text-[#111214] flex items-center gap-2">{ACTION_LABELS[showAction].icon} {ACTION_LABELS[showAction].title}</h2>
  <button onClick={() => { setShowAction(null); setActionError('') }} className="p-2 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes /></button>

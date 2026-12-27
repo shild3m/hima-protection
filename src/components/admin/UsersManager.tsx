@@ -441,7 +441,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
 
  {showForm && (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
- <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[520px] overflow-hidden">
+ <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-hidden">
  <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
  <h3 className="text-[#111214] font-black">{editingStaff ? 'تعديل الموظف' : 'موظف جديد'}</h3>
  <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
@@ -531,7 +531,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
 
  {passwordStaff && (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-   <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[440px]">
+   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md">
      <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
        <div>
          <h3 className="text-[#111214] font-black">تغيير كلمة المرور</h3>
@@ -612,7 +612,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
 
  {createdCredentials && (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-   <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[440px] shadow-2xl overflow-hidden">
+   <div className="bg-white border border-[#E7E8EA] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
      <div className="relative px-6 pt-8 pb-6 text-center bg-gradient-to-b from-[#ECFDF5] to-white border-b border-[#F1F2F3]">
        <div className="w-14 h-14 rounded-2xl bg-[#059669] flex items-center justify-center mx-auto shadow-lg shadow-[#059669]/25">
          <FaCheckCircle className="text-white text-xl" />

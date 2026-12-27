@@ -1630,14 +1630,14 @@ return (
  {viewingBooking && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => setViewingBooking(null)}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل الحجز"
- className="absolute left-0 top-0 h-full w-full bg-white rounded-none shadow-2xl w-full sm:w-[640px] overflow-hidden flex flex-col"
+ className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col"
  onClick={e => e.stopPropagation()}
  >
 
@@ -2064,8 +2064,8 @@ return (
 
    {/* ===== Create Modal ===== */}
  {showCreateForm && (
- <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setShowCreateForm(false)}>
- <div className="absolute left-0 top-0 h-full w-full bg-white rounded-none shadow-2xl w-full sm:w-[520px] overflow-y-auto" onClick={e => e.stopPropagation()}>
+ <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setShowCreateForm(false)}>
+ <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
  <div className="sticky top-0 z-10 bg-white border-b border-[#E7E8EA] px-6 py-4 flex items-center justify-between">
  <div className="flex items-center gap-3">
  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] flex items-center justify-center shrink-0">
@@ -2217,8 +2217,8 @@ return (
 
  {/* ===== Delete Modal ===== */}
  {(deleteTarget || bulkDeleteOpen) && (
- <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { setDeleteTarget(null); setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}>
- <div className="absolute left-0 top-0 h-full w-full bg-white rounded-none shadow-2xl w-full sm:w-[400px] overflow-hidden border-t-4 border-t-[#DC2626]" onClick={e => e.stopPropagation()}>
+ <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { setDeleteTarget(null); setBulkDeleteOpen(false); setDeleteToken(''); setDeleteError('') }}>
+ <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden border-t-4 border-t-[#DC2626]" onClick={e => e.stopPropagation()}>
  <div className="px-6 pt-6 pb-4 flex items-center gap-3.5">
  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#9B1B30] flex items-center justify-center shrink-0 shadow-lg shadow-red-500/25">
  <FaTrash className="text-white" />
@@ -2289,8 +2289,8 @@ return (
   )}
   
   {(invoiceView.loading || invoiceView.data) && (
-  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setInvoiceView({ loading: false, data: null })}>
-  <div className="absolute left-0 top-0 h-full w-full bg-white rounded-none w-full sm:w-[400px] shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setInvoiceView({ loading: false, data: null })}>
+  <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
   <div className="px-5 pt-5 pb-4 bg-gradient-to-l from-[#F9FAFB] to-white border-b border-[#F1F2F3] flex items-center justify-between gap-2">
   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
   <div className="w-8 h-8 rounded-xl bg-[#2563EB]/10 flex items-center justify-center">
@@ -2395,8 +2395,8 @@ return (
    const normalizeDigits = (raw: string) => (raw || '').replace(/[^0-9]/g, '').slice(0, 4)
    const platePreview = ((vehicleForm.plateLetters || '').trim() + ' ' + (vehicleForm.plateDigits || '').trim()).trim()
    return (
-  <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }}>
-    <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }}>
+    <div className="bg-white border border-[#E7E8EA] rounded-3xl w-full max-w-2xl shadow-2xl max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
       <div className="px-6 py-5 border-b border-[#F1F2F3] flex items-start justify-between gap-4 bg-gradient-to-l from-[#FCFCFB] to-white rounded-t-3xl">
         <div className="flex items-start gap-3">
           <span className="w-11 h-11 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#C4121A] flex items-center justify-center shrink-0">
@@ -2599,8 +2599,8 @@ return (
   })()}
 
 {completePrompt && (
-  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!completeSubmitting) setCompletePrompt(null) }}>
-  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[400px] shadow-2xl" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!completeSubmitting) setCompletePrompt(null) }}>
+  <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
   <FaCheckCircle className="text-[#059669] text-sm" />
@@ -2665,8 +2665,8 @@ return (
   )}
 
   {paymentPrompt && (
-  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!paymentSubmitting) setPaymentPrompt(null) }}>
-  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[400px] shadow-2xl" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!paymentSubmitting) setPaymentPrompt(null) }}>
+  <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
   <FaFileInvoiceDollar className="text-[#2563EB] text-sm" />
@@ -2736,8 +2736,8 @@ return (
   )}
 
   {unpaidPrompt && (
-  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!unpaidSubmitting) setUnpaidPrompt(null) }}>
-  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[400px] shadow-2xl" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!unpaidSubmitting) setUnpaidPrompt(null) }}>
+  <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
   <FaExclamationTriangle className="text-[#D97706] text-sm" />
@@ -2793,8 +2793,8 @@ return (
     )}
 
    {invoiceStatusPrompt && (
-   <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (invoiceStatusPrompt.step >= 2) return; setInvoiceStatusPrompt(null) }}>
-   <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[400px] shadow-2xl" onClick={e => e.stopPropagation()}>
+   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (invoiceStatusPrompt.step >= 2) return; setInvoiceStatusPrompt(null) }}>
+   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
 
    {invoiceStatusPrompt.step === 1 && (
    <>

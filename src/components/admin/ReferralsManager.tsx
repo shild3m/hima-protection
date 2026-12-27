@@ -263,12 +263,12 @@ export default function ReferralsManager() {
 
       {/* ===== Registered partners with counts + collapsible customer list ===== */}
       <section className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-[#B91C1C] bg-[#DC2626] flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-black text-black flex items-center gap-2">
-            <FaBuilding className="text-black text-xs" />
+        <div className="px-4 py-3.5 border-b border-[#7F1D1D] bg-[#991B1B] flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-black text-white flex items-center gap-2">
+            <FaBuilding className="text-white text-xs" />
             الشركاء المسجّلون في النظام
           </h2>
-          <span className="text-[11px] font-bold text-black">اضغط على اسم الشريك لعرض عملائه</span>
+          <span className="text-[11px] font-bold text-white/85">اضغط على اسم الشريك لعرض عملائه</span>
         </div>
         {partnersLoading ? (
           <div className="flex items-center justify-center py-10"><FaSpinner className="animate-spin text-[#DC2626] text-xl" /></div>
@@ -399,7 +399,7 @@ export default function ReferralsManager() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setSelected(null)}>
-          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] overflow-hidden" onClick={e => e.stopPropagation()}>
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="px-6 py-5 border-b border-[#E7E8EA] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center">

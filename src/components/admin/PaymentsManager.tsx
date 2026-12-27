@@ -349,14 +349,14 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  {viewingPayment && (
  <div
  role="presentation"
- className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-fadeIn"
+ className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
  onClick={() => setViewingPayment(null)}
  >
  <div
  role="dialog"
  aria-modal="true"
  aria-label="تفاصيل الدفعة"
- className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[640px] shadow-2xl overflow-y-auto"
+ className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-2xl shadow-2xl max-h-[88vh] overflow-y-auto"
  onClick={e => e.stopPropagation()}
  >
  {/* Header */}
@@ -521,8 +521,8 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  )}
 
   {showRecordPayment && (
-  <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowRecordPayment(false)}>
-  <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none p-6 w-full sm:w-[440px] shadow-2xl" onClick={e => e.stopPropagation()}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn" onClick={() => setShowRecordPayment(false)}>
+  <div className="bg-white border border-[#E7E8EA] rounded-2xl p-6 w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="flex items-center justify-between mb-4">
   <h3 className="text-lg font-bold text-[#111214] flex items-center gap-2">
   <FaMoneyBillWave className="text-[#059669] text-sm" />

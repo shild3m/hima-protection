@@ -309,8 +309,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <PageHeader
+      <PageHeader
  breadcrumb="الرئيسية › الأدوار"
  title="الأدوار والصلاحيات"
  description="أنشئ الأدوار وعدّل صلاحياتها بشكل منظّم وحسب الأقسام"
@@ -325,7 +324,6 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
           دور جديد
         </button>
  } />
-      </div>
 
       {message && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
@@ -390,7 +388,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
       {/* Create role modal */}
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[440px]">
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md">
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
               <h3 className="text-[#111214] font-black">دور جديد</h3>
               <button
@@ -449,7 +447,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
       {/* Edit role modal */}
       {selectedRole && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[880px] overflow-hidden flex flex-col">
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-4xl max-h-[88vh] overflow-hidden flex flex-col">
             <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#E7E8EA]">
               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

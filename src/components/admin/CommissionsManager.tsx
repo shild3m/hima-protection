@@ -505,7 +505,7 @@ export default function CommissionsManager() {
 
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={closeModal}>
-          <div className="absolute left-0 top-0 h-full w-full bg-white border border-[#E7E8EA] rounded-none w-full sm:w-[560px] overflow-hidden" onClick={e => e.stopPropagation()}>
+          <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-xl max-h-[85vh] overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="px-6 py-5 border-b border-[#E7E8EA] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#DC2626]/10 flex items-center justify-center">
