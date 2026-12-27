@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
 import { passwordChecks as passwordChecksShared, validatePassword } from '@/lib/password-rules'
 import PageHeader from '@/components/admin/PageHeader'
+import ChangeOwnPasswordModal from '@/components/admin/ChangeOwnPasswordModal'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
 import {
@@ -40,12 +41,13 @@ interface Staff {
  created_at: string
 }
 
-export default function UsersManager({ initialStaff, initialTotal, initialBranches, currentRole, currentBranchId }: {
+export default function UsersManager({ initialStaff, initialTotal, initialBranches, currentRole, currentBranchId, currentStaffId }: {
  initialStaff?: Staff[]
  initialTotal?: number
  initialBranches?: { id: string; name: string }[]
  currentRole?: string
  currentBranchId?: string | null
+ currentStaffId?: string
 } = {}) {
  const { hasPermission, staffInfo } = useAuth()
  const isSuperAdmin = (currentRole ?? staffInfo?.role) === 'super_admin'
@@ -73,6 +75,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  const [showSecretCode, setShowSecretCode] = useState(false)
  const [passwordError, setPasswordError] = useState('')
  const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null)
+ const [ownPasswordOpen, setOwnPasswordOpen] = useState(false)
  const [formModalError, setFormModalError] = useState('')
 
  const canCreate = hasPermission('staff', 'create')
@@ -267,7 +270,10 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
 
  const handleResetPassword = async () => {
    if (!passwordStaff) return
-   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+   const newPw = passwordForm.newPassword.trim()
+   const policyError = validatePassword(newPw)
+   if (policyError) { setPasswordError(policyError); return }
+   if (newPw !== passwordForm.confirmPassword.trim()) {
      setPasswordError('تأكيد كلمة المرور غير مطابق')
      return
    }
@@ -276,8 +282,8 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
      const { resetStaffPassword } = await import('@/app/actions/user-passwords')
      const result = await resetStaffPassword(
        passwordStaff.id,
-       passwordForm.newPassword,
-       passwordForm.secretCode
+       newPw,
+       isSuperAdmin ? passwordForm.secretCode : ''
      )
      if (result.success) {
        setNotification({ type: 'success', message: 'تم تغيير كلمة المرور بنجاح' })
@@ -414,9 +420,13 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  {actionLoading === s.id ? <FaSpinner className="animate-spin text-xs" /> : s.is_active ? <FaToggleOff className="text-[#DC2626] text-sm" /> : <FaToggleOn className="text-[#059669] text-sm" />}
  </button>
  )}
- {staffInfo?.role === 'super_admin' && (
+ {(isSuperAdmin || currentRole === 'branch_admin' || staffInfo?.role === 'branch_admin') && (
  <button
    onClick={() => {
+     if (!isSuperAdmin && s.id === currentStaffId) {
+       setOwnPasswordOpen(true)
+       return
+     }
      setPasswordStaff(s)
      setPasswordForm({ newPassword: '', confirmPassword: '', secretCode: '' })
      setShowPassword(false)
@@ -647,6 +657,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
            </p>
          )}
        </div>
+       {isSuperAdmin && (
        <div>
          <label className="text-xs font-bold text-[#62666D] mb-1 block">الرمز الخاص</label>
          <div className="relative">
@@ -656,6 +667,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
            </button>
          </div>
        </div>
+       )}
        <div className="flex gap-3 pt-2">
          <button onClick={handleResetPassword} disabled={passwordSaving} className="flex-1 px-4 py-2.5 bg-[#DC2626] hover:bg-[#9B1B30] text-white rounded-xl text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
            {passwordSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : <><FaKey /> حفظ كلمة المرور</>}
@@ -708,6 +720,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  </div>
  )}
 
+ <ChangeOwnPasswordModal open={ownPasswordOpen} onClose={() => setOwnPasswordOpen(false)} />
  </div>
  )
 }

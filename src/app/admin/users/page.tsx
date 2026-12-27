@@ -21,6 +21,7 @@ export default async function AdminUsersPage() {
         initialBranches={branchesResult.success ? branchesResult.data.map(b => ({ id: b.id, name: b.name })) : undefined}
         currentRole={user.role_name}
         currentBranchId={user.branch_id}
+        currentStaffId={user.staff_id}
       />
     </AdminPageGuard>
   )

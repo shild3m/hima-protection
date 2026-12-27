@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin, getCurrentUser } from "@/lib/auth";
+import { branchScope } from "@/lib/branch";
 import { validatePassword, generateInitialPassword } from "@/lib/password";
 import { normalizeSaudiPhone, isValidSaudiPhone } from "@/lib/phone";
 import type {
@@ -138,13 +139,15 @@ async function requirePermission(
 
 async function assertDealerExists(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  dealerId: string
+  dealerId: string,
+  branchId?: string | null
 ): Promise<boolean> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("dealers")
     .select("id")
-    .eq("id", dealerId)
-    .single();
+    .eq("id", dealerId);
+  if (branchId) query = query.eq("branch_id", branchId);
+  const { data, error } = await query.single();
   return !error && !!data;
 }
 
@@ -168,7 +171,8 @@ async function writeAuditLog(
   action: string,
   resourceType: string,
   resourceId: string | null,
-  newValues: Record<string, unknown>
+  newValues: Record<string, unknown>,
+  branchId?: string | null
 ): Promise<void> {
   try {
     const admin = getSupabaseAdmin();
@@ -178,6 +182,7 @@ async function writeAuditLog(
       resource_type: resourceType,
       resource_id: resourceId,
       new_values: newValues,
+      branch_id: branchId ?? null,
     });
   } catch (auditError) {
     console.error("Audit log write failed (non-critical):", auditError);
@@ -198,6 +203,7 @@ export async function getDealers(
     const user = await requireAuth();
     await requirePermission(user.id, "dealers", "read");
 
+    const branchId = branchScope(user);
     const supabase = await createClient();
     const { page: p, per_page: pp, from, to } = parsePagination(page, per_page);
 
@@ -207,6 +213,8 @@ export async function getDealers(
         "*, referral_count:referrals(count)",
         { count: "exact" }
       );
+
+    if (branchId) query = query.eq("branch_id", branchId);
 
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
@@ -274,14 +282,17 @@ export async function getDealer(
       return null;
     }
 
+    const branchId = branchScope(user);
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("dealers")
       .select(
         "id, user_id, business_name, phone, email, address, branch_id, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
       )
-      .eq("id", dealerId)
-      .single();
+      .eq("id", dealerId);
+    if (branchId) query = query.eq("branch_id", branchId);
+
+    const { data, error } = await query.single();
 
     if (error || !data) {
       return null;
@@ -454,7 +465,7 @@ export async function createDealer(input: {
       email,
       phone: data.phone,
       status: data.status,
-    });
+    }, branchId);
 
     return { success: true, dealer: data, initialPassword };
   } catch (e) {
@@ -497,16 +508,17 @@ export async function updateDealer(
       return { success: false, error: "معرف الشريك غير صحيح" };
     }
 
+    const branchId = branchScope(user);
     const supabase = await createClient();
     const admin = getSupabaseAdmin();
 
     // Load the current row so required fields stay valid even on partial updates.
     const { data: current } = await supabase
       .from("dealers")
-      .select("id, user_id, business_name, phone, email, status")
+      .select("id, user_id, business_name, phone, email, status, branch_id")
       .eq("id", dealerId)
       .maybeSingle();
-    if (!current) {
+    if (!current || (branchId && current.branch_id !== branchId)) {
       return { success: false, error: "الشريك غير موجود" };
     }
 
@@ -677,10 +689,12 @@ export async function updateDealer(
       }
     }
 
-    const { data, error } = await supabase
+    let updateQuery = supabase
       .from("dealers")
       .update(updateData)
-      .eq("id", dealerId)
+      .eq("id", dealerId);
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+    const { data, error } = await updateQuery
       .select(
         "id, user_id, business_name, phone, email, address, branch_id, status, commission_type, commission_value, notes, is_active, created_at, updated_at"
       )
@@ -697,7 +711,7 @@ export async function updateDealer(
     await writeAuditLog(user.id, "dealer_updated", "dealers", dealerId, {
       updated_fields: Object.keys(updateData),
       password_changed: !!newPassword,
-    });
+    }, "branch_id" in updateData ? (updateData.branch_id as string | null) : current.branch_id);
 
     return { success: true, dealer: data, initialPassword };
   } catch (e) {
@@ -724,17 +738,20 @@ export async function softDeleteDealer(
       return { success: false, error: "معرف الشريك غير صحيح" };
     }
 
+    const branchId = branchScope(user);
     const supabase = await createClient();
 
-    const dealerExists = await assertDealerExists(supabase, dealerId);
+    const dealerExists = await assertDealerExists(supabase, dealerId, branchId);
     if (!dealerExists) {
       return { success: false, error: "الشريك غير موجود" };
     }
 
-    const { error } = await supabase
+    let updateQuery = supabase
       .from("dealers")
       .update({ is_active: false })
       .eq("id", dealerId);
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+    const { error } = await updateQuery;
 
     if (error) {
       console.error("softDeleteDealer DB error:", error.message);
@@ -746,7 +763,8 @@ export async function softDeleteDealer(
       "dealer_deactivated",
       "dealers",
       dealerId,
-      {}
+      {},
+      branchId
     );
 
     return { success: true };
@@ -774,17 +792,20 @@ export async function activateDealer(
       return { success: false, error: "معرف الشريك غير صحيح" };
     }
 
+    const branchId = branchScope(user);
     const supabase = await createClient();
 
-    const dealerExists = await assertDealerExists(supabase, dealerId);
+    const dealerExists = await assertDealerExists(supabase, dealerId, branchId);
     if (!dealerExists) {
       return { success: false, error: "الشريك غير موجود" };
     }
 
-    const { error } = await supabase
+    let updateQuery = supabase
       .from("dealers")
       .update({ is_active: true, status: "active" })
       .eq("id", dealerId);
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+    const { error } = await updateQuery;
 
     if (error) {
       console.error("activateDealer DB error:", error.message);
@@ -796,7 +817,8 @@ export async function activateDealer(
       "dealer_activated",
       "dealers",
       dealerId,
-      {}
+      {},
+      branchId
     );
 
     return { success: true };

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/auth";
+import { branchScope } from "@/lib/branch";
 import { getActionUser } from "@/lib/action-auth";
 import { createNotificationsForRole } from "@/app/actions/notifications";
 import type {
@@ -54,7 +55,8 @@ async function writeAuditLog(
   action: string,
   resourceType: string,
   resourceId: string,
-  newValues: Record<string, unknown>
+  newValues: Record<string, unknown>,
+  branchId?: string | null
 ): Promise<void> {
   try {
     const admin = getSupabaseAdmin();
@@ -64,6 +66,7 @@ async function writeAuditLog(
       resource_type: resourceType,
       resource_id: resourceId,
       new_values: newValues,
+      branch_id: branchId ?? null,
     });
   } catch (auditError) {
     console.error("Audit log write failed (non-critical):", auditError);
@@ -95,6 +98,7 @@ export async function getCommissions(
       return { data: [], total: 0, page: 1, per_page: 20, total_pages: 0 };
     }
 
+    const branchId = branchScope(user);
     const { page: p, per_page: pp, from, to } = parsePagination(page, per_page);
 
     let query = supabase.from("commissions").select(
@@ -105,18 +109,26 @@ export async function getCommissions(
       { count: "exact" }
     );
 
+    if (branchId) query = query.eq("branch_id", branchId);
+
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
       if (s.length > 0) {
         // Also match dealer business name and referral customer/code by
         // resolving IDs first, then combining them into the main query.
         const admin = getSupabaseAdmin();
+        let dealerLookup = admin.from("dealers").select("id").ilike("business_name", `%${s}%`);
+        let referralLookup = admin
+          .from("referrals")
+          .select("id")
+          .or(`customer_name.ilike.%${s}%,referral_code.ilike.%${s}%`);
+        if (branchId) {
+          dealerLookup = dealerLookup.eq("branch_id", branchId);
+          referralLookup = referralLookup.eq("branch_id", branchId);
+        }
         const [dealerMatches, referralMatches] = await Promise.all([
-          admin.from("dealers").select("id").ilike("business_name", `%${s}%`),
-          admin
-            .from("referrals")
-            .select("id")
-            .or(`customer_name.ilike.%${s}%,referral_code.ilike.%${s}%`),
+          dealerLookup,
+          referralLookup,
         ]);
         const dealerIds = (dealerMatches.data || []).map((d) => d.id);
         const referralIds = (referralMatches.data || []).map((r) => r.id);
@@ -182,7 +194,8 @@ export async function getCommission(
 
     if (!user.permissions.includes("commissions:read")) return null;
 
-    const { data, error } = await supabase
+    const branchId = branchScope(user);
+    let query = supabase
       .from("commissions")
       .select(
         `*,
@@ -190,8 +203,10 @@ export async function getCommission(
          dealer:dealers(business_name, phone, commission_type, commission_value),
          service:services(name, base_price)`
       )
-      .eq("id", commissionId)
-      .single();
+      .eq("id", commissionId);
+    if (branchId) query = query.eq("branch_id", branchId);
+
+    const { data, error } = await query.single();
 
     if (error || !data) return null;
 
@@ -221,11 +236,13 @@ export async function approveCommission(
       return { success: false, error: "معرف العمولة غير صحيح" };
     }
 
-    const { data: current, error: fetchError } = await supabase
+    const branchId = branchScope(user);
+    let fetchQuery = supabase
       .from("commissions")
-      .select("id, status, calculated_amount, dealer_id, referral_id")
-      .eq("id", commissionId)
-      .single();
+      .select("id, status, calculated_amount, dealer_id, referral_id, branch_id")
+      .eq("id", commissionId);
+    if (branchId) fetchQuery = fetchQuery.eq("branch_id", branchId);
+    const { data: current, error: fetchError } = await fetchQuery.single();
 
     if (fetchError || !current) {
       return { success: false, error: "العمولة غير موجودة" };
@@ -254,7 +271,7 @@ export async function approveCommission(
       return { success: false, error: "لا يمكنك الموافقة على عمولتك الخاصة" }
     }
 
-    const { error: updateError } = await supabase
+    let updateQuery = supabase
       .from("commissions")
       .update({
         status: "approved",
@@ -265,6 +282,9 @@ export async function approveCommission(
       })
       .eq("id", commissionId)
       .eq("status", "pending");
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+
+    const { error: updateError } = await updateQuery;
 
     if (updateError) {
       console.error("approveCommission error:", updateError.message);
@@ -274,7 +294,7 @@ export async function approveCommission(
     await writeAuditLog(user.id, "commission_approved", "commissions", commissionId, {
       amount: current.calculated_amount,
       approved_by: user.id,
-    });
+    }, current.branch_id);
 
     createNotificationsForRole('commissions', 'read', 'commission_approved', 'تمت الموافقة على عمولة', `تمت الموافقة على عمولة بقيمة ${current.calculated_amount}`, 'commissions', commissionId).catch(() => {});
 
@@ -306,11 +326,13 @@ export async function cancelCommission(
       return { success: false, error: "معرف العمولة غير صحيح" };
     }
 
-    const { data: current, error: fetchError } = await supabase
+    const branchId = branchScope(user);
+    let fetchQuery = supabase
       .from("commissions")
-      .select("id, status, calculated_amount, dealer_id")
-      .eq("id", commissionId)
-      .single();
+      .select("id, status, calculated_amount, dealer_id, branch_id")
+      .eq("id", commissionId);
+    if (branchId) fetchQuery = fetchQuery.eq("branch_id", branchId);
+    const { data: current, error: fetchError } = await fetchQuery.single();
 
     if (fetchError || !current) {
       return { success: false, error: "العمولة غير موجودة" };
@@ -333,7 +355,7 @@ export async function cancelCommission(
       return { success: false, error: "لا يمكنك إلغاء عمولتك الخاصة" }
     }
 
-    const { error: updateError } = await supabase
+    let updateQuery = supabase
       .from("commissions")
       .update({
         status: "cancelled",
@@ -342,6 +364,9 @@ export async function cancelCommission(
       })
       .eq("id", commissionId)
       .in("status", ["pending", "approved"]);
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+
+    const { error: updateError } = await updateQuery;
 
     if (updateError) {
       console.error("cancelCommission error:", updateError.message);
@@ -351,7 +376,7 @@ export async function cancelCommission(
     await writeAuditLog(user.id, "commission_cancelled", "commissions", commissionId, {
       amount: current.calculated_amount,
       reason: reason || null,
-    });
+    }, current.branch_id);
 
     return { success: true };
   } catch (e) {
@@ -381,11 +406,13 @@ export async function payCommission(
       return { success: false, error: "معرف العمولة غير صحيح" };
     }
 
-    const { data: current, error: fetchError } = await supabase
+    const branchId = branchScope(user);
+    let fetchQuery = supabase
       .from("commissions")
-      .select("id, status, calculated_amount, dealer_id")
-      .eq("id", commissionId)
-      .single();
+      .select("id, status, calculated_amount, dealer_id, branch_id")
+      .eq("id", commissionId);
+    if (branchId) fetchQuery = fetchQuery.eq("branch_id", branchId);
+    const { data: current, error: fetchError } = await fetchQuery.single();
 
     if (fetchError || !current) {
       return { success: false, error: "العمولة غير موجودة" };
@@ -408,7 +435,7 @@ export async function payCommission(
       return { success: false, error: "لا يمكنك دفع عمولتك الخاصة" }
     }
 
-    const { error: updateError } = await supabase
+    let updateQuery = supabase
       .from("commissions")
       .update({
         status: "paid",
@@ -419,6 +446,9 @@ export async function payCommission(
       })
       .eq("id", commissionId)
       .eq("status", "approved");
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+
+    const { error: updateError } = await updateQuery;
 
     if (updateError) {
       console.error("payCommission error:", updateError.message);
@@ -429,7 +459,7 @@ export async function payCommission(
       amount: current.calculated_amount,
       paid_by: user.id,
       payment_notes: paymentNotes || null,
-    });
+    }, current.branch_id);
 
     createNotificationsForRole('commissions', 'read', 'commission_paid', 'تم دفع عمولة', `تم دفع عمولة بقيمة ${current.calculated_amount}`, 'commissions', commissionId).catch(() => {});
 
@@ -605,6 +635,7 @@ export async function getCommissionRules(
       return { data: [], total: 0, page: 1, per_page: 20, total_pages: 0 };
     }
 
+    const branchId = branchScope(user);
     const { page: p, per_page: pp, from, to } = parsePagination(page, per_page);
 
     let query = supabase.from("commission_rules").select(
@@ -613,6 +644,12 @@ export async function getCommissionRules(
        service:services(name)`,
       { count: "exact" }
     );
+
+    // Shared table: general rules (branch_id IS NULL) stay visible to everyone,
+    // a rule with an explicit branch belongs to that branch only.
+    if (branchId) {
+      query = query.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+    }
 
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
@@ -690,6 +727,11 @@ export async function createCommissionRule(input: {
       return { success: false, error: "معرف الخدمة غير صحيح" };
     }
 
+    // Commission rates are COMPANY policy: every rule is general (branch_id
+    // NULL) so both branches read and apply the same rate. The DB still
+    // supports branch-specific rules, but the app never creates them.
+    const branchId = null;
+
     const admin = getSupabaseAdmin();
     const { data, error } = await admin
       .from("commission_rules")
@@ -699,6 +741,7 @@ export async function createCommissionRule(input: {
         rate_value: input.rate_value,
         dealer_id: input.dealer_id || null,
         service_id: input.service_id || null,
+        branch_id: branchId,
         priority: input.priority ?? 0,
         is_active: true,
         notes: input.notes?.trim() || null,
@@ -720,7 +763,7 @@ export async function createCommissionRule(input: {
       rate_value: data.rate_value,
       dealer_id: data.dealer_id,
       service_id: data.service_id,
-    });
+    }, data.branch_id);
 
     return { success: true, rule: data };
   } catch (e) {
@@ -757,6 +800,7 @@ export async function updateCommissionRule(
       return { success: false, error: "معرف القاعدة غير صحيح" };
     }
 
+    const branchId = branchScope(user);
     const updateData: Record<string, unknown> = {};
     if (input.name !== undefined) {
       if (input.name.trim().length < 2) return { success: false, error: "اسم القاعدة مطلوب" };
@@ -773,6 +817,18 @@ export async function updateCommissionRule(
     }
 
     const admin = getSupabaseAdmin();
+
+    // General rules (branch_id NULL) are shared and stay editable from here;
+    // only another branch's explicit rules are treated as missing.
+    const { data: existing } = await admin
+      .from("commission_rules")
+      .select("id, branch_id")
+      .eq("id", ruleId)
+      .maybeSingle();
+    if (!existing || (branchId && existing.branch_id !== null && existing.branch_id !== branchId)) {
+      return { success: false, error: "القاعدة غير موجودة" };
+    }
+
     const { data, error } = await admin
       .from("commission_rules")
       .update(updateData)
@@ -787,7 +843,7 @@ export async function updateCommissionRule(
 
     await writeAuditLog(user.id, "commission_rule_updated", "commission_rules", ruleId, {
       updated_fields: Object.keys(updateData),
-    });
+    }, existing.branch_id);
 
     return { success: true, rule: data };
   } catch (e) {
@@ -820,12 +876,18 @@ export async function deleteCommissionRules(
       return { success: false, error: "يمكن حذف 100 قاعدة كحد أقصى في المرة الواحدة" };
     }
 
+    const branchId = branchScope(user);
     const admin = getSupabaseAdmin();
-    const { data, error } = await admin
+    let deleteQuery = admin
       .from("commission_rules")
       .delete()
-      .in("id", ids)
-      .select("id, name");
+      .in("id", ids);
+    // Shared general rules (branch_id NULL) are never filtered out; only
+    // another branch's explicit rules are protected.
+    if (branchId) {
+      deleteQuery = deleteQuery.or(`branch_id.is.null,branch_id.eq.${branchId}`);
+    }
+    const { data, error } = await deleteQuery.select("id, name");
 
     if (error) {
       console.error("deleteCommissionRules DB error:", error.message);
@@ -861,6 +923,7 @@ export async function getCommissionMonthlyReport(
 
     if (!user.permissions.includes("commissions:read")) return [];
 
+    const branchId = branchScope(user);
     const targetMonth = month || new Date().toISOString().slice(0, 7);
     const startDate = `${targetMonth}-01T00:00:00`;
     const endDate = new Date(
@@ -870,11 +933,13 @@ export async function getCommissionMonthlyReport(
     const admin = getSupabaseAdmin();
 
     // Get all dealers with commissions in the month
-    const { data: commissions } = await admin
+    let commissionsQuery = admin
       .from("commissions")
       .select("dealer_id, calculated_amount, status, referrals!inner(completed_at)")
       .gte("created_at", startDate)
       .lt("created_at", endDate);
+    if (branchId) commissionsQuery = commissionsQuery.eq("branch_id", branchId);
+    const { data: commissions } = await commissionsQuery;
 
     if (!commissions || commissions.length === 0) return [];
 
@@ -909,15 +974,21 @@ export async function getCommissionMonthlyReport(
     }
 
     // Get dealer names and referral counts in parallel
+    let dealersLookup = admin
+      .from("dealers")
+      .select("id, business_name");
+    let referralsLookup = admin
+      .from("referrals")
+      .select("dealer_id")
+      .gte("created_at", startDate)
+      .lt("created_at", endDate);
+    if (branchId) {
+      dealersLookup = dealersLookup.eq("branch_id", branchId);
+      referralsLookup = referralsLookup.eq("branch_id", branchId);
+    }
     const [dealersResult, referralsResult] = await Promise.all([
-      admin
-        .from("dealers")
-        .select("id, business_name"),
-      admin
-        .from("referrals")
-        .select("dealer_id")
-        .gte("created_at", startDate)
-        .lt("created_at", endDate),
+      dealersLookup,
+      referralsLookup,
     ])
 
     const dealerNames = new Map((dealersResult.data || []).map((d) => [d.id, d.business_name]));

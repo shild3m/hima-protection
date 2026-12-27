@@ -6,6 +6,7 @@ import { createClient } from '@/utils/supabase/server'
 import { requireAuth } from '@/lib/auth'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
+import { branchScope } from '@/lib/branch'
 import {
   CACHE_TAGS,
   getMaterialOptionsCached,
@@ -74,7 +75,7 @@ export async function getMaterials(
   const to = from + size - 1
 
   try {
-    const res = await getMaterialsPageCached(search?.trim() || '', from, to)
+    const res = await getMaterialsPageCached(search?.trim() || '', from, to, branchScope(user))
 
     if (!res.ok) {
       return { success: false as const, error: res.error }
@@ -105,7 +106,7 @@ export async function getMaterialOptions() {
     return { success: false as const, error: 'غير مصرح' }
   }
 
-  const res = await getMaterialOptionsCached()
+  const res = await getMaterialOptionsCached(branchScope(user))
   if (!res.ok) {
     return { success: false as const, error: res.error }
   }
@@ -129,6 +130,18 @@ export async function getMaterial(id: string) {
 
     if (error || !data) {
       return { success: false as const, error: 'المادة غير موجودة' }
+    }
+
+    // Branch callers see their own balance, not the all-branch total.
+    const branchId = branchScope(user)
+    if (branchId) {
+      const { data: stock } = await supabase
+        .from('material_stocks')
+        .select('current_stock')
+        .eq('material_id', id)
+        .eq('branch_id', branchId)
+        .maybeSingle()
+      data.current_stock = stock?.current_stock ?? 0
     }
 
     return { success: true as const, data }
@@ -397,6 +410,8 @@ export async function getLowStockMaterials() {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
     const { data, error } = await supabase
@@ -409,7 +424,19 @@ export async function getLowStockMaterials() {
       return { success: false as const, error: 'تعذر جلب المواد' }
     }
 
-    const lowStock = (data || []).filter(m => m.current_stock <= m.min_stock)
+    let rows = data || []
+
+    // Branch callers: swap the shared total for the branch balance.
+    if (branchId) {
+      const { data: stocks } = await supabase
+        .from('material_stocks')
+        .select('material_id, current_stock')
+        .eq('branch_id', branchId)
+      const balances = new Map((stocks || []).map(s => [s.material_id, s.current_stock]))
+      rows = rows.map(m => ({ ...m, current_stock: balances.get(m.id) ?? 0 }))
+    }
+
+    const lowStock = rows.filter(m => m.current_stock <= m.min_stock)
 
     return { success: true as const, data: lowStock }
   } catch {

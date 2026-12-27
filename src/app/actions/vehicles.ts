@@ -5,6 +5,7 @@ import { createClient } from '@/utils/supabase/server'
 import { requireAuth } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
 import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
+import { branchScope } from '@/lib/branch'
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
@@ -106,6 +107,7 @@ export async function getVehicles(
   const size = validatePageSize(pageSize)
   const from = (currentPage - 1) * size
   const to = from + size - 1
+  const branchId = branchScope(user)
 
   try {
     const supabase = await createClient()
@@ -114,6 +116,8 @@ export async function getVehicles(
       .select('*, customer:customers(id, full_name, phone)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(from, to)
+
+    if (branchId) query = query.eq('branch_id', branchId)
 
     // The list shows served (confirmed) vehicles by default; tentative ones
     // are the cars a booking registered while it was in service.
@@ -154,13 +158,16 @@ export async function getVehicle(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('vehicles')
       .select('*, customer:customers(id, full_name, phone, email)')
       .eq('id', id)
-      .single()
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query.single()
 
     if (error || !data) {
       return { success: false as const, error: 'المركبة غير موجودة' }
@@ -178,15 +185,18 @@ export async function createVehicle(input: VehicleInput) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const validated = VehicleSchema.parse(input)
     const supabase = await createClient()
 
-    const { data: customer } = await supabase
+    let customerQuery = supabase
       .from('customers')
       .select('id')
       .eq('id', validated.customer_id)
-      .maybeSingle()
+    if (branchId) customerQuery = customerQuery.eq('branch_id', branchId)
+    const { data: customer } = await customerQuery.maybeSingle()
 
     if (!customer) {
       return { success: false as const, error: 'العميل غير موجود' }
@@ -217,6 +227,7 @@ export async function createVehicle(input: VehicleInput) {
         // A car added by hand on purpose enters the list straight away;
         // tentative is reserved for cars a booking created itself.
         status: validated.status ?? 'confirmed',
+        branch_id: branchId,
       })
       .select('*, customer:customers(id, full_name, phone)')
       .single()
@@ -235,6 +246,7 @@ export async function createVehicle(input: VehicleInput) {
       resourceType: 'vehicles',
       resourceId: data.id,
       newValues: { make: data.make, model: data.model, customer_id: data.customer_id, is_active: data.is_active },
+      branchId: data.branch_id,
     })
 
     return { success: true as const, data }
@@ -249,14 +261,17 @@ export async function updateVehicle(id: string, input: Partial<VehicleInput>) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('vehicles')
-      .select('id, customer_id, make, model, size, year, color, plate_number, vin, notes, is_active, status, previous_plates')
+      .select('id, customer_id, make, model, size, year, color, plate_number, vin, notes, is_active, status, previous_plates, branch_id')
       .eq('id', id)
-      .maybeSingle()
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'المركبة غير موجودة' }
@@ -281,11 +296,12 @@ export async function updateVehicle(id: string, input: Partial<VehicleInput>) {
 
 
     if (validated.customer_id !== undefined) {
-      const { data: customer } = await supabase
+      let customerQuery = supabase
         .from('customers')
         .select('id')
         .eq('id', validated.customer_id)
-        .maybeSingle()
+      if (branchId) customerQuery = customerQuery.eq('branch_id', branchId)
+      const { data: customer } = await customerQuery.maybeSingle()
 
       if (!customer) {
         return { success: false as const, error: 'العميل غير موجود' }
@@ -350,6 +366,7 @@ export async function updateVehicle(id: string, input: Partial<VehicleInput>) {
       resourceId: id,
       oldValues: Object.keys(oldValues).length > 0 ? oldValues : undefined,
       newValues: Object.keys(newValues).length > 0 ? newValues : undefined,
+      branchId: existing.branch_id,
     })
 
     return { success: true as const, data }
@@ -364,14 +381,17 @@ export async function toggleVehicleStatus(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('vehicles')
-      .select('id, is_active')
+      .select('id, is_active, branch_id')
       .eq('id', id)
-      .maybeSingle()
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'المركبة غير موجودة' }
@@ -398,6 +418,7 @@ export async function toggleVehicleStatus(id: string) {
       resourceId: id,
       oldValues: { is_active: existing.is_active },
       newValues: { is_active: newStatus },
+      branchId: existing.branch_id,
     })
 
     return { success: true as const, data }
@@ -453,9 +474,11 @@ export async function getVehicleServiceHistory(vehicleId: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('bookings')
       .select(`
         id, status, preferred_date, warranty_start_date, warranty_end_date, created_at,
@@ -468,6 +491,8 @@ export async function getVehicleServiceHistory(vehicleId: string) {
       .eq('vehicle_id', vehicleId)
       .order('created_at', { ascending: false })
       .limit(200)
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query
 
     if (error) {
       console.error('Get vehicle service history error:', error)

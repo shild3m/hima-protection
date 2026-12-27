@@ -3,6 +3,7 @@
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { requireAuth } from '@/lib/auth'
+import { branchScope } from '@/lib/branch'
 import { logAudit } from '@/lib/audit'
 
 import { LIVE_INVOICE_STATUSES, computeInvoicePayment } from '@/lib/booking-flow'
@@ -28,6 +29,7 @@ function formatInventoryIssueError(
 
 export async function ensureDraftInvoiceForBooking(bookingId: string) {
   const user = await requireAuth()
+  const branchId = branchScope(user)
   try {
     const admin = getAdminClient()
     const supabase = await createClient()
@@ -35,15 +37,17 @@ export async function ensureDraftInvoiceForBooking(bookingId: string) {
     const { data: booking } = await admin
       .from('bookings')
       .select(`
-        id, customer_id, vehicle_id, service_id, preferred_date, preferred_time, service_name_snapshot,
+        id, customer_id, vehicle_id, service_id, branch_id, preferred_date, preferred_time, service_name_snapshot,
         service:services(id, name, base_price, duration_minutes),
         booking_items:booking_items(id, service_id, quantity, unit_price, service:services(name))
       `)
       .eq('id', bookingId)
       .maybeSingle()
 
-    if (!booking) {
-      return { success: false as const, error: 'الحجز غير موجود' }
+    // The create_invoice RPC is SECURITY DEFINER and bypasses RLS, so the
+    // booking branch is verified here before it is ever invoked.
+    if (!booking || (branchId && booking.branch_id !== branchId)) {
+      return { success: false as const, error: 'الحجز غير موجود في فرعك' }
     }
 
     let service = Array.isArray(booking.service) ? booking.service?.[0] : booking.service
@@ -59,11 +63,13 @@ export async function ensureDraftInvoiceForBooking(bookingId: string) {
     }
 
     // No duplicate: if a live invoice already exists for this booking, reuse it
-    const { data: existing } = await admin
+    let existingQuery = admin
       .from('invoices')
       .select('id, invoice_number, status')
       .eq('booking_id', bookingId)
       .in('status', LIVE_INVOICE_STATUSES)
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -170,6 +176,7 @@ export async function createInvoiceWithPayment(
   depositAmount?: number,
 ) {
   const user = await requireAuth()
+  const branchId = branchScope(user)
   const supabase = await createClient()
 
   const draft = await ensureDraftInvoiceForBooking(bookingId)
@@ -178,14 +185,17 @@ export async function createInvoiceWithPayment(
   const invoiceId = draft.data!.id
   const admin = getAdminClient()
 
-  const { data: invoice } = await admin
+  // The issue_invoice_with_materials RPC is SECURITY DEFINER and bypasses RLS,
+  // so the invoice branch is verified here before it is ever invoked.
+  let invoiceQuery = admin
     .from('invoices')
     .select('id, total, paid_amount, status')
     .eq('id', invoiceId)
-    .maybeSingle()
+  if (branchId) invoiceQuery = invoiceQuery.eq('branch_id', branchId)
+  const { data: invoice } = await invoiceQuery.maybeSingle()
 
   if (!invoice) {
-    return { success: false as const, error: 'الفاتورة غير موجودة' }
+    return { success: false as const, error: 'الفاتورة غير موجودة في فرعك' }
   }
 
   const payment = computeInvoicePayment(invoice.total, paymentType, depositAmount)
@@ -222,6 +232,7 @@ export async function createInvoiceWithPayment(
       amount,
       payment_method: paymentMethod,
       created_by: user.auth_user_id,
+      branch_id: branchId,
     })
     .select('id')
     .single()
@@ -291,19 +302,23 @@ export async function createInvoiceWithPayment(
 }
 
 export async function getInvoicePaidStatus(invoiceId: string) {
-  await requireAuth()
+  const user = await requireAuth()
+  const branchId = branchScope(user)
   const admin = getAdminClient()
 
-  const { data: invoice } = await admin
+  let invoiceQuery = admin
     .from('invoices')
     .select('id, total, paid_amount, status')
     .eq('id', invoiceId)
-    .maybeSingle()
+  if (branchId) invoiceQuery = invoiceQuery.eq('branch_id', branchId)
+  const { data: invoice } = await invoiceQuery.maybeSingle()
 
   if (!invoice) {
     return { success: false as const, error: 'الفاتورة غير موجودة' }
   }
 
+  // The invoice is already branch-verified above, so its payments are read
+  // through that verified parent row.
   const { data: firstPayment } = await admin
     .from('payments')
     .select('payment_method')
@@ -330,17 +345,21 @@ export async function recordRemainingPayment(
   paymentMethod: 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
 ) {
   const user = await requireAuth()
+  const branchId = branchScope(user)
   const admin = getAdminClient()
   const supabase = await createClient()
 
-  const { data: invoice } = await admin
+  // The issue_invoice_with_materials RPC is SECURITY DEFINER and bypasses RLS,
+  // so the invoice branch is verified here before it is ever invoked.
+  let invoiceQuery = admin
     .from('invoices')
     .select('id, total, paid_amount, status')
     .eq('id', invoiceId)
-    .maybeSingle()
+  if (branchId) invoiceQuery = invoiceQuery.eq('branch_id', branchId)
+  const { data: invoice } = await invoiceQuery.maybeSingle()
 
   if (!invoice) {
-    return { success: false as const, error: 'الفاتورة غير موجودة' }
+    return { success: false as const, error: 'الفاتورة غير موجودة في فرعك' }
   }
 
   if (invoice.status === 'cancelled' || invoice.status === 'refunded') {
@@ -375,6 +394,7 @@ export async function recordRemainingPayment(
       amount: remaining,
       payment_method: paymentMethod,
       created_by: user.auth_user_id,
+      branch_id: branchId,
     })
     .select('id')
     .single()

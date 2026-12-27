@@ -72,6 +72,7 @@ const ACTION_LABELS: Record<string, string> = {
   payment_recorded: 'تسجيل دفعة',
   payment_recorded_auto: 'تسجيل دفعة تلقائياً',
   payment_recorded_remaining: 'تسجيل الدفعة المتبقية',
+  change_password: 'تغيير كلمة المرور',
   read: 'عرض',
   referral_created: 'إضافة إحالة',
   reset_password: 'إعادة تعيين كلمة المرور',

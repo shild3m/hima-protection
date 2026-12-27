@@ -6,6 +6,7 @@ import { getSupabaseAdmin, requireAuth } from '@/lib/auth'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
 import { createNotificationsForRole } from '@/app/actions/notifications'
+import { branchScope } from '@/lib/branch'
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
@@ -58,6 +59,17 @@ export async function recordPayment(input: PaymentInput) {
   const supabase = await createClient()
   const validated = PaymentSchema.parse(input)
 
+  // The RPC is SECURITY DEFINER and bypasses RLS, so verify the invoice branch first.
+  const branchId = branchScope(user)
+  const { data: invoice } = await supabase
+    .from('invoices')
+    .select('id, branch_id')
+    .eq('id', validated.invoice_id)
+    .maybeSingle()
+  if (!invoice || (branchId && invoice.branch_id !== branchId)) {
+    return { success: false as const, error: 'الفاتورة غير موجودة في فرعك' }
+  }
+
   const { data, error } = await supabase.rpc('record_payment', {
     p_invoice_id: validated.invoice_id,
     p_amount: validated.amount,
@@ -84,8 +96,9 @@ export async function recordPayment(input: PaymentInput) {
           amount: validated.amount,
           method: validated.payment_method,
         },
+        branchId: invoice.branch_id,
       })
-      createNotificationsForRole('payments', 'read', 'payment_received', 'دفعة جديدة', `تم تسجيل دفعة بقيمة ${validated.amount}`, 'payments', data.payment_id as string).catch(() => {});
+      createNotificationsForRole('payments', 'read', 'payment_received', 'دفعة جديدة', `تم تسجيل دفعة بقيمة ${validated.amount}`, 'payments', data.payment_id as string, invoice.branch_id).catch(() => {});
       return { success: true as const, data }
     } else {
       return { success: false as const, error: (data as Record<string, unknown>).error as string || 'تعذر تسجيل الدفعة' }
@@ -117,11 +130,12 @@ export async function getPayments(
      * `!inner` only on the search branches (same reason as bookings: an embedded
      * filter only restricts parent rows through an inner join).
      */
+    const branchId = branchScope(user)
     const buildQuery = (inner = false) => {
       const invoiceRel = inner ? 'invoices!inner' : 'invoices'
       const customerRel = inner ? 'customers!inner' : 'customers'
 
-      return supabase
+      let query = supabase
         .from('payments')
         .select(`
           *,
@@ -129,6 +143,8 @@ export async function getPayments(
             customer:${customerRel}(id, full_name, phone))
         `, { count: 'exact' })
         .order('created_at', { ascending: false })
+      if (branchId) query = query.eq('branch_id', branchId)
+      return query
     }
 
     /**
@@ -213,9 +229,11 @@ export async function getPayment(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('payments')
       .select(`
         *,
@@ -224,7 +242,8 @@ export async function getPayment(id: string) {
           vehicle:vehicles(id, make, model, plate_number))
       `)
       .eq('id', id)
-      .single()
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query.single()
 
     if (error || !data) {
       return { success: false as const, error: 'الدفعة غير موجودة' }

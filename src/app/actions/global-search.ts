@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
+import { branchScope } from "@/lib/branch";
 
 interface GlobalSearchResult {
   id: string;
@@ -77,6 +78,7 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
   const user = await getCurrentUser();
   if (!user) return [];
 
+  const branchId = branchScope(user);
   const can = (perm: string) => user.permissions.includes(perm);
 
   const supabase = await createClient();
@@ -86,10 +88,12 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
   if (can("customers:read")) {
     jobs.push(
       (async () => {
-        const { data } = await supabase
+        let q = supabase
           .from("customers")
           .select("id, full_name, phone, created_at")
-          .or(`full_name.ilike.${like},phone.ilike.${like}`)
+          .or(`full_name.ilike.${like},phone.ilike.${like}`);
+        if (branchId) q = q.eq("branch_id", branchId);
+        const { data } = await q
           .order("created_at", { ascending: false })
           .limit(MAX_PER_TYPE);
 
@@ -107,12 +111,14 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
   if (can("vehicles:read")) {
     jobs.push(
       (async () => {
-        const { data } = await supabase
+        let q = supabase
           .from("vehicles")
           .select("id, make, model, plate_number, vin, created_at")
           .or(
             `make.ilike.${like},model.ilike.${like},plate_number.ilike.${like},vin.ilike.${like}`
-          )
+          );
+        if (branchId) q = q.eq("branch_id", branchId);
+        const { data } = await q
           .order("created_at", { ascending: false })
           .limit(MAX_PER_TYPE);
 
@@ -130,23 +136,29 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
   if (can("bookings:read")) {
     jobs.push(
       (async () => {
+        let byCustomerQuery = supabase
+          .from("bookings")
+          .select(
+            "id, status, created_at, customer:customers!inner(full_name, phone), vehicle:vehicles!inner(make, model, plate_number)"
+          )
+          .or(`full_name.ilike.${like},phone.ilike.${like}`, { referencedTable: "customer" });
+        let byVehicleQuery = supabase
+          .from("bookings")
+          .select(
+            "id, status, created_at, customer:customers!inner(full_name, phone), vehicle:vehicles!inner(make, model, plate_number)"
+          )
+          .or(`make.ilike.${like},model.ilike.${like},plate_number.ilike.${like}`, {
+            referencedTable: "vehicle",
+          });
+        if (branchId) {
+          byCustomerQuery = byCustomerQuery.eq("branch_id", branchId);
+          byVehicleQuery = byVehicleQuery.eq("branch_id", branchId);
+        }
         const [byCustomer, byVehicle] = await Promise.all([
-          supabase
-            .from("bookings")
-            .select(
-              "id, status, created_at, customer:customers!inner(full_name, phone), vehicle:vehicles!inner(make, model, plate_number)"
-            )
-            .or(`full_name.ilike.${like},phone.ilike.${like}`, { referencedTable: "customer" })
+          byCustomerQuery
             .order("created_at", { ascending: false })
             .limit(MAX_PER_TYPE),
-          supabase
-            .from("bookings")
-            .select(
-              "id, status, created_at, customer:customers!inner(full_name, phone), vehicle:vehicles!inner(make, model, plate_number)"
-            )
-            .or(`make.ilike.${like},model.ilike.${like},plate_number.ilike.${like}`, {
-              referencedTable: "vehicle",
-            })
+          byVehicleQuery
             .order("created_at", { ascending: false })
             .limit(MAX_PER_TYPE),
         ]);
@@ -172,21 +184,27 @@ export async function globalSearch(rawQuery: string): Promise<GlobalSearchResult
   if (can("invoices:read")) {
     jobs.push(
       (async () => {
+        let byNumberQuery = supabase
+          .from("invoices")
+          .select(
+            "id, invoice_number, total, status, created_at, customer:customers!inner(full_name, phone)"
+          )
+          .or(`invoice_number.ilike.${like}`);
+        let byCustomerQuery = supabase
+          .from("invoices")
+          .select(
+            "id, invoice_number, total, status, created_at, customer:customers!inner(full_name, phone)"
+          )
+          .or(`full_name.ilike.${like},phone.ilike.${like}`, { referencedTable: "customer" });
+        if (branchId) {
+          byNumberQuery = byNumberQuery.eq("branch_id", branchId);
+          byCustomerQuery = byCustomerQuery.eq("branch_id", branchId);
+        }
         const [byNumber, byCustomer] = await Promise.all([
-          supabase
-            .from("invoices")
-            .select(
-              "id, invoice_number, total, status, created_at, customer:customers!inner(full_name, phone)"
-            )
-            .or(`invoice_number.ilike.${like}`)
+          byNumberQuery
             .order("created_at", { ascending: false })
             .limit(MAX_PER_TYPE),
-          supabase
-            .from("invoices")
-            .select(
-              "id, invoice_number, total, status, created_at, customer:customers!inner(full_name, phone)"
-            )
-            .or(`full_name.ilike.${like},phone.ilike.${like}`, { referencedTable: "customer" })
+          byCustomerQuery
             .order("created_at", { ascending: false })
             .limit(MAX_PER_TYPE),
         ]);

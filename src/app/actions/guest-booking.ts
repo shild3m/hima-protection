@@ -90,6 +90,24 @@ export async function createGuestBooking(input: GuestBookingInput) {
               .update({ service_name_snapshot: svc.name })
               .eq('id', bookingId)
           }
+
+          // Map the branch written in the notes ("الفرع: <name>") so the
+          // booking lands in the chosen branch instead of the default one.
+          const branchName = (validated.notes || '').replace(/^الفرع:\s*/u, '').trim()
+          if (branchName) {
+            const { data: branch } = await supabaseAdmin
+              .from('branches')
+              .select('id')
+              .or(`name.ilike.%${branchName.replace(/[,()*%]/g, '')}%`)
+              .eq('is_active', true)
+              .maybeSingle()
+            if (branch?.id) {
+              await supabaseAdmin
+                .from('bookings')
+                .update({ branch_id: branch.id })
+                .eq('id', bookingId)
+            }
+          }
         }
         return {
           success: true,

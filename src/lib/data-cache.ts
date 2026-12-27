@@ -65,7 +65,7 @@ function sanitizeSearch(input: string): string {
 // ─────────────────────────────────────────────────────────────
 
 export const getMaterialsPageCached = unstable_cache(
-  async (search: string, from: number, to: number): Promise<CachedList<MaterialRow>> => {
+  async (search: string, from: number, to: number, branchId?: string | null): Promise<CachedList<MaterialRow>> => {
     let query = getSupabaseAdmin()
       .from('materials')
       .select('*', { count: 'exact' })
@@ -84,15 +84,42 @@ export const getMaterialsPageCached = unstable_cache(
       return { ok: false, error: 'تعذر جلب المواد' }
     }
 
-    return { ok: true, data: (data || []) as MaterialRow[], count: count || 0 }
+    const rows = (data || []) as MaterialRow[]
+    if (branchId && rows.length) {
+      await applyBranchStocks(rows, branchId)
+    }
+
+    return { ok: true, data: rows, count: count || 0 }
   },
   ['materials-page'],
   { tags: [CACHE_TAGS.materials], revalidate: TTL_SECONDS },
 )
 
+/**
+ * `materials.current_stock` is the all-branch total. Branch callers must see
+ * their own balance, so the page/options rows are overwritten from
+ * material_stocks (the cache key already includes the branch id).
+ */
+async function applyBranchStocks(rows: { id: string; current_stock?: number }[], branchId: string) {
+  const { data, error } = await getSupabaseAdmin()
+    .from('material_stocks')
+    .select('material_id, current_stock')
+    .eq('branch_id', branchId)
+
+  if (error) {
+    console.error('Get branch stock error:', error)
+    return
+  }
+
+  const balances = new Map((data || []).map(s => [s.material_id, s.current_stock]))
+  for (const row of rows) {
+    row.current_stock = balances.get(row.id) ?? 0
+  }
+}
+
 /** Full active-material list used by dropdowns (no 50-row page cap). */
 export const getMaterialOptionsCached = unstable_cache(
-  async (): Promise<CachedList<MaterialOption>> => {
+  async (branchId?: string | null): Promise<CachedList<MaterialOption>> => {
     const { data, error } = await getSupabaseAdmin()
       .from('materials')
       .select('id, name, sku, unit, min_stock, current_stock, is_active')
@@ -106,6 +133,9 @@ export const getMaterialOptionsCached = unstable_cache(
     }
 
     const rows = (data || []) as MaterialOption[]
+    if (branchId && rows.length) {
+      await applyBranchStocks(rows, branchId)
+    }
     return { ok: true, data: rows, count: rows.length }
   },
   ['material-options'],

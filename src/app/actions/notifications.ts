@@ -2,7 +2,8 @@
 
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
-import { requireAuth, requirePermission } from '@/lib/auth'
+import { getCurrentUser, requireAuth, requirePermission } from '@/lib/auth'
+import { branchScope } from '@/lib/branch'
 import type { Notification, NotificationType } from '@/lib/types'
 
 const PAGE_SIZE = 20
@@ -213,10 +214,13 @@ export async function createNotificationsForRole(
   message?: string,
   referenceType?: string,
   referenceId?: string,
+  branchId?: string | null,
 ) {
   await requirePermission('notifications', 'manage')
 
   try {
+    const actor = await getCurrentUser()
+    const targetBranch = branchId !== undefined ? branchId : branchScope(actor)
     const supabase = await createClient()
     const { data, error } = await supabase.rpc('create_notifications_for_role' as never, {
       p_resource: resource,
@@ -226,6 +230,7 @@ export async function createNotificationsForRole(
       p_message: message || null,
       p_reference_type: referenceType || null,
       p_reference_id: referenceId || null,
+      p_branch_id: targetBranch || null,
     } as never)
 
     if (error) {

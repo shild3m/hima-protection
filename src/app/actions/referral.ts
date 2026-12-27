@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/auth";
+import { branchScope } from "@/lib/branch";
 import { getActionUser } from "@/lib/action-auth";
 import { isArabicTextOrNull, ARABIC_ONLY_ERROR } from "@/lib/arabic-text";
 import { createNotificationsForRole } from "@/app/actions/notifications";
@@ -88,6 +89,7 @@ async function writeAuditLog(
   resourceType: string,
   resourceId: string,
   newValues: Record<string, unknown>,
+  branchId?: string | null,
   oldValues?: Record<string, unknown>
 ): Promise<void> {
   try {
@@ -99,6 +101,7 @@ async function writeAuditLog(
       resource_id: resourceId,
       new_values: newValues,
       old_values: oldValues || null,
+      branch_id: branchId ?? null,
     });
   } catch (auditError) {
     console.error("Audit log write failed (non-critical):", auditError);
@@ -418,7 +421,7 @@ export async function createReferral(input: {
       vin: vin || null,
       plate_number: plate_number || null,
       size: size || null,
-    });
+    }, referralBranchId);
 
     createNotificationsForRole('referrals', 'read', 'referral_created', 'إحالة جديدة', `تم إنشاء إحالة ${referralCode}`, 'referrals', referral.id).catch(() => {});
 
@@ -564,6 +567,7 @@ export async function getReferrals(
       return { data: [], total: 0, page: 1, per_page: 20, total_pages: 0 };
     }
 
+    const branchId = branchScope(user);
     const { page: p, per_page: pp, from, to } = parsePagination(page, per_page);
 
     let query = supabase.from("referrals").select(
@@ -572,6 +576,8 @@ export async function getReferrals(
        dealer:dealers(business_name, phone)`,
       { count: "exact" }
     );
+
+    if (branchId) query = query.eq("branch_id", branchId);
 
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
@@ -648,15 +654,18 @@ export async function getReferral(
 
     if (!isValidUUID(referralId)) return null;
 
-    const { data, error } = await supabase
+    const branchId = branchScope(user);
+    let query = supabase
       .from("referrals")
       .select(
         `*,
          referral_services:referral_services(*, service:services(name, base_price)),
          dealer:dealers(business_name, phone)`
       )
-      .eq("id", referralId)
-      .single();
+      .eq("id", referralId);
+    if (branchId) query = query.eq("branch_id", branchId);
+
+    const { data, error } = await query.single();
 
     if (error || !data) return null;
 
@@ -699,6 +708,7 @@ export async function getConvertibleReferrals(search?: string): Promise<{
       return { success: false, error: "ليس لديك صلاحية" };
     }
 
+    const branchId = branchScope(user);
     const admin = getSupabaseAdmin();
     const clean = sanitizeSearch(search || "");
     let query = admin
@@ -706,6 +716,7 @@ export async function getConvertibleReferrals(search?: string): Promise<{
       .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, plate_number, size, status, is_active, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
+    if (branchId) query = query.eq("branch_id", branchId);
 
     if (clean) {
       query = query.or(`referral_code.ilike.%${clean}%,customer_name.ilike.%${clean}%,customer_phone.ilike.%${clean}%`);
@@ -715,11 +726,13 @@ export async function getConvertibleReferrals(search?: string): Promise<{
     let error = initial.error;
     // Migration 059 not applied yet.
     if (error) {
-      const retry = await admin
+      let retryQuery = admin
         .from("referrals")
         .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, status, is_active, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
+      if (branchId) retryQuery = retryQuery.eq("branch_id", branchId);
+      const retry = await retryQuery;
       rows = retry.data;
       error = retry.error;
     }
@@ -810,23 +823,32 @@ export async function getDealerReferralSummary(): Promise<{
       return { success: false, error: "ليس لديك صلاحية" };
     }
 
+    const branchId = branchScope(user);
     const admin = getSupabaseAdmin();
+    let dealersLookup = admin.from("dealers").select("id, business_name, phone, email, status, is_active").order("business_name", { ascending: true });
+    let referralsLookup = admin
+      .from("referrals")
+      .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, plate_number, size, status, notes, created_at")
+      .order("created_at", { ascending: false });
+    if (branchId) {
+      dealersLookup = dealersLookup.eq("branch_id", branchId);
+      referralsLookup = referralsLookup.eq("branch_id", branchId);
+    }
     const [{ data: dealers, error: dealersError }, initial] = await Promise.all([
-      admin.from("dealers").select("id, business_name, phone, email, status, is_active").order("business_name", { ascending: true }),
-      admin
-        .from("referrals")
-        .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, vin, plate_number, size, status, notes, created_at")
-        .order("created_at", { ascending: false }),
+      dealersLookup,
+      referralsLookup,
     ]);
     if (dealersError) return { success: false, error: "تعذر جلب الشركاء" };
 
     // Migration 059 not applied yet.
     let rows: any[] | null = initial.data;
     if (initial.error) {
-      const retry = await admin
+      let retryQuery = admin
         .from("referrals")
         .select("id, referral_code, dealer_id, customer_name, customer_phone, car_make, car_model, car_year, car_color, status, notes, created_at")
         .order("created_at", { ascending: false });
+      if (branchId) retryQuery = retryQuery.eq("branch_id", branchId);
+      const retry = await retryQuery;
       rows = retry.data;
     }
 

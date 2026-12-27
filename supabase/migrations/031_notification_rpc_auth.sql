@@ -1,14 +1,4 @@
--- ============================================================
--- PHASE 24 BATCH 2B-1: Notification RPC Authorization
--- ============================================================
--- Adds auth.uid() check inside RPC functions.
--- Removes unnecessary service_role GRANT.
--- Defense-in-depth: Server Action + RPC both enforce auth.
--- ============================================================
 
--- ============================================================
--- create_notification: Add auth check
--- ============================================================
 CREATE OR REPLACE FUNCTION public.create_notification(
   p_user_id    uuid,
   p_type       text,
@@ -83,9 +73,7 @@ BEGIN
 END;
 $$;
 
--- ============================================================
--- create_notifications_for_role: Add auth check
--- ============================================================
+
 CREATE OR REPLACE FUNCTION public.create_notifications_for_role(
   p_resource    text,
   p_action      text,
@@ -153,8 +141,5 @@ BEGIN
 END;
 $$;
 
--- ============================================================
--- Remove unnecessary service_role GRANTs
--- ============================================================
 REVOKE EXECUTE ON FUNCTION public.create_notification(uuid, text, text, text, text, uuid) FROM service_role;
 REVOKE EXECUTE ON FUNCTION public.create_notifications_for_role(text, text, text, text, text, text, uuid) FROM service_role;

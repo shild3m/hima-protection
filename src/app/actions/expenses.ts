@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { requireAuth } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
+import { branchScope } from '@/lib/branch'
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
@@ -64,6 +65,7 @@ export async function getExpenses(
   const size = validatePageSize(pageSize)
   const from = (currentPage - 1) * size
   const to = from + size - 1
+  const branchId = branchScope(user)
 
   try {
     const supabase = await createClient()
@@ -72,6 +74,8 @@ export async function getExpenses(
       .select('*', { count: 'exact' })
       .order('expense_date', { ascending: false })
       .range(from, to)
+
+    if (branchId) query = query.eq('branch_id', branchId)
 
     if (search && search.trim()) {
       const sanitized = sanitizeSearch(search)
@@ -106,13 +110,16 @@ export async function getExpense(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('expenses')
       .select('*')
       .eq('id', id)
-      .single()
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query.single()
 
     if (error || !data) {
       return { success: false as const, error: 'المصروف غير موجود' }
@@ -142,6 +149,7 @@ export async function createExpense(input: ExpenseInput) {
         expense_date: validated.expense_date,
         notes: validated.notes || null,
         created_by: user.auth_user_id,
+        branch_id: branchScope(user),
       })
       .select()
       .single()
@@ -174,11 +182,13 @@ export async function updateExpense(id: string, input: Partial<ExpenseInput>) {
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('expenses')
       .select('id')
       .eq('id', id)
-      .maybeSingle()
+    const branchId = branchScope(user)
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'المصروف غير موجود' }
@@ -228,11 +238,13 @@ export async function deleteExpense(id: string) {
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('expenses')
       .select('id, title')
       .eq('id', id)
-      .maybeSingle()
+    const branchId = branchScope(user)
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'المصروف غير موجود' }

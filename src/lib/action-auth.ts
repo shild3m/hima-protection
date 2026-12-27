@@ -17,8 +17,20 @@ export async function userCan(perm: string): Promise<boolean> {
   return !!user && user.permissions.includes(perm)
 }
 
-export async function getActionUser(): Promise<{ id: string; email?: string; permissions: string[] } | null> {
+export async function getActionUser(): Promise<{
+  id: string
+  email?: string
+  permissions: string[]
+  role_name: string
+  branch_id: string | null
+} | null> {
   const user = await getCurrentUser()
   if (!user) return null
-  return { id: user.auth_user_id, email: user.email, permissions: user.permissions }
+  return {
+    id: user.auth_user_id,
+    email: user.email,
+    permissions: user.permissions,
+    role_name: user.role_name,
+    branch_id: user.branch_id,
+  }
 }

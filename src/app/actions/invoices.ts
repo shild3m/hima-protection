@@ -9,9 +9,30 @@ import { logAudit } from '@/lib/audit'
 import { createNotificationsForRole } from '@/app/actions/notifications'
 import { updateTag } from 'next/cache'
 import { CACHE_TAGS } from '@/lib/data-cache'
+import { branchScope } from '@/lib/branch'
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
+
+/**
+ * All invoice RPCs are SECURITY DEFINER and bypass RLS. Confirm the target row
+ * belongs to the caller's branch before invoking them.
+ */
+async function assertInvoiceBranch(
+  invoiceId: string,
+  branchId: string | null,
+): Promise<{ ok: boolean; branchId?: string | null; error?: string }> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('invoices')
+    .select('branch_id')
+    .eq('id', invoiceId)
+    .maybeSingle()
+  if (!data || (branchId && data.branch_id !== branchId)) {
+    return { ok: false, error: 'الفاتورة غير موجودة في فرعك' }
+  }
+  return { ok: true, branchId: data.branch_id }
+}
 
 function sanitizeError(error: unknown): string {
   if (error instanceof z.ZodError) {
@@ -90,6 +111,7 @@ export async function getInvoices(
   const size = validatePageSize(pageSize)
   const from = (currentPage - 1) * size
   const to = from + size - 1
+  const branchId = branchScope(user)
 
   try {
     const supabase = await createClient()
@@ -112,6 +134,7 @@ export async function getInvoices(
         `, { count: 'exact' })
         .order('created_at', { ascending: false })
 
+      if (branchId) query = query.eq('branch_id', branchId)
       if (status && status !== 'all') {
         query = query.eq('status', status)
       }
@@ -204,9 +227,11 @@ export async function getInvoiceOptions() {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('invoices')
       .select('id, invoice_number, total, paid_amount, status, customer:customers(full_name)')
       .neq('status', 'cancelled')
@@ -214,6 +239,8 @@ export async function getInvoiceOptions() {
       .neq('status', 'refunded')
       .order('created_at', { ascending: false })
       .limit(1000)
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query
 
     if (error) {
       console.error('Get invoice options error:', error)
@@ -235,19 +262,24 @@ export async function getInvoice(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
     const [{ data, error }, itemsResult, paymentsResult] = await Promise.all([
-      supabase
-        .from('invoices')
-        .select(`
-          *,
-          customer:customers(id, full_name, phone, email),
-          vehicle:vehicles(id, make, model, year, plate_number),
-          booking:bookings(id, status, preferred_date)
-        `)
-        .eq('id', id)
-        .single(),
+      (() => {
+        let q = supabase
+          .from('invoices')
+          .select(`
+            *,
+            customer:customers(id, full_name, phone, email),
+            vehicle:vehicles(id, make, model, year, plate_number),
+            booking:bookings(id, status, preferred_date)
+          `)
+          .eq('id', id)
+        if (branchId) q = q.eq('branch_id', branchId)
+        return q.single()
+      })(),
       supabase
         .from('invoice_items')
         .select('*, service:services(id, name)')
@@ -293,12 +325,16 @@ export async function createInvoice(input: InvoiceInput) {
     )
     const { data: customer } = await adminCheck
       .from('customers')
-      .select('is_active')
+      .select('is_active, branch_id')
       .eq('id', validated.customer_id)
       .maybeSingle()
 
     if (!customer) {
       return { success: false as const, error: 'العميل غير موجود' }
+    }
+    const branchId = branchScope(user)
+    if (branchId && customer.branch_id !== branchId) {
+      return { success: false as const, error: 'العميل غير موجود في فرعك' }
     }
     if (customer.is_active === false) {
       return { success: false as const, error: 'العميل معطّل، فعّله أولاً' }
@@ -332,7 +368,7 @@ export async function createInvoice(input: InvoiceInput) {
       return { success: false as const, error: data?.error || 'تعذر إنشاء الفاتورة' }
     }
 
-    await logAudit({ userId: user.auth_user_id, action: 'create', resourceType: 'invoices', resourceId: data.data?.id || null, newValues: { customer_id: validated.customer_id } })
+    await logAudit({ userId: user.auth_user_id, action: 'create', resourceType: 'invoices', resourceId: data.data?.id || null, newValues: { customer_id: validated.customer_id }, branchId: customer.branch_id })
 
     return { success: true as const, data }
   } catch (err) {
@@ -351,6 +387,9 @@ export async function issueInvoice(id: string) {
 
   try {
     const supabase = await createClient()
+
+    const branchCheck = await assertInvoiceBranch(id, branchScope(user))
+    if (!branchCheck.ok) return { success: false as const, error: branchCheck.error }
 
     const { data: existing } = await supabase
       .from('invoices')
@@ -384,9 +423,10 @@ export async function issueInvoice(id: string) {
       action: 'invoice_issued',
       resourceType: 'invoices',
       resourceId: id,
+      branchId: branchCheck.branchId,
     })
 
-    createNotificationsForRole('invoices', 'read', 'invoice_issued', 'فاتورة جديدة', `تم إصدار فاتورة ${data.invoice_number || id.slice(0, 8)}`, 'invoices', id).catch(() => {});
+    createNotificationsForRole('invoices', 'read', 'invoice_issued', 'فاتورة جديدة', `تم إصدار فاتورة ${data.invoice_number || id.slice(0, 8)}`, 'invoices', id, branchCheck.branchId).catch(() => {});
 
     updateTag(CACHE_TAGS.materials)
     return { success: true as const, data }
@@ -405,6 +445,9 @@ export async function cancelInvoice(id: string) {
   if (!rl.ok) return { success: false as const, error: rl.error }
 
   try {
+    const branchCheck = await assertInvoiceBranch(id, branchScope(user))
+    if (!branchCheck.ok) return { success: false as const, error: branchCheck.error }
+
     const supabase = await createClient()
 
     const { data, error } = await supabase.rpc('cancel_invoice_with_materials', {
@@ -444,6 +487,9 @@ export async function updateInvoice(id: string, input: Partial<InvoiceInput>) {
   if (!rl.ok) return { success: false as const, error: rl.error }
 
   try {
+    const branchCheck = await assertInvoiceBranch(id, branchScope(user))
+    if (!branchCheck.ok) return { success: false as const, error: branchCheck.error }
+
     const supabase = await createClient()
 
     let items: { service_id: string | null; description: string; quantity: number; unit_price: number; discount: number; tax_rate: number }[] | undefined
@@ -475,7 +521,7 @@ export async function updateInvoice(id: string, input: Partial<InvoiceInput>) {
       return { success: false as const, error: data?.error || 'تعذر تحديث الفاتورة' }
     }
 
-    await logAudit({ userId: user.auth_user_id, action: 'update', resourceType: 'invoices', resourceId: id, newValues: input })
+    await logAudit({ userId: user.auth_user_id, action: 'update', resourceType: 'invoices', resourceId: id, newValues: input, branchId: branchCheck.branchId })
 
     return { success: true as const, data }
   } catch (err) {
@@ -493,6 +539,9 @@ export async function refundInvoice(id: string, reason?: string) {
   if (!rl.ok) return { success: false as const, error: rl.error }
 
   try {
+    const branchCheck = await assertInvoiceBranch(id, branchScope(user))
+    if (!branchCheck.ok) return { success: false as const, error: branchCheck.error }
+
     const supabase = await createClient()
 
     const { data, error } = await supabase.rpc('refund_invoice_with_materials', {
@@ -526,6 +575,8 @@ export async function getInvoiceStats() {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
 
@@ -534,11 +585,14 @@ export async function getInvoiceStats() {
 
     // HEAD count queries return a count with no rows, so the payload no longer
     // grows with the table (it used to select every invoice and count in JS).
+    const scoped = () => {
+      let q = supabase.from('invoices').select('*', { count: 'exact', head: true })
+      if (branchId) q = q.eq('branch_id', branchId)
+      return q
+    }
     const results = await Promise.all([
-      ...STATUSES.map((status) =>
-        supabase.from('invoices').select('*', { count: 'exact', head: true }).eq('status', status)
-      ),
-      supabase.from('invoices').select('*', { count: 'exact', head: true }),
+      ...STATUSES.map((status) => scoped().eq('status', status)),
+      scoped(),
     ])
 
     const failed = results.find((r) => r.error)
@@ -586,6 +640,9 @@ export async function exportInvoice(input: {
 
   try {
     const validated = ExportSchema.parse(input)
+    const branchCheck = await assertInvoiceBranch(validated.invoice_id, branchScope(user))
+    if (!branchCheck.ok) return { success: false as const, error: branchCheck.error }
+
     const supabase = await createClient()
 
     const { data, error } = await supabase.rpc('export_invoice_with_materials', {

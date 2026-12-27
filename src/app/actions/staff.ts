@@ -1,6 +1,7 @@
 'use server'
 
 import { requireAuth, requirePermission, getSupabaseAdmin, invalidateUserCache } from '@/lib/auth'
+import { branchScope } from '@/lib/branch'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
 import { randomBytes } from 'node:crypto'
@@ -48,14 +49,13 @@ const StaffUpdateSchema = z.object({
 export async function getStaff(search?: string, page = 1, pageSize = 20) {
   try {
     const user = await requirePermission('staff', 'read')
+    const branchId = branchScope(user)
     const admin = getSupabaseAdmin()
     let query = admin
       .from('staff')
       .select('id, email, full_name, phone, role, role_id, branch_id, is_active, created_at, updated_at', { count: 'exact' })
 
-    if (user.role_name !== 'super_admin') {
-      query = query.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
-    }
+    if (branchId) query = query.eq('branch_id', branchId)
 
     if (search) {
       const sanitized = search.replace(/[%_]/g, '')
@@ -214,7 +214,7 @@ export async function createStaff(input: {
       .select()
       .single()
     if (error) return { success: false, error: 'تعذر إنشاء الموظف' }
-    await logAudit({ userId: user.staff_id, action: 'create', resourceType: 'staff', resourceId: result.id, newValues: { email: data.email, full_name: data.full_name, role: actualRoleName } })
+    await logAudit({ userId: user.staff_id, action: 'create', resourceType: 'staff', resourceId: result.id, newValues: { email: data.email, full_name: data.full_name, role: actualRoleName }, branchId: result.branch_id ?? null })
     return { success: true, data: result, initialPassword }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
@@ -230,6 +230,7 @@ export async function updateStaff(id: string, input: {
 }) {
   try {
     const user = await requirePermission('staff', 'update')
+    const branchId = branchScope(user)
     const rl = await checkRateLimit('staff:update')
     if (!rl.ok) return { success: false, error: rl.error }
 
@@ -248,8 +249,8 @@ export async function updateStaff(id: string, input: {
       .single()
     if (!target) return { success: false, error: 'الموظف غير موجود' }
 
-    if (user.role_name !== 'super_admin') {
-      if (target.branch_id !== user.branch_id) {
+    if (branchId) {
+      if (target.branch_id !== branchId) {
         return { success: false, error: 'لا يمكنك تعديل موظف من فرع آخر' }
       }
       if (data.branch_id !== undefined) {
@@ -316,8 +317,8 @@ export async function updateStaff(id: string, input: {
       .from('staff')
       .update(updateData)
       .eq('id', id)
-    if (user.role_name !== 'super_admin') {
-      updateQuery = updateQuery.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    if (branchId) {
+      updateQuery = updateQuery.eq('branch_id', branchId)
     }
     const { data: result, error } = await updateQuery.select().single()
     if (error) return { success: false, error: 'تعذر تحديث بيانات الموظف' }
@@ -326,7 +327,7 @@ export async function updateStaff(id: string, input: {
       const user_id = result?.user_id
       if (user_id) invalidateUserCache(user_id)
     }
-    await logAudit({ userId: user.staff_id, action: 'update', resourceType: 'staff', resourceId: id, newValues: updateData })
+    await logAudit({ userId: user.staff_id, action: 'update', resourceType: 'staff', resourceId: id, newValues: updateData, branchId: data.branch_id !== undefined ? data.branch_id : target.branch_id })
     return { success: true, data: result }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
@@ -336,6 +337,7 @@ export async function updateStaff(id: string, input: {
 export async function toggleStaffStatus(id: string) {
   try {
     const user = await requirePermission('staff', 'update')
+    const branchId = branchScope(user)
     const rl = await checkRateLimit('staff:update')
     if (!rl.ok) return { success: false, error: rl.error }
 
@@ -348,7 +350,7 @@ export async function toggleStaffStatus(id: string) {
 
     const { data: current } = await admin.from('staff').select('is_active, role, branch_id').eq('id', id).single()
     if (!current) return { success: false, error: 'الموظف غير موجود' }
-    if (user.role_name !== 'super_admin' && current.branch_id !== user.branch_id) {
+    if (branchId && current.branch_id !== branchId) {
       return { success: false, error: 'لا يمكنك تعديل موظف من فرع آخر' }
     }
     if (current.role === 'super_admin') {
@@ -358,15 +360,15 @@ export async function toggleStaffStatus(id: string) {
       .from('staff')
       .update({ is_active: !current.is_active, updated_at: new Date().toISOString() })
       .eq('id', id)
-    if (user.role_name !== 'super_admin') {
-      toggleQuery = toggleQuery.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    if (branchId) {
+      toggleQuery = toggleQuery.eq('branch_id', branchId)
     }
     const { data, error } = await toggleQuery.select().single()
     if (error) return { success: false, error: 'تعذر تحديث حالة الموظف' }
     // Invalidate affected user's permission cache so toggles take effect immediately
     const user_id = data?.user_id
     if (user_id) invalidateUserCache(user_id)
-    await logAudit({ userId: user.staff_id, action: 'toggle_status', resourceType: 'staff', resourceId: id, newValues: { is_active: !current.is_active } })
+    await logAudit({ userId: user.staff_id, action: 'toggle_status', resourceType: 'staff', resourceId: id, newValues: { is_active: !current.is_active }, branchId: current.branch_id })
     return { success: true, data }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
@@ -376,6 +378,7 @@ export async function toggleStaffStatus(id: string) {
 export async function deleteStaff(id: string) {
   try {
     const user = await requirePermission('staff', 'delete')
+    const branchId = branchScope(user)
 
     if (id === user.staff_id) {
       return { success: false, error: 'لا يمكنك حذف حسابك الخاص' }
@@ -389,7 +392,7 @@ export async function deleteStaff(id: string) {
       .single()
 
     if (!target) return { success: false, error: 'الموظف غير موجود' }
-    if (user.role_name !== 'super_admin' && target.branch_id !== user.branch_id) {
+    if (branchId && target.branch_id !== branchId) {
       return { success: false, error: 'لا يمكنك حذف موظف من فرع آخر' }
     }
     if (target.role === 'super_admin') {
@@ -397,8 +400,8 @@ export async function deleteStaff(id: string) {
     }
 
     let deleteQuery = admin.from('staff').delete().eq('id', id)
-    if (user.role_name !== 'super_admin') {
-      deleteQuery = deleteQuery.eq('branch_id', user.branch_id ?? '00000000-0000-0000-0000-000000000000')
+    if (branchId) {
+      deleteQuery = deleteQuery.eq('branch_id', branchId)
     }
     const { error } = await deleteQuery
 
@@ -412,6 +415,7 @@ export async function deleteStaff(id: string) {
       resourceType: 'staff',
       resourceId: id,
       oldValues: { email: target.email, role: target.role },
+      branchId: target.branch_id,
     })
 
     return { success: true }

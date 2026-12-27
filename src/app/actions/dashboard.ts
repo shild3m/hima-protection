@@ -1,6 +1,7 @@
 'use server'
 
 import { requireAuth, requirePermission, getSupabaseAdmin } from '@/lib/auth'
+import { branchScope } from '@/lib/branch'
 
 // ============================================================
 // AUTHORIZATION HELPER
@@ -12,11 +13,6 @@ async function resolveUser() {
 
 function hasPerm(userPerms: string[], perm: string): boolean {
   return userPerms.includes(perm)
-}
-
-/** Super admins see all branches; everyone else is scoped to their own branch. */
-function bookingBranchId(user: { role_name: string; branch_id: string | null }): string | null {
-  return user.role_name === 'super_admin' ? null : (user.branch_id ?? '00000000-0000-0000-0000-000000000000')
 }
 
 // ============================================================
@@ -124,6 +120,7 @@ export async function getDashboardKPIs(): Promise<{
     const user = await resolveUser()
     const perms = user.permissions
     const admin = getSupabaseAdmin()
+    const branchId = branchScope(user)
 
     const today = new Date()
     const todayStr = today.toISOString().split('T')[0]
@@ -147,7 +144,6 @@ export async function getDashboardKPIs(): Promise<{
     const queries: Promise<void>[] = []
 
     // --- BOOKINGS: AGGREGATE via head:true count + status GROUP BY ---
-    const branchId = bookingBranchId(user)
     const scopedBookings = () => {
       let q = admin.from('bookings').select('id', { count: 'exact', head: true })
       if (branchId) q = q.eq('branch_id', branchId)
@@ -160,7 +156,7 @@ export async function getDashboardKPIs(): Promise<{
             scopedBookings().gte('created_at', todayStr),
             branchId
               ? (async () => {
-                  let q = admin
+                  const q = admin
                     .from('bookings')
                     .select('status')
                     .gte('created_at', todayStr)
@@ -210,10 +206,12 @@ export async function getDashboardKPIs(): Promise<{
     if (hasPerm(perms, 'customers:read')) {
       queries.push(
         (async () => {
-          const { count } = await admin
+          let q = admin
             .from('customers')
             .select('id', { count: 'exact', head: true })
             .gte('created_at', weekStart)
+          if (branchId) q = q.eq('branch_id', branchId)
+          const { count } = await q
           kpis.newCustomers = count || 0
         })()
       )
@@ -223,46 +221,54 @@ export async function getDashboardKPIs(): Promise<{
     if (hasPerm(perms, 'invoices:read') || hasPerm(perms, 'payments:read')) {
       queries.push(
         (async () => {
-          // Revenue and pending totals are independent — run them in parallel
+          // The dashboard RPCs are SECURITY DEFINER without a branch parameter,
+          // so a branch-scoped caller runs the equivalent direct query instead.
+          // Revenue and pending totals are independent, run them in parallel
           // instead of two sequential round trips.
+          const revenueFallback = async () => {
+            let q = admin
+              .from('invoices')
+              .select('paid_amount')
+              .in('status', ['paid', 'partially_paid'])
+              .gte('updated_at', monthStart)
+              .lte('updated_at', new Date().toISOString())
+            if (branchId) q = q.eq('branch_id', branchId)
+            const { data } = await q
+            return data
+              ? data.reduce((sum: number, inv: { paid_amount?: number }) => sum + (inv.paid_amount || 0), 0)
+              : 0
+          }
+          const pendingFallback = async () => {
+            let q = admin
+              .from('invoices')
+              .select('total, paid_amount')
+              .in('status', ['issued', 'partially_paid'])
+              .order('created_at', { ascending: false })
+              .limit(500)
+            if (branchId) q = q.eq('branch_id', branchId)
+            const { data } = await q
+            if (!data) return { pending_total: 0, pending_count: 0 }
+            return {
+              pending_total: data.reduce(
+                (sum: number, inv: { total: number; paid_amount?: number }) =>
+                  sum + (inv.total - (inv.paid_amount || 0)), 0
+              ),
+              pending_count: data.length,
+            }
+          }
+
           const [revenueResult, pendingResult] = await Promise.all([
-            tryRpc(
-              admin,
-              'dashboard_revenue_month',
-              { p_month_start: monthStart },
-              async () => {
-                const { data } = await admin
-                  .from('invoices')
-                  .select('paid_amount')
-                  .in('status', ['paid', 'partially_paid'])
-                  .gte('updated_at', monthStart)
-                  .lte('updated_at', new Date().toISOString())
-                return data
-                  ? data.reduce((sum: number, inv: { paid_amount?: number }) => sum + (inv.paid_amount || 0), 0)
-                  : 0
-              }
-            ),
-            tryRpc(
-              admin,
-              'dashboard_pending_payments',
-              {},
-              async () => {
-                const { data } = await admin
-                  .from('invoices')
-                  .select('total, paid_amount')
-                  .in('status', ['issued', 'partially_paid'])
-                  .order('created_at', { ascending: false })
-                  .limit(500)
-                if (!data) return { pending_total: 0, pending_count: 0 }
-                return {
-                  pending_total: data.reduce(
-                    (sum: number, inv: { total: number; paid_amount?: number }) =>
-                      sum + (inv.total - (inv.paid_amount || 0)), 0
-                  ),
-                  pending_count: data.length,
-                }
-              }
-            ),
+            branchId
+              ? revenueFallback()
+              : tryRpc(
+                  admin,
+                  'dashboard_revenue_month',
+                  { p_month_start: monthStart },
+                  revenueFallback
+                ),
+            branchId
+              ? pendingFallback()
+              : tryRpc(admin, 'dashboard_pending_payments', {}, pendingFallback),
           ])
 
           kpis.revenue = Number(revenueResult) || 0
@@ -280,9 +286,11 @@ export async function getDashboardKPIs(): Promise<{
     if (hasPerm(perms, 'referrals:read')) {
       queries.push(
         (async () => {
-          const { count } = await admin
+          let q = admin
             .from('referrals')
             .select('id', { count: 'exact', head: true })
+          if (branchId) q = q.eq('branch_id', branchId)
+          const { count } = await q
           kpis.totalReferrals = count || 0
         })()
       )
@@ -292,36 +300,53 @@ export async function getDashboardKPIs(): Promise<{
     if (hasPerm(perms, 'commissions:read')) {
       queries.push(
         (async () => {
-          kpis.pendingCommissions = await tryRpc(
-            admin,
-            'dashboard_pending_commissions',
-            {},
-            async () => {
-              const { data } = await admin
-                .from('commissions')
-                .select('calculated_amount')
-                .eq('status', 'pending')
-                .limit(500)
-              return data
-                ? data.reduce(
-                    (sum: number, c: { calculated_amount?: number }) => sum + (c.calculated_amount || 0), 0
-                  )
-                : 0
-            }
-          )
+          const commissionsFallback = async () => {
+            let q = admin
+              .from('commissions')
+              .select('calculated_amount')
+              .eq('status', 'pending')
+              .limit(500)
+            if (branchId) q = q.eq('branch_id', branchId)
+            const { data } = await q
+            return data
+              ? data.reduce(
+                  (sum: number, c: { calculated_amount?: number }) => sum + (c.calculated_amount || 0), 0
+                )
+              : 0
+          }
+          kpis.pendingCommissions = branchId
+            ? await commissionsFallback()
+            : await tryRpc(admin, 'dashboard_pending_commissions', {}, commissionsFallback)
         })()
       )
     }
 
     // --- LOW STOCK: AGGREGATE via RPC, bounded count fallback ---
+    // The catalog is shared, but the balance checked per branch.
     if (hasPerm(perms, 'materials:read')) {
       queries.push(
         (async () => {
           kpis.lowStock = await tryRpc(
             admin,
             'dashboard_low_stock_count',
-            {},
+            branchId ? { p_branch_id: branchId } : {},
             async () => {
+              if (branchId) {
+                const [matRes, stockRes] = await Promise.all([
+                  admin
+                    .from('materials')
+                    .select('id, min_stock')
+                    .eq('is_active', true),
+                  admin.from('material_stocks').select('material_id, current_stock').eq('branch_id', branchId),
+                ])
+                const balances = new Map(
+                  (stockRes.data || []).map(s => [s.material_id, s.current_stock])
+                )
+                return (matRes.data || []).filter(m => {
+                  const stock = balances.get(m.id) ?? 0
+                  return stock <= 0 || stock <= m.min_stock
+                }).length
+              }
               const { count } = await admin
                 .from('materials')
                 .select('id', { count: 'exact', head: true })
@@ -359,36 +384,40 @@ export async function getRevenueChartData(
     if (!dv.valid) return { success: false, error: dv.error }
 
     const admin = getSupabaseAdmin()
+    const branchId = branchScope(await resolveUser())
 
-    const dayMap = await tryRpc(
-      admin,
-      'dashboard_revenue_chart',
-      { p_from: from, p_to: to },
-      async () => {
-        const { data } = await admin
-          .from('invoices')
-          .select('paid_amount, updated_at')
-          .in('status', ['paid', 'partially_paid'])
-          .gte('updated_at', from)
-          .lte('updated_at', to + 'T23:59:59.999Z')
+    const revenueFallback = async () => {
+      let q = admin
+        .from('invoices')
+        .select('paid_amount, updated_at')
+        .in('status', ['paid', 'partially_paid'])
+        .gte('updated_at', from)
+        .lte('updated_at', to + 'T23:59:59.999Z')
+      if (branchId) q = q.eq('branch_id', branchId)
+      const { data } = await q
 
-        const daily: Record<string, number> = {}
-        const start = new Date(from)
-        const end = new Date(to)
-        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-          daily[d.toISOString().split('T')[0]] = 0
-        }
-        if (data) {
-          for (const inv of data) {
-            const day = inv.updated_at.split('T')[0]
-            if (day in daily) {
-              daily[day] += inv.paid_amount || 0
-            }
+      const daily: Record<string, number> = {}
+      const start = new Date(from)
+      const end = new Date(to)
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        daily[d.toISOString().split('T')[0]] = 0
+      }
+      if (data) {
+        for (const inv of data) {
+          const day = inv.updated_at.split('T')[0]
+          if (day in daily) {
+            daily[day] += inv.paid_amount || 0
           }
         }
-        return Object.entries(daily).map(([day, total]) => ({ day, total }))
       }
-    )
+      return Object.entries(daily).map(([day, total]) => ({ day, total }))
+    }
+
+    // The chart RPC is SECURITY DEFINER without a branch parameter, so a
+    // branch-scoped caller runs the equivalent direct query instead.
+    const dayMap = branchId
+      ? await revenueFallback()
+      : await tryRpc(admin, 'dashboard_revenue_chart', { p_from: from, p_to: to }, revenueFallback)
 
     const daily: Record<number, number> = {}
     const start = new Date(from)
@@ -430,7 +459,7 @@ export async function getBookingsChartData(
     if (!dv.valid) return { success: false, error: dv.error }
 
     const admin = getSupabaseAdmin()
-    const branchId = bookingBranchId(await resolveUser())
+    const branchId = branchScope(await resolveUser())
 
     const statusLabels: Record<string, string> = {
       new: 'جديد',
@@ -517,7 +546,7 @@ export async function getServicesChartData(
     if (!dv.valid) return { success: false, error: dv.error }
 
     const admin = getSupabaseAdmin()
-    const branchId = bookingBranchId(await resolveUser())
+    const branchId = branchScope(await resolveUser())
 
     const serviceCounts = branchId
       ? await (async () => {
@@ -595,50 +624,59 @@ export async function getDealerPerformanceData(): Promise<{
     await requirePermission('dealers', 'read')
 
     const admin = getSupabaseAdmin()
+    const branchId = branchScope(await resolveUser())
 
-    const perf = await tryRpc(
-      admin,
-      'dashboard_dealer_performance',
-      {},
-      async () => {
-        const { data: dealers } = await admin
-          .from('dealers')
-          .select('id, business_name')
-          .eq('is_active', true)
-          .limit(10)
+    // The RPC is SECURITY DEFINER without a branch parameter, so a
+    // branch-scoped caller runs the equivalent direct query instead.
+    const dealerFallback = async () => {
+      let dealersQuery = admin
+        .from('dealers')
+        .select('id, business_name')
+        .eq('is_active', true)
+      if (branchId) dealersQuery = dealersQuery.eq('branch_id', branchId)
+      const { data: dealers } = await dealersQuery.limit(10)
 
-        if (!dealers || dealers.length === 0) {
-          return { names: [], referralCounts: [], commissionAmounts: [] }
-        }
+      if (!dealers || dealers.length === 0) {
+        return { names: [], referralCounts: [], commissionAmounts: [] }
+      }
 
-        const dealerIds = dealers.map(d => d.id)
+      const dealerIds = dealers.map(d => d.id)
 
-        const [refResult, commResult] = await Promise.all([
-          admin.from('referrals').select('dealer_id').in('dealer_id', dealerIds),
-          admin.from('commissions').select('dealer_id, calculated_amount').in('dealer_id', dealerIds),
-        ])
+      let referralsQuery = admin.from('referrals').select('dealer_id').in('dealer_id', dealerIds)
+      let commissionsQuery = admin
+        .from('commissions')
+        .select('dealer_id, calculated_amount')
+        .in('dealer_id', dealerIds)
+      if (branchId) {
+        referralsQuery = referralsQuery.eq('branch_id', branchId)
+        commissionsQuery = commissionsQuery.eq('branch_id', branchId)
+      }
+      const [refResult, commResult] = await Promise.all([referralsQuery, commissionsQuery])
 
-        const referralCounts: Record<string, number> = {}
-        const commissionSums: Record<string, number> = {}
+      const referralCounts: Record<string, number> = {}
+      const commissionSums: Record<string, number> = {}
 
-        if (refResult.data) {
-          for (const r of refResult.data) {
-            referralCounts[r.dealer_id] = (referralCounts[r.dealer_id] || 0) + 1
-          }
-        }
-        if (commResult.data) {
-          for (const c of commResult.data) {
-            commissionSums[c.dealer_id] = (commissionSums[c.dealer_id] || 0) + (c.calculated_amount || 0)
-          }
-        }
-
-        return {
-          names: dealers.map(d => d.business_name),
-          referralCounts: dealers.map(d => referralCounts[d.id] || 0),
-          commissionAmounts: dealers.map(d => commissionSums[d.id] || 0),
+      if (refResult.data) {
+        for (const r of refResult.data) {
+          referralCounts[r.dealer_id] = (referralCounts[r.dealer_id] || 0) + 1
         }
       }
-    )
+      if (commResult.data) {
+        for (const c of commResult.data) {
+          commissionSums[c.dealer_id] = (commissionSums[c.dealer_id] || 0) + (c.calculated_amount || 0)
+        }
+      }
+
+      return {
+        names: dealers.map(d => d.business_name),
+        referralCounts: dealers.map(d => referralCounts[d.id] || 0),
+        commissionAmounts: dealers.map(d => commissionSums[d.id] || 0),
+      }
+    }
+
+    const perf = branchId
+      ? await dealerFallback()
+      : await tryRpc(admin, 'dashboard_dealer_performance', {}, dealerFallback)
 
     if (perf && typeof perf === 'object' && 'names' in perf) {
       return { success: true, data: perf as DealerPerformanceData }
@@ -672,12 +710,14 @@ export async function getInventoryChartData(): Promise<{
   error?: string
 }> {
   try {
-    await requirePermission('materials', 'read')
+    const user = await requirePermission('materials', 'read')
+    const branchId = branchScope(user)
 
     const admin = getSupabaseAdmin()
+    // Shared catalog, but each branch charted with its own balance.
     const { data: materials } = await admin
       .from('materials')
-      .select('name, current_stock, min_stock')
+      .select('id, name, current_stock, min_stock')
       .eq('is_active', true)
       .order('current_stock', { ascending: true })
       .limit(15)
@@ -686,12 +726,25 @@ export async function getInventoryChartData(): Promise<{
       return { success: true, data: { names: [], currentStock: [], minStock: [] } }
     }
 
+    let rows = materials
+
+    if (branchId) {
+      const { data: stocks } = await admin
+        .from('material_stocks')
+        .select('material_id, current_stock')
+        .eq('branch_id', branchId)
+      const balances = new Map((stocks || []).map(s => [s.material_id, s.current_stock]))
+      rows = materials.map(m => ({ ...m, current_stock: balances.get(m.id) ?? 0 }))
+      rows.sort((a, b) => a.current_stock - b.current_stock)
+      rows = rows.slice(0, 15)
+    }
+
     return {
       success: true,
       data: {
-        names: materials.map(m => m.name),
-        currentStock: materials.map(m => m.current_stock),
-        minStock: materials.map(m => m.min_stock),
+        names: rows.map(m => m.name),
+        currentStock: rows.map(m => m.current_stock),
+        minStock: rows.map(m => m.min_stock),
       },
     }
   } catch (e) {
@@ -710,6 +763,7 @@ export async function getRecentActivity(
     const user = await resolveUser()
     const perms = user.permissions
     const admin = getSupabaseAdmin()
+    const branchId = branchScope(user)
     const items: RecentActivityItem[] = []
 
     const canBookings = hasPerm(perms, 'bookings:read')
@@ -727,7 +781,6 @@ export async function getRecentActivity(
             .select('id, status, created_at, customer_id, customers(full_name), vehicles(make, model)')
             .order('created_at', { ascending: false })
             .limit(5)
-          const branchId = bookingBranchId(user)
           if (branchId) q = q.eq('branch_id', branchId)
           const { data } = await q
           if (data) {
@@ -761,11 +814,13 @@ export async function getRecentActivity(
     if (canPayments) {
       queries.push(
         (async () => {
-          const { data } = await admin
+          let q = admin
             .from('payments')
             .select('id, amount, payment_method, created_at, invoices(invoice_number, customers(full_name))')
             .order('created_at', { ascending: false })
             .limit(5)
+          if (branchId) q = q.eq('branch_id', branchId)
+          const { data } = await q
           if (data) {
             for (const p of data) {
               const invArr = p.invoices as unknown as { invoice_number: string; customers: { full_name: string }[] }[] | null
@@ -787,11 +842,13 @@ export async function getRecentActivity(
     if (canReferrals) {
       queries.push(
         (async () => {
-          const { data } = await admin
+          let q = admin
             .from('referrals')
             .select('id, customer_name, status, created_at')
             .order('created_at', { ascending: false })
             .limit(5)
+          if (branchId) q = q.eq('branch_id', branchId)
+          const { data } = await q
           if (data) {
             for (const r of data) {
               items.push({
@@ -811,11 +868,13 @@ export async function getRecentActivity(
     if (canCustomers) {
       queries.push(
         (async () => {
-          const { data } = await admin
+          let q = admin
             .from('customers')
             .select('id, full_name, created_at')
             .order('created_at', { ascending: false })
             .limit(5)
+          if (branchId) q = q.eq('branch_id', branchId)
+          const { data } = await q
           if (data) {
             for (const c of data) {
               items.push({

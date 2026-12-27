@@ -4,6 +4,7 @@ import { createClient } from '@/utils/supabase/server'
 import { requireAuth } from '@/lib/auth'
 import { updateTag } from 'next/cache'
 import { CACHE_TAGS } from '@/lib/data-cache'
+import { branchScope } from '@/lib/branch'
 import { z } from 'zod'
 
 const PAGE_SIZE = 20
@@ -54,6 +55,7 @@ export async function getStockMovements(
   const size = validatePageSize(pageSize)
   const from = (currentPage - 1) * size
   const to = from + size - 1
+  const branchId = branchScope(user)
 
   try {
     const supabase = await createClient()
@@ -62,6 +64,8 @@ export async function getStockMovements(
       .select('*, material:materials(id, name, sku, unit, current_stock)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(from, to)
+
+    if (branchId) query = query.eq('branch_id', branchId)
 
     if (materialId) {
       query = query.eq('material_id', materialId)
@@ -91,6 +95,22 @@ export async function getStockMovements(
       return { success: false as const, error: 'تعذر عرض حركات المخزون، يرجى المحاولة مرة أخرى' }
     }
 
+    // The embedded material carries the shared total; show the branch balance.
+    if (branchId && data && data.length) {
+      const ids = Array.from(new Set(data.map((r: { material_id?: string }) => r.material_id).filter(Boolean)))
+      if (ids.length) {
+        const { data: stocks } = await supabase
+          .from('material_stocks')
+          .select('material_id, current_stock')
+          .eq('branch_id', branchId)
+          .in('material_id', ids as string[])
+        const map = new Map((stocks || []).map(s => [s.material_id, s.current_stock]))
+        for (const row of data as { material_id: string; material?: { current_stock: number } | null }[]) {
+          if (row.material && map.has(row.material_id)) row.material.current_stock = map.get(row.material_id)!
+        }
+      }
+    }
+
     return {
       success: true as const,
       data: data || [],
@@ -114,11 +134,16 @@ export async function getLatestStockMovements() {
 
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('inventory_transactions')
       .select('id, material_id, quantity, type, notes, created_at')
       .order('created_at', { ascending: false })
       .limit(1000)
+
+    const branchId = branchScope(user)
+    if (branchId) query = query.eq('branch_id', branchId)
+
+    const { data, error } = await query
 
     if (error) {
       console.error('Get latest stock movements error:', error)
@@ -206,19 +231,43 @@ export async function getInventorySummary() {
     return { success: false as const, error: 'ليس لديك صلاحية لعرض حركات المخزون' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
 
-    const { data: materials, error } = await supabase
-      .from('materials')
-      .select('id, name, sku, unit, current_stock, min_stock, max_stock, cost_per_unit, is_active')
-      .order('name', { ascending: true })
+    const [matRes, stockRes] = await Promise.all([
+      supabase
+        .from('materials')
+        .select('id, name, sku, unit, current_stock, min_stock, max_stock, cost_per_unit, is_active')
+        .order('name', { ascending: true }),
+      branchId
+        ? supabase
+            .from('material_stocks')
+            .select('material_id, current_stock')
+            .eq('branch_id', branchId)
+        : Promise.resolve({ data: [] as { material_id: string; current_stock: number }[] }),
+    ])
+
+    const { data: materials, error } = matRes
 
     if (error) {
       return { success: false as const, error: 'تعذر عرض ملخص المخزون، يرجى المحاولة مرة أخرى' }
     }
 
-    const active = (materials || []).filter(m => m.is_active)
+    // Branch callers see their own balance; super_admin keeps the shared total.
+    const balances = new Map(
+      ((stockRes.data as { material_id: string; current_stock: number }[]) || []).map(s => [
+        s.material_id,
+        s.current_stock,
+      ])
+    )
+    const rows = (materials || []).map(m => ({
+      ...m,
+      current_stock: branchId ? (balances.get(m.id) ?? 0) : m.current_stock,
+    }))
+
+    const active = rows.filter(m => m.is_active)
     const totalMaterials = active.length
     const lowStock = active.filter(m => m.current_stock <= m.min_stock).length
     const outOfStock = active.filter(m => m.current_stock === 0).length
@@ -246,7 +295,9 @@ export async function getInventoryAvailability() {
 
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase.rpc('get_inventory_availability')
+    const { data, error } = await supabase.rpc('get_inventory_availability', {
+      p_branch_id: branchScope(user),
+    })
 
     if (error) {
       console.error('Get inventory availability error:', error)

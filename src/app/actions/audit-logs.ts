@@ -1,6 +1,7 @@
 'use server'
 
 import { requirePermission, getSupabaseAdmin } from '@/lib/auth'
+import { branchScope } from '@/lib/branch'
 
 export type AuditKind = 'create' | 'update' | 'delete' | 'status' | 'financial' | 'auth' | 'other'
 
@@ -20,11 +21,13 @@ export async function getAuditLogs(
   kind?: AuditKind | ''
 ) {
   try {
-    await requirePermission('audit_logs', 'read')
+    const user = await requirePermission('audit_logs', 'read')
     const admin = getSupabaseAdmin()
+    const branchId = branchScope(user)
     let query = admin
       .from('audit_logs')
       .select('id, user_id, action, resource_type, resource_id, ip_address, old_values, new_values, created_at', { count: 'exact' })
+    if (branchId) query = query.eq('branch_id', branchId)
 
     if (kind && kind !== 'other') {
       const patterns = KIND_PATTERNS[kind]

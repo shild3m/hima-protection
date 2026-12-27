@@ -17,6 +17,7 @@ import type {
 } from "@/lib/types";
 import { isValidSaudiPhone, normalizeSaudiPhone } from "@/lib/phone";
 import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from "@/lib/arabic-text";
+import { branchScope } from "@/lib/branch";
 
 // ============================================================
 // CONSTANTS
@@ -144,14 +145,24 @@ const VEHICLE_SORT_FIELDS = [
 // AUTH + PERMISSION + OBJECT-LEVEL AUTH HELPERS
 // ============================================================
 
-type AuthenticatedUser = { id: string; email?: string };
+type AuthenticatedUser = {
+  id: string;
+  email?: string;
+  role_name: string;
+  branch_id: string | null;
+};
 
 async function requireAuth(): Promise<AuthenticatedUser> {
   const user = await getCurrentUser();
   if (!user) {
     throw new Error("UNAUTHORIZED");
   }
-  return { id: user.auth_user_id, email: user.email };
+  return {
+    id: user.auth_user_id,
+    email: user.email,
+    role_name: user.role_name,
+    branch_id: user.branch_id,
+  };
 }
 
 async function requirePermission(
@@ -173,25 +184,31 @@ async function requirePermission(
 
 async function assertCustomerExists(
   supabase: ReturnType<typeof createClient> extends Promise<infer R> ? R : never,
-  customerId: string
+  customerId: string,
+  branchId: string | null = null
 ): Promise<boolean> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("customers")
     .select("id")
-    .eq("id", customerId)
-    .single();
+    .eq("id", customerId);
+  // A row from another branch counts as "not found" for a scoped caller.
+  if (branchId) query = query.eq("branch_id", branchId);
+  const { data, error } = await query.single();
   return !error && !!data;
 }
 
 async function assertVehicleExists(
   supabase: ReturnType<typeof createClient> extends Promise<infer R> ? R : never,
-  vehicleId: string
+  vehicleId: string,
+  branchId: string | null = null
 ): Promise<{ exists: boolean; customer_id?: string }> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("vehicles")
     .select("id, customer_id")
-    .eq("id", vehicleId)
-    .single();
+    .eq("id", vehicleId);
+  // A row from another branch counts as "not found" for a scoped caller.
+  if (branchId) query = query.eq("branch_id", branchId);
+  const { data, error } = await query.single();
   if (error || !data) return { exists: false };
   return { exists: true, customer_id: data.customer_id };
 }
@@ -222,7 +239,8 @@ async function writeAuditLog(
   action: string,
   resourceType: string,
   resourceId: string | null,
-  newValues: Record<string, unknown>
+  newValues: Record<string, unknown>,
+  branchId: string | null = null
 ): Promise<void> {
   try {
     const admin = getSupabaseAdmin();
@@ -232,6 +250,8 @@ async function writeAuditLog(
       resource_type: resourceType,
       resource_id: resourceId,
       new_values: newValues,
+      // Only stamp a branch when one is known; super_admin stays global.
+      ...(branchId ? { branch_id: branchId } : {}),
     });
   } catch (auditError) {
     console.error("Audit log write failed (non-critical):", auditError);
@@ -251,6 +271,7 @@ export async function getCustomers(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "read");
+    const branchId = branchScope(user);
 
     const supabase = await createClient();
     const { page: p, per_page: pp, from, to } = parsePagination(page, per_page);
@@ -261,6 +282,10 @@ export async function getCustomers(
         "*, vehicle_count:vehicles(count), booking_count:bookings(count)",
         { count: "exact" }
       );
+
+    if (branchId) {
+      query = query.eq("branch_id", branchId);
+    }
 
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
@@ -333,19 +358,21 @@ export async function getCustomer(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "read");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(customerId)) {
       return null;
     }
 
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("customers")
       .select(
         "id, full_name, phone, email, source, referred_by_dealer_id, notes, is_active, created_at, updated_at"
       )
-      .eq("id", customerId)
-      .single();
+      .eq("id", customerId);
+    if (branchId) query = query.eq("branch_id", branchId);
+    const { data, error } = await query.single();
 
     if (error || !data) {
       return null;
@@ -377,6 +404,7 @@ export async function getCustomerWithDetails(customerId: string): Promise<{
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "read");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(customerId)) {
       return empty;
@@ -384,35 +412,44 @@ export async function getCustomerWithDetails(customerId: string): Promise<{
 
     const supabase = await createClient();
 
+    let customerQuery = supabase
+      .from("customers")
+      .select(
+        "id, full_name, phone, email, source, referred_by_dealer_id, notes, is_active, created_at, updated_at"
+      )
+      .eq("id", customerId);
+    let vehiclesQuery = supabase
+      .from("vehicles")
+      .select(
+        "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at"
+      )
+      .eq("customer_id", customerId);
+    let bookingsQuery = supabase
+      .from("bookings")
+      .select(
+        "id, customer_id, vehicle_id, service_id, status, preferred_date, preferred_time, customer_notes, admin_notes, source, created_by, created_at, updated_at, services(name)"
+      )
+      .eq("customer_id", customerId);
+    let notesQuery = supabase
+      .from("customer_notes")
+      .select("id, customer_id, content, created_by, created_at")
+      .eq("customer_id", customerId);
+
+    if (branchId) {
+      customerQuery = customerQuery.eq("branch_id", branchId);
+      vehiclesQuery = vehiclesQuery.eq("branch_id", branchId);
+      bookingsQuery = bookingsQuery.eq("branch_id", branchId);
+      notesQuery = notesQuery.eq("branch_id", branchId);
+    }
+
     const [customerRes, vehiclesRes, bookingsRes, notesRes] =
       await Promise.all([
-        supabase
-          .from("customers")
-          .select(
-            "id, full_name, phone, email, source, referred_by_dealer_id, notes, is_active, created_at, updated_at"
-          )
-          .eq("id", customerId)
-          .single(),
-        supabase
-          .from("vehicles")
-          .select(
-            "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at"
-          )
-          .eq("customer_id", customerId)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("bookings")
-          .select(
-            "id, customer_id, vehicle_id, service_id, status, preferred_date, preferred_time, customer_notes, admin_notes, source, created_by, created_at, updated_at, services(name)"
-          )
-          .eq("customer_id", customerId)
+        customerQuery.single(),
+        vehiclesQuery.order("created_at", { ascending: false }),
+        bookingsQuery
           .order("created_at", { ascending: false })
           .limit(50),
-        supabase
-          .from("customer_notes")
-          .select("id, customer_id, content, created_by, created_at")
-          .eq("customer_id", customerId)
-          .order("created_at", { ascending: false }),
+        notesQuery.order("created_at", { ascending: false }),
       ]);
 
     if (customerRes.error || !customerRes.data) {
@@ -453,6 +490,7 @@ export async function createCustomer(input: {
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "create");
+    const branchId = branchScope(user);
 
     const validationError = validateCustomerInput(input);
     if (validationError) {
@@ -471,6 +509,7 @@ export async function createCustomer(input: {
         source: input.source || "walk_in",
         notes: input.notes?.trim() || null,
         is_active: true,
+        branch_id: branchId,
       })
       .select(
         "id, full_name, phone, email, source, referred_by_dealer_id, notes, is_active, created_at, updated_at"
@@ -489,7 +528,7 @@ export async function createCustomer(input: {
       full_name: data.full_name,
       phone: data.phone,
       source: data.source,
-    });
+    }, branchId);
 
     return { success: true, customer: data };
   } catch (e) {
@@ -519,6 +558,7 @@ export async function updateCustomer(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "update");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(customerId)) {
       return { success: false, error: "معرف العميل غير صحيح" };
@@ -539,7 +579,7 @@ export async function updateCustomer(
     const supabase = await createClient();
 
     // Object-level: verify customer exists before update
-    const customerExists = await assertCustomerExists(supabase, customerId);
+    const customerExists = await assertCustomerExists(supabase, customerId, branchId);
     if (!customerExists) {
       return { success: false, error: "العميل غير موجود" };
     }
@@ -573,10 +613,12 @@ export async function updateCustomer(
     if (updateData.notes !== undefined)
       updateData.notes = (updateData.notes as string)?.trim() || null;
 
-    const { data, error } = await supabase
+    let updateQuery = supabase
       .from("customers")
       .update(updateData)
-      .eq("id", customerId)
+      .eq("id", customerId);
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+    const { data, error } = await updateQuery
       .select(
         "id, full_name, phone, email, source, referred_by_dealer_id, notes, is_active, created_at, updated_at"
       )
@@ -592,7 +634,7 @@ export async function updateCustomer(
 
     await writeAuditLog(user.id, "customer_updated", "customers", customerId, {
       updated_fields: Object.keys(updateData),
-    });
+    }, branchId);
 
     return { success: true, customer: data };
   } catch (e) {
@@ -614,6 +656,7 @@ export async function softDeleteCustomer(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "delete");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(customerId)) {
       return { success: false, error: "معرف العميل غير صحيح" };
@@ -622,15 +665,17 @@ export async function softDeleteCustomer(
     const supabase = await createClient();
 
     // Object-level: verify customer exists before deactivation
-    const customerExists = await assertCustomerExists(supabase, customerId);
+    const customerExists = await assertCustomerExists(supabase, customerId, branchId);
     if (!customerExists) {
       return { success: false, error: "العميل غير موجود" };
     }
 
-    const { error } = await supabase
+    let deleteQuery = supabase
       .from("customers")
       .update({ is_active: false })
       .eq("id", customerId);
+    if (branchId) deleteQuery = deleteQuery.eq("branch_id", branchId);
+    const { error } = await deleteQuery;
 
     if (error) {
       console.error("softDeleteCustomer DB error:", error.message);
@@ -642,7 +687,8 @@ export async function softDeleteCustomer(
       "customer_deactivated",
       "customers",
       customerId,
-      {}
+      {},
+      branchId
     );
 
     return { success: true };
@@ -672,6 +718,7 @@ export async function getVehicles(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "vehicles", "read");
+    const branchId = branchScope(user);
 
     const supabase = await createClient();
     const { page: p, per_page: pp, from, to } = parsePagination(page, per_page);
@@ -682,6 +729,10 @@ export async function getVehicles(
         "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at, customers(id, full_name, phone)",
         { count: "exact" }
       );
+
+    if (branchId) {
+      query = query.eq("branch_id", branchId);
+    }
 
     if (filters.search) {
       const s = sanitizeSearch(filters.search);
@@ -758,19 +809,21 @@ export async function getVehicle(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "vehicles", "read");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(vehicleId)) {
       return null;
     }
 
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("vehicles")
       .select(
         "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at, customers(id, full_name, phone, email, source, is_active)"
       )
-      .eq("id", vehicleId)
-      .single();
+      .eq("id", vehicleId);
+    if (branchId) query = query.eq("branch_id", branchId);
+    const { data, error } = await query.single();
 
     if (error || !data) {
       return null;
@@ -798,6 +851,7 @@ export async function getVehicleWithHistory(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "vehicles", "read");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(vehicleId)) {
       return empty;
@@ -805,20 +859,27 @@ export async function getVehicleWithHistory(
 
     const supabase = await createClient();
 
+    let vehicleQuery = supabase
+      .from("vehicles")
+      .select(
+        "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at, customers(id, full_name, phone, email, source, is_active)"
+      )
+      .eq("id", vehicleId);
+    let bookingsQuery = supabase
+      .from("bookings")
+      .select(
+        "id, customer_id, vehicle_id, service_id, status, preferred_date, preferred_time, customer_notes, admin_notes, source, created_by, created_at, updated_at, services(name)"
+      )
+      .eq("vehicle_id", vehicleId);
+
+    if (branchId) {
+      vehicleQuery = vehicleQuery.eq("branch_id", branchId);
+      bookingsQuery = bookingsQuery.eq("branch_id", branchId);
+    }
+
     const [vehicleRes, bookingsRes] = await Promise.all([
-      supabase
-        .from("vehicles")
-        .select(
-          "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at, customers(id, full_name, phone, email, source, is_active)"
-        )
-        .eq("id", vehicleId)
-        .single(),
-      supabase
-        .from("bookings")
-        .select(
-          "id, customer_id, vehicle_id, service_id, status, preferred_date, preferred_time, customer_notes, admin_notes, source, created_by, created_at, updated_at, services(name)"
-        )
-        .eq("vehicle_id", vehicleId)
+      vehicleQuery.single(),
+      bookingsQuery
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
@@ -833,13 +894,16 @@ export async function getVehicleWithHistory(
 
     let historyData: BookingStatusHistory[] = [];
     if (bookingIds.length > 0) {
-      const { data: histRes } = await supabase
+      let historyQuery = supabase
         .from("booking_status_history")
         .select(
           "id, booking_id, old_status, new_status, changed_by, notes, created_at"
         )
-        .in("booking_id", bookingIds)
-        .order("created_at", { ascending: false });
+        .in("booking_id", bookingIds);
+      if (branchId) historyQuery = historyQuery.eq("branch_id", branchId);
+      const { data: histRes } = await historyQuery.order("created_at", {
+        ascending: false,
+      });
       historyData = (histRes || []) as BookingStatusHistory[];
     }
 
@@ -879,6 +943,7 @@ export async function createVehicle(input: {
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "vehicles", "create");
+    const branchId = branchScope(user);
 
     const validationError = validateVehicleInput(input);
     if (validationError) {
@@ -896,7 +961,8 @@ export async function createVehicle(input: {
     // Object-level: verify the target customer exists and is accessible
     const customerExists = await assertCustomerExists(
       supabase,
-      input.customer_id
+      input.customer_id,
+      branchId
     );
     if (!customerExists) {
       return { success: false, error: "العميل غير موجود" };
@@ -915,6 +981,7 @@ export async function createVehicle(input: {
         notes: input.notes?.trim() || null,
         is_active: true,
         status: "confirmed",
+        branch_id: branchId,
       })
       .select(
         "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at"
@@ -936,7 +1003,7 @@ export async function createVehicle(input: {
       make: data.make,
       model: data.model,
       customer_id: input.customer_id,
-    });
+    }, branchId);
 
     return { success: true, vehicle: data };
   } catch (e) {
@@ -968,6 +1035,7 @@ export async function updateVehicle(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "vehicles", "update");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(vehicleId)) {
       return { success: false, error: "معرف السيارة غير صحيح" };
@@ -988,7 +1056,7 @@ export async function updateVehicle(
     const supabase = await createClient();
 
     // Object-level: verify vehicle exists before update
-    const vehicleCheck = await assertVehicleExists(supabase, vehicleId);
+    const vehicleCheck = await assertVehicleExists(supabase, vehicleId, branchId);
     if (!vehicleCheck.exists) {
       return { success: false, error: "السيارة غير موجودة" };
     }
@@ -1040,10 +1108,12 @@ export async function updateVehicle(
     if (updateData.notes !== undefined)
       updateData.notes = (updateData.notes as string)?.trim() || null;
 
-    const { data, error } = await supabase
+    let updateQuery = supabase
       .from("vehicles")
       .update(updateData)
-      .eq("id", vehicleId)
+      .eq("id", vehicleId);
+    if (branchId) updateQuery = updateQuery.eq("branch_id", branchId);
+    const { data, error } = await updateQuery
       .select(
         "id, customer_id, make, model, year, color, plate_number, vin, notes, is_active, created_at, updated_at"
       )
@@ -1062,7 +1132,7 @@ export async function updateVehicle(
 
     await writeAuditLog(user.id, "vehicle_updated", "vehicles", vehicleId, {
       updated_fields: Object.keys(updateData),
-    });
+    }, branchId);
 
     return { success: true, vehicle: data };
   } catch (e) {
@@ -1084,6 +1154,7 @@ export async function softDeleteVehicle(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "vehicles", "delete");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(vehicleId)) {
       return { success: false, error: "معرف السيارة غير صحيح" };
@@ -1092,15 +1163,17 @@ export async function softDeleteVehicle(
     const supabase = await createClient();
 
     // Object-level: verify vehicle exists before deactivation
-    const vehicleCheck = await assertVehicleExists(supabase, vehicleId);
+    const vehicleCheck = await assertVehicleExists(supabase, vehicleId, branchId);
     if (!vehicleCheck.exists) {
       return { success: false, error: "السيارة غير موجودة" };
     }
 
-    const { error } = await supabase
+    let deleteQuery = supabase
       .from("vehicles")
       .update({ is_active: false })
       .eq("id", vehicleId);
+    if (branchId) deleteQuery = deleteQuery.eq("branch_id", branchId);
+    const { error } = await deleteQuery;
 
     if (error) {
       console.error("softDeleteVehicle DB error:", error.message);
@@ -1112,7 +1185,8 @@ export async function softDeleteVehicle(
       "vehicle_deactivated",
       "vehicles",
       vehicleId,
-      {}
+      {},
+      branchId
     );
 
     return { success: true };
@@ -1139,6 +1213,7 @@ export async function getCustomerNotes(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "read");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(customerId)) {
       return [];
@@ -1147,16 +1222,19 @@ export async function getCustomerNotes(
     const supabase = await createClient();
 
     // Object-level: verify customer exists before reading notes
-    const customerExists = await assertCustomerExists(supabase, customerId);
+    const customerExists = await assertCustomerExists(supabase, customerId, branchId);
     if (!customerExists) {
       return [];
     }
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("customer_notes")
       .select("id, customer_id, content, created_by, created_at")
-      .eq("customer_id", customerId)
-      .order("created_at", { ascending: false });
+      .eq("customer_id", customerId);
+    if (branchId) query = query.eq("branch_id", branchId);
+    const { data, error } = await query.order("created_at", {
+      ascending: false,
+    });
 
     if (error) {
       console.error("getCustomerNotes error:", error.message);
@@ -1180,6 +1258,7 @@ export async function createCustomerNote(input: {
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "create");
+    const branchId = branchScope(user);
 
     if (!input.content || input.content.trim().length < 1) {
       return { success: false, error: "المحتوى مطلوب" };
@@ -1199,7 +1278,8 @@ export async function createCustomerNote(input: {
     // Object-level: verify customer exists before creating note
     const customerExists = await assertCustomerExists(
       supabase,
-      input.customer_id
+      input.customer_id,
+      branchId
     );
     if (!customerExists) {
       return { success: false, error: "العميل غير موجود" };
@@ -1211,6 +1291,7 @@ export async function createCustomerNote(input: {
         customer_id: input.customer_id,
         content: input.content.trim(),
         created_by: user.id,
+        branch_id: branchId,
       })
       .select("id, customer_id, content, created_by, created_at")
       .single();
@@ -1225,7 +1306,8 @@ export async function createCustomerNote(input: {
       "customer_note_created",
       "customer_notes",
       data.id,
-      { customer_id: input.customer_id }
+      { customer_id: input.customer_id },
+      branchId
     );
 
     return { success: true, note: data };
@@ -1248,6 +1330,7 @@ export async function deleteCustomerNote(
   try {
     const user = await requireAuth();
     await requirePermission(user.id, "customers", "delete");
+    const branchId = branchScope(user);
 
     if (!isValidUUID(noteId)) {
       return { success: false, error: "معرف الملاحظة غير صحيح" };
@@ -1256,11 +1339,12 @@ export async function deleteCustomerNote(
     const supabase = await createClient();
 
     // Object-level: load the note first to verify it exists and get its customer_id
-    const { data: noteData, error: noteError } = await supabase
+    let noteQuery = supabase
       .from("customer_notes")
       .select("id, customer_id")
-      .eq("id", noteId)
-      .single();
+      .eq("id", noteId);
+    if (branchId) noteQuery = noteQuery.eq("branch_id", branchId);
+    const { data: noteData, error: noteError } = await noteQuery.single();
 
     if (noteError || !noteData) {
       return { success: false, error: "الملاحظة غير موجودة" };
@@ -1269,7 +1353,8 @@ export async function deleteCustomerNote(
     // Verify the user can access the parent customer
     const customerExists = await assertCustomerExists(
       supabase,
-      noteData.customer_id
+      noteData.customer_id,
+      branchId
     );
     if (!customerExists) {
       return { success: false, error: "العميل غير موجود" };
@@ -1277,11 +1362,12 @@ export async function deleteCustomerNote(
 
     // `error === null` is not enough: a missing RLS DELETE policy answers
     // "0 rows, no error". Only a returned row proves the deletion happened.
-    const { data: deleted, error } = await supabase
+    let deleteQuery = supabase
       .from("customer_notes")
       .delete()
-      .eq("id", noteId)
-      .select("id");
+      .eq("id", noteId);
+    if (branchId) deleteQuery = deleteQuery.eq("branch_id", branchId);
+    const { data: deleted, error } = await deleteQuery.select("id");
 
     if (error) {
       console.error("deleteCustomerNote DB error:", error.message);
@@ -1298,7 +1384,8 @@ export async function deleteCustomerNote(
       "customer_note_deleted",
       "customer_notes",
       noteId,
-      { customer_id: noteData.customer_id }
+      { customer_id: noteData.customer_id },
+      branchId
     );
 
     return { success: true };

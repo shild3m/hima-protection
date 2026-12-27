@@ -5,6 +5,7 @@ import { timingSafeEqual } from 'crypto'
 import { createClient } from '@/utils/supabase/server'
 import { getSupabaseAdmin, requireAuth } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
+import { branchScope } from '@/lib/branch'
 
 const PAGE_SIZE = 20
 const MAX_PAGE_SIZE = 50
@@ -69,6 +70,7 @@ export async function getCustomers(
   const size = validatePageSize(pageSize)
   const from = (currentPage - 1) * size
   const to = from + size - 1
+  const branchId = branchScope(user)
 
   try {
     const supabase = await createClient()
@@ -77,6 +79,8 @@ export async function getCustomers(
       .select('*', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(from, to)
+
+    if (branchId) query = query.eq('branch_id', branchId)
 
     if (status === 'active' || status === 'inactive') {
       query = query.eq('is_active', status === 'active')
@@ -122,13 +126,17 @@ export async function getCustomerOptions() {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('customers')
       .select('id, full_name, phone, is_active')
       .order('full_name', { ascending: true })
       .limit(1000)
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query
 
     if (error) {
       console.error('Get customer options error:', error)
@@ -147,13 +155,16 @@ export async function getCustomer(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('customers')
       .select('*')
       .eq('id', id)
-      .single()
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query.single()
 
     if (error || !data) {
       return { success: false as const, error: 'العميل غير موجود' }
@@ -171,13 +182,17 @@ export async function getCustomerVehicles(customerId: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
-    const { data, error } = await supabase
+    let query = supabase
       .from('vehicles')
       .select('*')
       .eq('customer_id', customerId)
       .order('created_at', { ascending: false })
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data, error } = await query
 
     if (error) {
       console.error('Get customer vehicles error:', error)
@@ -196,16 +211,19 @@ export async function createCustomer(input: CustomerInput) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const validated = CustomerSchema.parse(input)
     const supabase = await createClient()
     const normalizedPhone = normalizePhone(validated.phone)
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('customers')
       .select('id, full_name')
       .eq('phone', normalizedPhone)
-      .maybeSingle()
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (existing) {
       return { success: false as const, error: `عميل بنفس رقم الجوال موجود بالفعل (${existing.full_name})` }
@@ -220,6 +238,7 @@ export async function createCustomer(input: CustomerInput) {
         source: validated.source || null,
         notes: validated.notes || null,
         is_active: validated.is_active,
+        branch_id: branchId,
       })
       .select()
       .single()
@@ -235,6 +254,7 @@ export async function createCustomer(input: CustomerInput) {
       resourceType: 'customers',
       resourceId: data.id,
       newValues: { full_name: data.full_name, source: data.source, is_active: data.is_active },
+      branchId: data.branch_id,
     })
 
     return { success: true as const, data }
@@ -249,14 +269,17 @@ export async function updateCustomer(id: string, input: Partial<CustomerInput>) 
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('customers')
-      .select('id, full_name, phone, email, source, notes, is_active')
+      .select('id, full_name, phone, email, source, notes, is_active, branch_id')
       .eq('id', id)
-      .maybeSingle()
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'العميل غير موجود' }
@@ -268,12 +291,13 @@ export async function updateCustomer(id: string, input: Partial<CustomerInput>) 
     if (validated.full_name !== undefined) updateData.full_name = validated.full_name.trim()
     if (validated.phone !== undefined) {
       const normalizedPhone = normalizePhone(validated.phone)
-      const { data: phoneConflict } = await supabase
+      let conflictQuery = supabase
         .from('customers')
         .select('id')
         .eq('phone', normalizedPhone)
         .neq('id', id)
-        .maybeSingle()
+      if (branchId) conflictQuery = conflictQuery.eq('branch_id', branchId)
+      const { data: phoneConflict } = await conflictQuery.maybeSingle()
 
       if (phoneConflict) {
         return { success: false as const, error: 'رقم الجوال مستخدم بالفعل بعميل آخر' }
@@ -317,6 +341,7 @@ export async function updateCustomer(id: string, input: Partial<CustomerInput>) 
       resourceId: id,
       oldValues: Object.keys(oldValues).length > 0 ? oldValues : undefined,
       newValues: Object.keys(newValues).length > 0 ? newValues : undefined,
+      branchId: existing.branch_id,
     })
 
     return { success: true as const, data }
@@ -331,14 +356,17 @@ export async function toggleCustomerStatus(id: string) {
     return { success: false as const, error: 'غير مصرح' }
   }
 
+  const branchId = branchScope(user)
+
   try {
     const supabase = await createClient()
 
-    const { data: existing } = await supabase
+    let existingQuery = supabase
       .from('customers')
-      .select('id, is_active')
+      .select('id, is_active, branch_id')
       .eq('id', id)
-      .maybeSingle()
+    if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
+    const { data: existing } = await existingQuery.maybeSingle()
 
     if (!existing) {
       return { success: false as const, error: 'العميل غير موجود' }
@@ -365,6 +393,7 @@ export async function toggleCustomerStatus(id: string) {
       resourceId: id,
       oldValues: { is_active: existing.is_active },
       newValues: { is_active: newStatus },
+      branchId: existing.branch_id,
     })
 
     return { success: true as const, data }
@@ -434,6 +463,8 @@ export async function deleteCustomerSecure(id: string, tokenHash: string) {
     return { success: false as const, error: 'الرمز الخاص غير صحيح' }
   }
 
+  const branchId = branchScope(user)
+
   const attempt = checkDeleteAttempts(user.auth_user_id)
   if (!attempt.ok) {
     return { success: false as const, error: attempt.error }
@@ -454,11 +485,12 @@ export async function deleteCustomerSecure(id: string, tokenHash: string) {
     }
     clearDeleteAttempts(user.auth_user_id)
 
-    const { data: customer } = await admin
+    let customerQuery = admin
       .from('customers')
-      .select('id, full_name, phone, is_active')
+      .select('id, full_name, phone, is_active, branch_id')
       .eq('id', id)
-      .maybeSingle()
+    if (branchId) customerQuery = customerQuery.eq('branch_id', branchId)
+    const { data: customer } = await customerQuery.maybeSingle()
 
     if (!customer) {
       return { success: false as const, error: 'العميل غير موجود' }
@@ -610,6 +642,7 @@ export async function deleteCustomerSecure(id: string, tokenHash: string) {
       resourceId: id,
       oldValues: { full_name: customer.full_name, phone: customer.phone },
       newValues: { ...deleted, keptVehicles: keptVehicleCount },
+      branchId: customer.branch_id,
     })
 
     return { success: true as const, deleted, keptVehicles: keptVehicleCount }
