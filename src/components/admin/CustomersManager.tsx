@@ -6,6 +6,7 @@ import { CustomerForm } from '@/components/admin/CustomerForm'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import SaudiPlate from '@/components/ui/SaudiPlate'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaUsers,
  FaSearch,
@@ -507,7 +508,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  <span className="w-1 h-1 rounded-full bg-[#E7E8EA]"></span>
  <span className="flex items-center gap-1">
  <FaCalendarAlt className="text-[#7C3AED]/60 text-[10px]" />
- {new Date(customer.created_at).toLocaleDateString('en-GB')}
+ <DateDisplay date={customer.created_at} />
  </span>
  </div>
  </div>
@@ -655,7 +656,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  </span>
  </div>
  <p className="text-[11px] text-[#62666D] font-medium mt-1">
- عميل منذ {new Date(viewingCustomer.created_at).toLocaleDateString('en-GB')}
+ عميل منذ <DateDisplay date={viewingCustomer.created_at} />
  </p>
  </div>
  </div>
@@ -697,7 +698,7 @@ export default function CustomersManager({ initialCustomers, initialPagination }
  </span>
  <div className="min-w-0">
  <p className="text-[10px] font-bold text-[#9A9DA3]">تاريخ التسجيل</p>
- <p className="text-xs font-bold text-[#111214] mt-0.5">{new Date(viewingCustomer.created_at).toLocaleDateString('en-GB')}</p>
+ <p className="text-xs font-bold text-[#111214] mt-0.5"><DateDisplay date={viewingCustomer.created_at} /></p>
  </div>
  </div>
 

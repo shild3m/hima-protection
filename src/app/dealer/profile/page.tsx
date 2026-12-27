@@ -12,6 +12,7 @@ import {
   FaEdit,
 } from "react-icons/fa";
 import { createClient } from "@supabase/supabase-js";
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const URL = "https://nzspowfxwntxfievmmxq.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56c3Bvd2Z4d250eGZpZXZtbXhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2ODIwMjcsImV4cCI6MjEwMzI1ODAyN30.8TkXc9WFmr-HUpbkDszYovlrlyAZzZzbMJq9TvGptmo";
@@ -213,7 +214,7 @@ export default function DealerProfilePage() {
             <InfoRow icon={<FaPhone />} label="الهاتف" value={dealer.phone} />
             <InfoRow icon={<FaEnvelope />} label="البريد" value={dealer.email || "—"} />
             <InfoRow icon={<FaMapMarkerAlt />} label="العنوان" value={dealer.address || "—"} />
-            <InfoRow icon={<FaBuilding />} label="تاريخ الانضمام" value={new Date(dealer.created_at).toLocaleDateString("en-GB")} />
+            <InfoRow icon={<FaBuilding />} label="تاريخ الانضمام" value={<DateDisplay date={dealer.created_at} />} />
           </div>
         )}
       </div>
@@ -221,7 +222,7 @@ export default function DealerProfilePage() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <div className="w-8 h-8 bg-[#F1F2F3] rounded-lg flex items-center justify-center text-[#62666D]">{icon}</div>

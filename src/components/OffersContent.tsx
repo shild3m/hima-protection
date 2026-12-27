@@ -4,6 +4,7 @@ import { FaWhatsapp, FaTag } from "react-icons/fa";
 import { useContact } from "@/components/ContactProvider";
 import { toWaHref } from "@/lib/contact-info";
 import type { OfferWithService } from "@/lib/types";
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const OFFER_TYPE_LABELS: Record<string, string> = {
   fixed_discount: "خصم ثابت",
@@ -112,8 +113,8 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
                     )}
                     {offer.start_date && offer.end_date && (
                       <div className="text-center mb-4 text-xs text-[#6B6B80]">
-                        من {new Date(offer.start_date).toLocaleDateString("en-GB")} إلى{" "}
-                        {new Date(offer.end_date).toLocaleDateString("en-GB")}
+                        من <DateDisplay date={offer.start_date} /> إلى{" "}
+                        <DateDisplay date={offer.end_date} />
                       </div>
                     )}
                     <a

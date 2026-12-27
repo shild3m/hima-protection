@@ -24,6 +24,7 @@ import {
 import type { DealerReferralSummary, DealerReferralCustomer } from '@/app/actions/referral'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 
 type ReferralStatus = 'created' | 'contacted' | 'redeemed' | 'expired' | 'cancelled' | 'completed'
 
@@ -374,7 +375,7 @@ export default function ReferralsManager() {
                                 ) : <span className="text-[#9A9DA3]">—</span>}
                               </td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">{statusBadge(c.status as ReferralStatus)}</td>
-                              <td className="text-center px-3 py-2.5 text-[#62666D] whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
+                              <td className="text-center px-3 py-2.5 text-[#62666D] whitespace-nowrap"><DateDisplay date={c.created_at} /></td>
                               <td className="text-center px-3 py-2.5 whitespace-nowrap">
                                 <button
                                   onClick={() => openDetails({ ...c, dealer_id: p.id, redeemed_at: null, completed_at: null, dealer: { business_name: p.business_name }, referral_services: [] } as ReferralRow)}
@@ -418,8 +419,8 @@ export default function ReferralsManager() {
             <div className="p-6 space-y-5 overflow-y-auto max-h-[calc(85vh-88px)]">
               <div className="flex flex-wrap items-center gap-2">
                 {statusBadge(selected.status)}
-                <span className="text-[11px] text-[#9A9DA3]">أنشئت: {new Date(selected.created_at).toLocaleDateString('en-GB')}</span>
-                {selected.redeemed_at && <span className="text-[11px] text-[#059669] font-bold">استُخدمت: {new Date(selected.redeemed_at).toLocaleDateString('en-GB')}</span>}
+                <span className="text-[11px] text-[#9A9DA3]">أنشئت: <DateDisplay date={selected.created_at} /></span>
+                {selected.redeemed_at && <span className="text-[11px] text-[#059669] font-bold">استُخدمت: <DateDisplay date={selected.redeemed_at} /></span>}
                 {loadingDetails && <FaSpinner className="animate-spin text-[#DC2626] text-xs" />}
               </div>
 
@@ -430,7 +431,7 @@ export default function ReferralsManager() {
                 <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="السيارة" value={[selected.car_make, selected.car_model, selected.car_year, selected.car_color].filter(Boolean).join(' ') || '—'} />
                 {selected.vin && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="الرقم التسلسلي" value={selected.vin} ltr />}
                 {selected.size && <InfoRow icon={<FaCar className="text-[#7C3AED] text-[11px]" />} label="حجم السيارة" value={sizeLabel(selected.size) || selected.size} />}
-                <InfoRow icon={<FaCalendarAlt className="text-[#D97706] text-[11px]" />} label="تاريخ الإنشاء" value={new Date(selected.created_at).toLocaleDateString('en-GB')} />
+                <InfoRow icon={<FaCalendarAlt className="text-[#D97706] text-[11px]" />} label="تاريخ الإنشاء" value=<DateDisplay date={selected.created_at} /> />
                 <InfoRow icon={<FaHandshake className="text-[#0891B2] text-[11px]" />} label="عدد الخدمات" value={String(selected.referral_services?.length || 0)} />
               </div>
 
@@ -462,7 +463,7 @@ export default function ReferralsManager() {
   )
 }
 
-function InfoRow({ icon, label, value, ltr }: { icon: React.ReactNode; label: string; value: string; ltr?: boolean }) {
+function InfoRow({ icon, label, value, ltr }: { icon: React.ReactNode; label: string; value: React.ReactNode; ltr?: boolean }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] px-3.5 py-3">
       <span className="w-8 h-8 rounded-lg bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0">{icon}</span>

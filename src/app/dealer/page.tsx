@@ -14,6 +14,7 @@ import {
   FaArrowLeft,
 } from "react-icons/fa";
 import { createClient } from "@supabase/supabase-js";
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const URL = "https://nzspowfxwntxfievmmxq.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56c3Bvd2Z4d250eGZpZXZtbXhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc2ODIwMjcsImV4cCI6MjEwMzI1ODAyN30.8TkXc9WFmr-HUpbkDszYovlrlyAZzZzbMJq9TvGptmo";
@@ -278,7 +279,7 @@ export default function DealerDashboardPage() {
             </div>
             <div>
               <div className="text-xs text-[#62666D]">تاريخ الانضمام</div>
-              <div className="text-[#111214]">{new Date(dealer.created_at).toLocaleDateString("en-GB")}</div>
+              <div className="text-[#111214]"><DateDisplay date={dealer.created_at} /></div>
             </div>
           </div>
         </div>

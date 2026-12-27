@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { requireAuth } from '@/lib/auth'
 import PrintButton from '@/components/PrintButton'
+import DateDisplay from '@/components/ui/DateDisplay'
 
 export const metadata = {
   title: 'طباعة الفاتورة',
@@ -137,7 +138,7 @@ export default async function InvoicePrintPage({ params }: { params: { id: strin
                 <div className="text-[#9CA3AF]">لا توجد دفعات</div>
               )}
               {invoice.notes && <div className="pt-2 text-[#62666D]">ملاحظات: {invoice.notes}</div>}
-              <div className="pt-2 text-[#9CA3AF]">بتاريخ: {new Date(invoice.created_at).toLocaleDateString('ar-SA')}</div>
+              <div className="pt-2 text-[#9CA3AF]">بتاريخ: <DateDisplay date={invoice.created_at} /></div>
             </div>
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between border-b border-[#F1F2F3] pb-1.5">

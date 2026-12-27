@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { FaBell, FaCheck, FaCheckDouble, FaTimes, FaSpinner, FaInbox } from 'react-icons/fa'
 import type { Notification } from '@/lib/types'
+import DateDisplay from '@/components/ui/DateDisplay'
 
 interface NotificationDropdownProps {
   className?: string
@@ -155,10 +156,7 @@ export default function NotificationDropdown({ className = '', initialUnreadCoun
                           <p className="text-[#62666D] text-xs mt-0.5 truncate">{n.message}</p>
                         )}
                         <p className="text-[#62666D] text-[10px] mt-1">
-                          {new Date(n.created_at).toLocaleDateString('en-GB', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          <DateDisplay date={n.created_at} withTime />
                         </p>
                       </div>
                       {!n.is_read && (

@@ -7,6 +7,7 @@ import type { VehicleHistoryRow, VehicleHistorySummary } from '@/app/actions/veh
 import SaudiPlate from '@/components/ui/SaudiPlate'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaCar,
  FaSearch,
@@ -559,7 +560,7 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  </span>
  </div>
  <p className="text-[11px] text-[#62666D] font-medium mt-1">
- مسجلة منذ {new Date(viewingVehicle.created_at).toLocaleDateString('en-GB')}
+ مسجلة منذ <DateDisplay date={viewingVehicle.created_at} />
  </p>
  </div>
  </div>
@@ -761,10 +762,10 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  {/* Dates */}
  <div className="border-t border-[#E7E8EA] pt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[10px] font-medium text-[#9A9DA3]">
  <span>
- تاريخ الإنشاء: <span className="font-bold text-[#62666D]">{new Date(viewingVehicle.created_at).toLocaleDateString('en-GB')}</span>
+ تاريخ الإنشاء: <span className="font-bold text-[#62666D]"><DateDisplay date={viewingVehicle.created_at} /></span>
  </span>
  <span>
- آخر تحديث: <span className="font-bold text-[#62666D]">{new Date(viewingVehicle.updated_at).toLocaleDateString('en-GB')}</span>
+ آخر تحديث: <span className="font-bold text-[#62666D]"><DateDisplay date={viewingVehicle.updated_at} /></span>
  </span>
  </div>
  </div>

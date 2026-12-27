@@ -18,6 +18,7 @@ import {
 import { getDealer, updateDealer, activateDealer, softDeleteDealer } from "@/app/actions/dealer";
 import type { Dealer } from "@/lib/types";
 import SelectList from '@/components/ui/SelectList';
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const STATUS_LABELS: Record<string, string> = {
   active: "نشط",
@@ -288,7 +289,7 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
             <div className="space-y-4">
               <InfoRow icon={<FaBuilding />} label="النوع" value={dealer.commission_type === "fixed" ? "ثابت" : "نسبة"} />
               <InfoRow icon={<FaBuilding />} label="القيمة" value={String(dealer.commission_value)} />
-              <InfoRow icon={<FaBuilding />} label="أنشئ في" value={new Date(dealer.created_at).toLocaleDateString("en-GB")} />
+              <InfoRow icon={<FaBuilding />} label="أنشئ في" value=<DateDisplay date={dealer.created_at} /> />
             </div>
             {dealer.notes && (
               <div className="sm:col-span-2">
@@ -311,7 +312,7 @@ export default function DealerDetailPage({ params }: { params: Promise<{ id: str
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <div className="w-8 h-8 bg-[#F1F2F3] rounded-lg flex items-center justify-center text-[#62666D]">

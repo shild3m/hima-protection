@@ -9,6 +9,7 @@ import SaudiPlate from '@/components/ui/SaudiPlate'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaCalendarAlt,
  FaSearch,
@@ -1447,12 +1448,12 @@ return (
 {(booking.status === 'new' && !booking.created_by_name && booking.preferred_date) ? (
    <span className="flex items-center gap-1 rounded-lg bg-[#FFF5F5] border border-[#FECACA] px-2 py-0.5 font-black text-[11px] text-[#DC2626]">
    <FaCalendarAlt className="text-[10px]" />
-   الزيارة المفضلة: {new Date(booking.preferred_date).toLocaleDateString('en-GB')}
+   الزيارة المفضلة: <DateDisplay date={booking.preferred_date} />
    </span>
    ) : (
    <span className="flex items-center gap-1.5 font-bold">
    <FaClock className="text-[#62666D] text-[10px]" />
-   {new Date(booking.created_at).toLocaleDateString('en-GB')}
+   <DateDisplay date={booking.created_at} />
    </span>
    )}
   {(booking.referral || booking.source === 'referral') && (
@@ -1690,7 +1691,7 @@ return (
   </span>
   </div>
   <p className="text-[11px] text-[#62666D] font-medium mt-1 truncate">
-  {viewingBooking.service_name_snapshot || viewingBooking.service?.name || 'خدمة'}، حجز بتاريخ {new Date(viewingBooking.created_at).toLocaleDateString('en-GB')}
+  {viewingBooking.service_name_snapshot || viewingBooking.service?.name || 'خدمة'}، حجز بتاريخ <DateDisplay date={viewingBooking.created_at} />
   </p>
   </div>
   </div>
@@ -1791,7 +1792,7 @@ return (
 {viewingBooking.status === 'new' && !viewingBooking.created_by_name && viewingBooking.preferred_date && (
   <div className="flex justify-between text-[16px]">
   <span className="text-[#4B4F55] font-bold">تاريخ الزيارة المفضل:</span>
-  <span className="text-[#111214] font-bold">{new Date(viewingBooking.preferred_date).toLocaleDateString('en-GB')}</span>
+  <span className="text-[#111214] font-bold"><DateDisplay date={viewingBooking.preferred_date} /></span>
   </div>
   )}
  {viewingBooking.preferred_time && (
@@ -1840,7 +1841,7 @@ return (
   )}
  <div className="flex justify-between text-[16px]">
  <span className="text-[#4B4F55] font-bold">تاريخ الإنشاء:</span>
- <span className="text-[#111214] font-bold">{new Date(viewingBooking.created_at).toLocaleDateString('en-GB')}</span>
+ <span className="text-[#111214] font-bold"><DateDisplay date={viewingBooking.created_at} /></span>
  </div>
  {viewingBooking.customer_notes && (
  <div className="text-sm pt-1 border-t border-[#F1F2F3]">
@@ -1900,7 +1901,7 @@ return (
   ))}
   <div className="flex justify-between text-[16px] px-1">
   <span className="text-[#4B4F55] font-bold">تاريخ الخدمة:</span>
-  <span className="text-[#111214] font-bold">{new Date((viewingBooking.warranty_start_date || viewingBooking.service_date || viewingBooking.created_at.slice(0, 10))).toLocaleDateString('en-GB')}</span>
+  <span className="text-[#111214] font-bold"><DateDisplay date={(viewingBooking.warranty_start_date || viewingBooking.service_date || viewingBooking.created_at.slice(0, 10))} /></span>
   </div>
 
   <div className="border-t border-[#F1F2F3] pt-3">
@@ -2023,7 +2024,7 @@ return (
   <div className="mt-1.5 px-1">
   {viewingBooking.warranty_start_date && viewingBooking.warranty_end_date ? (
   <span className="text-[#111214] font-bold text-[15px]">
-  من {new Date(viewingBooking.warranty_start_date).toLocaleDateString('en-GB')} إلى {new Date(viewingBooking.warranty_end_date).toLocaleDateString('en-GB')}
+  من <DateDisplay date={viewingBooking.warranty_start_date} /> إلى <DateDisplay date={viewingBooking.warranty_end_date} />
   </span>
   ) : (
   <span className="text-[#62666D] text-sm font-medium">لا يوجد ضمان مسجل لهذا الحجز{canManage ? '، اضغط تعديل لإضافته' : ''}</span>

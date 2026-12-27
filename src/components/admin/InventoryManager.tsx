@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaSpinner, FaBoxOpen, FaChevronRight, FaChevronLeft, FaCheckCircle,
  FaExclamationTriangle, FaTimes, FaPlus, FaMinus, FaFilter, FaHistory, FaSearch,
@@ -329,7 +330,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  {latest.quantity > 0 ? '+' : ''}{latest.quantity}
  </span>
  </div>
- <div className="text-[#62666D] text-[11px] mt-1">{new Date(latest.created_at).toLocaleDateString('en-GB')}</div>
+ <div className="text-[#62666D] text-[11px] mt-1"><DateDisplay date={latest.created_at} /></div>
  </>
  ) : (
  <span className="text-[#62666D] text-xs">لا توجد حركات</span>
@@ -410,7 +411,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  {m.quantity > 0 ? '+' : ''}{m.quantity}
  </span>
  </td>
- <td className="px-4 py-3 text-[#111214] text-xs whitespace-nowrap">{new Date(m.created_at).toLocaleDateString('en-GB')}</td>
+ <td className="px-4 py-3 text-[#111214] text-xs whitespace-nowrap"><DateDisplay date={m.created_at} /></td>
  <td className="px-4 py-3 text-[#62666D] text-xs max-w-[220px] truncate" title={m.notes || undefined}>{m.notes || '—'}</td>
  </tr>
  )

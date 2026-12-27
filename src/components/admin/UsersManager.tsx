@@ -6,6 +6,7 @@ import SelectList from '@/components/ui/SelectList'
 import { passwordChecks as passwordChecksShared } from '@/lib/password-rules'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaSearch,
  FaSpinner,
@@ -379,7 +380,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  )}
  </td>
  <td className="px-4 py-3 text-[#62666D] text-xs">
- {new Date(s.created_at).toLocaleDateString('en-GB')}
+ <DateDisplay date={s.created_at} />
  </td>
  <td className="px-4 py-3">
  <div className="flex items-center gap-1">

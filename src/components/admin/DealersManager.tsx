@@ -7,6 +7,7 @@ import { formatSaudiPhoneInput, isValidSaudiPhone } from '@/lib/phone'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
   FaSearch,
   FaEye,
@@ -342,7 +343,7 @@ export default function DealersManager({ initialDealers }: {
                     <td className="px-4 py-3">{statusBadge(dealer.status)}</td>
                     <td className="px-4 py-3 text-[#111214]">{dealer.referral_count || 0}</td>
                     <td className="px-4 py-3 text-[#62666D] text-xs">
-                      {new Date(dealer.created_at).toLocaleDateString('en-GB')}
+                      <DateDisplay date={dealer.created_at} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1">
@@ -422,7 +423,7 @@ export default function DealersManager({ initialDealers }: {
                     {statusBadge(selectedDealer.status)}
                   </div>
                   <p className="text-[11px] text-[#62666D] font-medium mt-1">
-                    وكيل منذ {new Date(selectedDealer.created_at).toLocaleDateString('en-GB')}
+                    وكيل منذ <DateDisplay date={selectedDealer.created_at} />
                   </p>
                 </div>
               </div>
@@ -470,7 +471,7 @@ export default function DealersManager({ initialDealers }: {
                     </span>
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold text-[#9A9DA3]">تاريخ الانضمام</p>
-                      <p className="text-xs font-bold text-[#111214] mt-0.5">{new Date(selectedDealer.created_at).toLocaleDateString('en-GB')}</p>
+                      <p className="text-xs font-bold text-[#111214] mt-0.5"><DateDisplay date={selectedDealer.created_at} /></p>
                     </div>
                   </div>
                 </div>
@@ -527,7 +528,7 @@ export default function DealersManager({ initialDealers }: {
               <div className="border-t border-[#E7E8EA] pt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[10px] font-medium text-[#9A9DA3]">
                 <span className="flex items-center gap-1.5">
                   <FaCalendarAlt className="text-[9px]" />
-                  تاريخ الإضافة: <span className="font-bold text-[#62666D]">{new Date(selectedDealer.created_at).toLocaleDateString('en-GB')}</span>
+                  تاريخ الإضافة: <span className="font-bold text-[#62666D]"><DateDisplay date={selectedDealer.created_at} /></span>
                 </span>
                 <span>
                   الحالة: <span className="font-bold text-[#62666D]">{selectedDealer.status === 'active' ? 'نشط' : selectedDealer.status === 'suspended' ? 'معلق' : 'غير نشط'}</span>

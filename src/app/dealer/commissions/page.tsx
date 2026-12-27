@@ -12,6 +12,7 @@ import {
 import SelectList from "@/components/ui/SelectList";
 import { getMyCommissions, getMyCommissionStats } from "@/app/actions/commission";
 import type { CommissionStatus, CommissionWithDetails } from "@/lib/types";
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const STATUS_LABELS: Record<CommissionStatus, string> = {
   pending: "قيد الانتظار",
@@ -163,8 +164,8 @@ export default function DealerCommissionsPage() {
                         {STATUS_LABELS[c.status] || c.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap">{new Date(c.created_at).toLocaleDateString("en-GB")}</td>
-                    <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap">{c.paid_at ? new Date(c.paid_at).toLocaleDateString("en-GB") : "—"}</td>
+                    <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap"><DateDisplay date={c.created_at} /></td>
+                    <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap">{c.paid_at ? <DateDisplay date={c.paid_at} /> : "—"}</td>
                   </tr>
                 ))}
               </tbody>

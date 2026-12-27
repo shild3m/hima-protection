@@ -28,6 +28,7 @@ import { getServiceIcon, getIconLabel } from '@/lib/service-icons'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 
 interface Service {
  id: string
@@ -701,8 +702,8 @@ const hasInitial = !!initialServices
   </span>
   </div>
   <div className="flex justify-between text-xs text-[#62666D] mt-3">
-  <span>تاريخ الإنشاء:<span className="font-bold text-[#111214]"> {new Date(viewingService.created_at).toLocaleDateString('en-GB')}</span></span>
-  <span>آخر تحديث:<span className="font-bold text-[#111214]"> {new Date(viewingService.updated_at).toLocaleDateString('en-GB')}</span></span>
+  <span>تاريخ الإنشاء:<span className="font-bold text-[#111214]"> <DateDisplay date={viewingService.created_at} /></span></span>
+  <span>آخر تحديث:<span className="font-bold text-[#111214]"> <DateDisplay date={viewingService.updated_at} /></span></span>
   </div>
   </div>
   </div>

@@ -23,6 +23,7 @@ import {
 } from 'react-icons/fa'
 import CommissionRulesManager from '@/components/admin/CommissionRulesManager'
 import PageHeader from '@/components/admin/PageHeader'
+import DateDisplay from '@/components/ui/DateDisplay'
 
 type CommissionStatus = 'pending' | 'approved' | 'paid' | 'cancelled'
 
@@ -418,7 +419,7 @@ export default function CommissionsManager() {
                         </td>
                         <td className="px-4 py-3 text-center font-black text-[#111214] whitespace-nowrap" dir="ltr">{money(c.calculated_amount)}</td>
                         <td className="px-4 py-3 text-center">{statusBadge(c.status)}</td>
-                        <td className="px-4 py-3 text-center text-[#62666D] text-xs whitespace-nowrap">{new Date(c.created_at).toLocaleDateString('en-GB')}</td>
+                        <td className="px-4 py-3 text-center text-[#62666D] text-xs whitespace-nowrap"><DateDisplay date={c.created_at} /></td>
                         <td className="px-4 py-3 text-center">
                           <button onClick={() => openDetails(c)} className="px-3 py-1.5 rounded-lg border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] text-xs font-bold text-[#111214] inline-flex items-center gap-1.5">
                             <FaEye className="text-[#62666D]" /> عرض
@@ -537,9 +538,9 @@ export default function CommissionsManager() {
                 <InfoRow icon={<FaHandshake className="text-[#0891B2] text-[11px]" />} label="الإحالة" value={selected.referral?.referral_code || '—'} ltr />
                 <InfoRow icon={<FaUser className="text-[#DC2626] text-[11px]" />} label="العميل" value={selected.referral?.customer_name || '—'} />
                 <InfoRow icon={<FaExchangeAlt className="text-[#7C3AED] text-[11px]" />} label="الخدمة" value={selected.service?.name || '—'} />
-                <InfoRow icon={<FaCalendarAlt className="text-[#D97706] text-[11px]" />} label="تاريخ الإنشاء" value={new Date(selected.created_at).toLocaleDateString('en-GB')} />
-                <InfoRow icon={<FaCheckCircle className="text-[#059669] text-[11px]" />} label="تاريخ الاعتماد" value={selected.approved_at ? new Date(selected.approved_at).toLocaleDateString('en-GB') : '—'} />
-                <InfoRow icon={<FaMoneyBillWave className="text-[#059669] text-[11px]" />} label="تاريخ الصرف" value={selected.paid_at ? new Date(selected.paid_at).toLocaleDateString('en-GB') : '—'} />
+                <InfoRow icon={<FaCalendarAlt className="text-[#D97706] text-[11px]" />} label="تاريخ الإنشاء" value=<DateDisplay date={selected.created_at} /> />
+                <InfoRow icon={<FaCheckCircle className="text-[#059669] text-[11px]" />} label="تاريخ الاعتماد" value={selected.approved_at ? <DateDisplay date={selected.approved_at} /> : '—'} />
+                <InfoRow icon={<FaMoneyBillWave className="text-[#059669] text-[11px]" />} label="تاريخ الصرف" value={selected.paid_at ? <DateDisplay date={selected.paid_at} /> : '—'} />
               </div>
 
               {cleanCommissionNotes(selected.notes) && (
@@ -637,7 +638,7 @@ export default function CommissionsManager() {
   )
 }
 
-function InfoRow({ icon, label, value, ltr }: { icon: React.ReactNode; label: string; value: string; ltr?: boolean }) {
+function InfoRow({ icon, label, value, ltr }: { icon: React.ReactNode; label: string; value: React.ReactNode; ltr?: boolean }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] px-3.5 py-3">
       <span className="w-8 h-8 rounded-lg bg-white border border-[#E7E8EA] flex items-center justify-center shrink-0">{icon}</span>

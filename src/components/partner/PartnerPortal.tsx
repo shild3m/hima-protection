@@ -26,6 +26,7 @@ import SaudiPlate from "@/components/ui/SaudiPlate";
 import { getMyCommissions, getMyCommissionStats } from "@/app/actions/commission";
 import { getMyReferrals } from "@/app/actions/referral";
 import type { CommissionStatus, CommissionWithDetails, ReferralStatus, ReferralWithServices } from "@/lib/types";
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const STATUS_LABELS: Record<CommissionStatus, string> = {
   pending: "قيد الانتظار",
@@ -406,13 +407,13 @@ export default function PartnerPortal({ businessName }: { businessName: string }
                         </td>
                         <td className="px-4 py-4 text-center text-xs text-[#62666D] whitespace-nowrap">
                           {(r.completed_at || c?.approved_at || c?.created_at) ? (
-                            <span className="inline-flex items-center justify-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#A3A6AB]" />{new Date((r.completed_at || c?.approved_at || c?.created_at) as string).toLocaleDateString("en-GB")}</span>
+                            <span className="inline-flex items-center justify-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#A3A6AB]" /><DateDisplay date={(r.completed_at || c?.approved_at || c?.created_at) as string} /></span>
                           ) : (
                             <span className="text-xs text-[#9A9DA3]">لم تُستحق بعد</span>
                           )}
                         </td>
                         <td className="px-5 py-4 text-center text-xs text-[#62666D] whitespace-nowrap">
-                          <span className="inline-flex items-center justify-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#A3A6AB]" />{new Date(r.created_at).toLocaleDateString("en-GB")}</span>
+                          <span className="inline-flex items-center justify-center gap-1.5"><FaCalendarAlt className="text-[10px] text-[#A3A6AB]" /><DateDisplay date={r.created_at} /></span>
                         </td>
                       </tr>
                     );

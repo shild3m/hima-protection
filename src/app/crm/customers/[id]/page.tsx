@@ -34,6 +34,7 @@ import type {
   Booking,
 } from "@/lib/types";
 import { formatSaudiPhoneInput, normalizeSaudiPhone } from "@/lib/phone";
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const STATUS_LABELS: Record<string, string> = {
   new: "جديد",
@@ -281,7 +282,7 @@ export default function CustomerDetailPage() {
           <div>
             <span className="text-[#62666D]">تاريخ التسجيل</span>
             <p className="mt-1">
-              {new Date(customer.created_at).toLocaleDateString("en-GB")}
+              <DateDisplay date={customer.created_at} />
             </p>
           </div>
           <div>

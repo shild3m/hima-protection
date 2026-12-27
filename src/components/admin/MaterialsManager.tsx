@@ -10,6 +10,7 @@ import {
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const UNITS: Record<string, string> = {
  meter: 'متر', piece: 'قطعة', roll: 'لفة', box: 'علبة', liter: 'لتر', ml: 'مل', bottle: 'زجاجة',
@@ -451,7 +452,7 @@ export default function MaterialsManager({ initialMaterials, initialPagination }
  <div className="border-t border-[#E7E8EA] pt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[10px] font-medium text-[#9A9DA3]">
  <span className="flex items-center gap-1.5">
  <FaCalendarAlt className="text-[9px]" />
- تاريخ الإضافة: <span className="font-bold text-[#62666D]">{new Date(viewingMaterial.created_at).toLocaleDateString('en-GB')}</span>
+ تاريخ الإضافة: <span className="font-bold text-[#62666D]"><DateDisplay date={viewingMaterial.created_at} /></span>
  </span>
  <span>
  حالة المخزون: <span className={`font-bold ${stockStatus(viewingMaterial).color.split(' ')[0]}`}>{stockStatus(viewingMaterial).label}</span>

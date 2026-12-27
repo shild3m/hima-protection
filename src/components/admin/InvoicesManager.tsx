@@ -6,6 +6,7 @@ import SaudiPlate from '@/components/ui/SaudiPlate'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaFileInvoiceDollar,
  FaSearch,
@@ -969,8 +970,8 @@ const handleOpenRefund = (invoiceId: string) => {
  </div>
  <p className="text-[11px] text-[#62666D] font-medium mt-1">
  {viewingInvoice.issued_at
- ? `صادرة بتاريخ ${new Date(viewingInvoice.issued_at).toLocaleDateString('en-GB')}`
- : `أُنشئت بتاريخ ${new Date(viewingInvoice.created_at).toLocaleDateString('en-GB')}`}
+ ? <>صادرة بتاريخ <DateDisplay date={viewingInvoice.issued_at} /></>
+ : <>أُنشئت بتاريخ <DateDisplay date={viewingInvoice.created_at} /></>}
  </p>
  </div>
  </div>
@@ -1144,7 +1145,7 @@ const handleOpenRefund = (invoiceId: string) => {
  <p className="text-[10px] text-[#62666D] font-medium mt-0.5">{PAYMENT_METHOD_LABELS[payment.payment_method] || payment.payment_method}</p>
  </div>
  </div>
- <span className="text-[10px] font-bold text-[#9A9DA3] shrink-0">{payment.paid_at ? new Date(payment.paid_at).toLocaleDateString('en-GB') : '---'}</span>
+ <span className="text-[10px] font-bold text-[#9A9DA3] shrink-0">{payment.paid_at ? <DateDisplay date={payment.paid_at} /> : '---'}</span>
  </div>
  ))}
  </div>
@@ -1180,11 +1181,11 @@ const handleOpenRefund = (invoiceId: string) => {
  <div className="border-t border-[#E7E8EA] pt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[10px] font-medium text-[#9A9DA3]">
  <span className="flex items-center gap-1.5">
  <FaCalendarAlt className="text-[9px]" />
- تاريخ الإنشاء: <span className="font-bold text-[#62666D]">{new Date(viewingInvoice.created_at).toLocaleDateString('en-GB')}</span>
+ تاريخ الإنشاء: <span className="font-bold text-[#62666D]"><DateDisplay date={viewingInvoice.created_at} /></span>
  </span>
  {viewingInvoice.cancelled_at && (
  <span>
- تاريخ الإلغاء: <span className="font-bold text-[#DC2626]">{new Date(viewingInvoice.cancelled_at).toLocaleDateString('en-GB')}</span>
+ تاريخ الإلغاء: <span className="font-bold text-[#DC2626]"><DateDisplay date={viewingInvoice.cancelled_at} /></span>
  </span>
  )}
  </div>

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaReceipt,
  FaSearch,
@@ -351,7 +352,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  <span className="text-[#111214] font-bold">{formatCurrency(expense.amount)} ر.س</span>
  <span className="flex items-center gap-1">
  <FaCalendarAlt className="text-[8px]" />
- {new Date(expense.expense_date).toLocaleDateString('en-GB')}
+ <DateDisplay date={expense.expense_date} />
  </span>
  </div>
  {expense.notes && (

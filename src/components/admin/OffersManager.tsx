@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
   FaSearch,
   FaTimes,
@@ -329,7 +330,7 @@ export default function OffersManager({ initialOffers, initialPagination }: {
                     <td className="px-4 py-3 text-[#62666D] text-xs">
                       <div className="flex items-center gap-1">
                         <FaCalendarAlt className="text-[9px]" />
-                        {new Date(offer.created_at).toLocaleDateString('en-GB')}
+                        <DateDisplay date={offer.created_at} />
                       </div>
                     </td>
                     <td className="px-4 py-3">

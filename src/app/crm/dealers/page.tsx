@@ -21,6 +21,7 @@ import {
 import { getDealers, createDealer } from "@/app/actions/dealer";
 import type { DealerWithStats, DealerFilters, SortConfig } from "@/lib/types";
 import SelectList from '@/components/ui/SelectList';
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const STATUS_LABELS: Record<string, string> = {
   active: "نشط",
@@ -254,7 +255,7 @@ export default function DealersPage() {
                       {dealer.referral_count || 0}
                     </td>
                     <td className="px-6 py-4 text-[#62666D] text-sm">
-                      {new Date(dealer.created_at).toLocaleDateString("en-GB")}
+                      <DateDisplay date={dealer.created_at} />
                     </td>
                   </tr>
                 ))}

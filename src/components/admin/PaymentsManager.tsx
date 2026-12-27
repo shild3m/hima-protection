@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider'
 import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
+import DateDisplay from '@/components/ui/DateDisplay'
 import {
  FaMoneyBillWave,
  FaSearch,
@@ -297,7 +298,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  {payment.paid_at && (
  <span className="flex items-center gap-1">
  <FaCalendarAlt className="text-[8px]" />
- {new Date(payment.paid_at).toLocaleDateString('en-GB')}
+ <DateDisplay date={payment.paid_at} />
  </span>
  )}
  {payment.reference_number && (
@@ -402,8 +403,8 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  </div>
  <p className="text-[11px] text-[#62666D] font-medium mt-1">
  {viewingPayment.paid_at
- ? `تم الدفع بتاريخ ${new Date(viewingPayment.paid_at).toLocaleDateString('en-GB')}`
- : `سُجلت بتاريخ ${new Date(viewingPayment.created_at).toLocaleDateString('en-GB')}`}
+ ? <>تم الدفع بتاريخ <DateDisplay date={viewingPayment.paid_at} /></>
+ : <>سُجلت بتاريخ <DateDisplay date={viewingPayment.created_at} /></>}
  </p>
  </div>
  </div>
@@ -432,7 +433,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  <div className="min-w-0">
  <p className="text-[10px] font-bold text-[#9A9DA3]">تاريخ الدفع</p>
  <p className="text-xs font-bold text-[#111214] mt-0.5">
- {viewingPayment.paid_at ? new Date(viewingPayment.paid_at).toLocaleDateString('en-GB') : '—'}
+ {viewingPayment.paid_at ? <DateDisplay date={viewingPayment.paid_at} /> : '—'}
  </p>
  </div>
  </div>
@@ -508,7 +509,7 @@ export default function PaymentsManager({ initialPayments, initialPagination }: 
  <div className="border-t border-[#E7E8EA] pt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[10px] font-medium text-[#9A9DA3]">
  <span className="flex items-center gap-1.5">
  <FaCalendarAlt className="text-[9px]" />
- تاريخ التسجيل: <span className="font-bold text-[#62666D]">{new Date(viewingPayment.created_at).toLocaleDateString('en-GB')}</span>
+ تاريخ التسجيل: <span className="font-bold text-[#62666D]"><DateDisplay date={viewingPayment.created_at} /></span>
  </span>
  <span>
  حالة الفاتورة: <span className="font-bold text-[#62666D]">{viewingPayment.invoice ? (INVOICE_STATUS_LABELS[viewingPayment.invoice.status] || viewingPayment.invoice.status) : '—'}</span>

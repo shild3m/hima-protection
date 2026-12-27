@@ -21,6 +21,7 @@ import type {
   SortConfig,
 } from "@/lib/types";
 import SelectList from '@/components/ui/SelectList';
+import DateDisplay from '@/components/ui/DateDisplay'
 
 const STATUS_LABELS: Record<ReferralStatus, string> = {
   created: "جديدة",
@@ -230,7 +231,7 @@ export default function DealerReferralsPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-[#62666D] text-sm">
-                      {new Date(r.created_at).toLocaleDateString("en-GB")}
+                      <DateDisplay date={r.created_at} />
                     </td>
                   </tr>
                 ))}
