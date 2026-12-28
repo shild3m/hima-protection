@@ -6,6 +6,7 @@ import { FaBoxOpen, FaCheck, FaWrench, FaCrown } from "react-icons/fa";
 import { ServiceCard } from "@/components/ServiceCard";
 import { getServiceIcon } from "@/lib/service-icons";
 import { getPackageFeatures, isPopularPackage } from "@/lib/package-utils";
+import { formatDuration } from "@/lib/service-utils";
 import type { Service } from "@/lib/service-utils";
 
 interface ServicesTabsProps {
@@ -79,6 +80,13 @@ export function ServicesTabs({ services, packages }: ServicesTabsProps) {
                     </span>
                   </div>
                 )}
+                {pkg.image_url && (
+                  <div className="relative -mx-7 -mt-7 mb-5 h-44 overflow-hidden rounded-t-[15px] border-b border-white/[0.06]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={pkg.image_url} alt={pkg.name} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/70 via-transparent to-transparent" />
+                  </div>
+                )}
                 <div className="text-center mb-6">
                   <div
                     className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border ${
@@ -93,10 +101,20 @@ export function ServicesTabs({ services, packages }: ServicesTabsProps) {
                   {pkg.short_description && (
                     <p className="text-white/40 text-sm">{pkg.short_description}</p>
                   )}
-                  {Number(pkg.base_price) > 0 && (
-                    <p className="text-[#C4121A] font-black text-lg mt-3">
-                      {Number(pkg.base_price).toLocaleString("en-GB")} ر.س
-                    </p>
+                  {(Number(pkg.base_price) > 0 || pkg.duration_minutes) && (
+                    <div className="mt-3 flex items-center justify-center gap-3 text-sm">
+                      {Number(pkg.base_price) > 0 && (
+                        <span className="text-[#C4121A] font-black text-lg">
+                          {Number(pkg.base_price).toLocaleString("en-GB")} ر.س
+                        </span>
+                      )}
+                      {Number(pkg.base_price) > 0 && pkg.duration_minutes ? (
+                        <span className="w-1 h-1 rounded-full bg-white/20" />
+                      ) : null}
+                      {pkg.duration_minutes ? (
+                        <span className="text-white/40 font-bold">{formatDuration(pkg.duration_minutes)}</span>
+                      ) : null}
+                    </div>
                   )}
                 </div>
                 {features.length > 0 && (

@@ -6,6 +6,7 @@ import { useContact } from '@/components/ContactProvider'
 import { toWaHref } from '@/lib/contact-info'
 import { getServiceIcon } from '@/lib/service-icons'
 import { getPackageFeatures, isPopularPackage } from '@/lib/package-utils'
+import { formatDuration } from '@/lib/service-utils'
 import type { Service } from '@/lib/service-utils'
 import {
   FaShieldAlt,
@@ -116,6 +117,8 @@ export default function HomePage({ services, packages: packageRows = [] }: { ser
         popular: isPopularPackage(pkg),
         icon: getServiceIcon(pkg.icon_key),
         price: Number(pkg.base_price) || 0,
+        image_url: pkg.image_url || null,
+        duration: formatDuration(pkg.duration_minutes),
       }))
     : FALLBACK_PACKAGES
   const { whatsapp } = useContact()
@@ -355,16 +358,36 @@ export default function HomePage({ services, packages: packageRows = [] }: { ser
                     <span className="badge-primary text-xs px-4 py-1.5 shadow-lg shadow-[#C4121A]/20">الأكثر طلباً</span>
                   </div>
                 )}
+                {'image_url' in pkg && pkg.image_url && (
+                  <div className="relative -mx-7 -mt-7 mb-5 h-40 overflow-hidden rounded-t-[15px] border-b border-white/[0.06]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={pkg.image_url} alt={pkg.name} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/70 via-transparent to-transparent" />
+                  </div>
+                )}
                 <div className="text-center mb-6">
-                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border ${pkg.popular ? 'bg-[#C4121A]/[0.1] border-[#C4121A]/[0.2]' : 'bg-white/[0.03] border-white/[0.06]'}`}>
-                    <pkg.icon className={`text-xl ${pkg.popular ? 'text-[#C4121A]' : 'text-white/40'}`} />
+                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border overflow-hidden ${pkg.popular ? 'bg-[#C4121A]/[0.1] border-[#C4121A]/[0.2]' : 'bg-white/[0.03] border-white/[0.06]'}`}>
+                    {'image_url' in pkg && pkg.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={pkg.image_url} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <pkg.icon className={`text-xl ${pkg.popular ? 'text-[#C4121A]' : 'text-white/40'}`} />
+                    )}
                   </div>
                   <h3 className="text-xl font-black mb-1">{pkg.name}</h3>
                   <p className="text-white/40 text-sm">{pkg.desc}</p>
-                  {'price' in pkg && pkg.price > 0 && (
-                    <p className="text-[#C4121A] font-black text-lg mt-3">
-                      {pkg.price.toLocaleString('en-GB')} ر.س
-                    </p>
+                  {(('price' in pkg && pkg.price > 0) || ('duration' in pkg && pkg.duration)) && (
+                    <div className="mt-3 flex items-center justify-center gap-3 text-sm">
+                      {'price' in pkg && pkg.price > 0 && (
+                        <span className="text-[#C4121A] font-black text-lg">{pkg.price.toLocaleString('en-GB')} ر.س</span>
+                      )}
+                      {'price' in pkg && pkg.price > 0 && 'duration' in pkg && pkg.duration ? (
+                        <span className="w-1 h-1 rounded-full bg-white/20" />
+                      ) : null}
+                      {'duration' in pkg && pkg.duration ? (
+                        <span className="text-white/40 font-bold">{pkg.duration}</span>
+                      ) : null}
+                    </div>
                   )}
                 </div>
                 <ul className="space-y-3 mb-8">
