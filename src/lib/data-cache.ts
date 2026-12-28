@@ -189,7 +189,7 @@ export const getPublicServicesCached = unstable_cache(
     const { data, error } = await supabase
       .from('services')
       .select(
-        'id, name, icon_key, short_description, description, base_price, duration_minutes, image_url, is_active, display_order, created_at, updated_at',
+        'id, name, icon_key, short_description, description, base_price, duration_minutes, image_url, is_active, display_order, meta_title, meta_description, created_at, updated_at',
       )
       .eq('is_active', true)
       .order('display_order', { ascending: true })

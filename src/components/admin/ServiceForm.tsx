@@ -23,10 +23,13 @@ interface Service {
  is_active: boolean
  display_order: number
  image_url: string | null
+ meta_title?: string | null
+ meta_description?: string | null
 }
 
 interface ServiceFormProps {
  initialData?: Service | null
+ isPackage?: boolean
  onCancel: () => void
  onSaved: () => void
 }
@@ -68,7 +71,7 @@ async function compressImage(file: File): Promise<File> {
   return compressed.size < file.size ? compressed : file
 }
 
-export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps) {
+export function ServiceForm({ initialData, isPackage = false, onCancel, onSaved }: ServiceFormProps) {
   const [name, setName] = useState(initialData?.name || '')
  const [iconKey, setIconKey] = useState(initialData?.icon_key || '')
  const [shortDescription, setShortDescription] = useState(initialData?.short_description || '')
@@ -77,6 +80,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  const [durationMinutes, setDurationMinutes] = useState(initialData?.duration_minutes?.toString() || '')
  const [displayOrder, setDisplayOrder] = useState(initialData?.display_order?.toString() || '0')
  const [isActive, setIsActive] = useState(initialData?.is_active ?? true)
+ const [isPopular, setIsPopular] = useState(initialData?.meta_description === 'popular')
  const [imageUrl, setImageUrl] = useState(initialData?.image_url || '')
  const [pendingImage, setPendingImage] = useState<File | null>(null)
  const [imagePreview, setImagePreview] = useState(initialData?.image_url || '')
@@ -150,9 +154,9 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  const newErrors: Record<string, string> = {}
 
  if (!name.trim()) {
- newErrors.name = 'اسم الخدمة مطلوب'
+ newErrors.name = isPackage ? 'اسم الباقة مطلوب' : 'اسم الخدمة مطلوب'
  } else if (name.trim().length > 200) {
- newErrors.name = 'اسم الخدمة طويل جداً'
+ newErrors.name = isPackage ? 'اسم الباقة طويل جداً' : 'اسم الخدمة طويل جداً'
  }
 
  const price = parseFloat(basePrice)
@@ -208,6 +212,8 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  is_active: isActive,
  display_order: parseInt(displayOrder) || 0,
  image_url: finalImageUrl || null,
+ is_package: isPackage,
+ is_popular: isPackage ? isPopular : false,
  }
 
  const result = isEditing
@@ -234,7 +240,7 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  <div className="w-7 h-7 rounded-lg bg-[#FEF2F2] flex items-center justify-center">
  <FaWrench className="text-[#DC2626] text-xs" />
  </div>
- {isEditing ? 'تعديل الخدمة' : 'إضافة خدمة جديدة'}
+ {isEditing ? (isPackage ? 'تعديل الباقة' : 'تعديل الخدمة') : (isPackage ? 'إضافة باقة جديدة' : 'إضافة خدمة جديدة')}
  </h3>
  <button type="button" onClick={onCancel} className="text-[#62666D] hover:text-[#111214] transition">
  <FaTimes />
@@ -262,13 +268,13 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
  {/* Name */}
 <div>
-  <label className="label-light">اسم الخدمة *</label>
+  <label className="label-light">{isPackage ? 'اسم الباقة *' : 'اسم الخدمة *'}</label>
 <input
   type="text"
   value={name}
   onChange={(e) => setName(e.target.value)}
   className="input-light"
-  placeholder="مثال: tinting سيارات"
+  placeholder={isPackage ? 'مثال: الباقة المتقدمة' : 'مثال: tinting سيارات'}
    autoComplete="off"/>
   {errors.name && <p className="text-[#DC2626] text-xs mt-1 flex items-center gap-1"><FaExclamationTriangle className="text-[8px]" />{errors.name}</p>}
   </div>
@@ -315,14 +321,25 @@ export function ServiceForm({ initialData, onCancel, onSaved }: ServiceFormProps
 
  {/* Description */}
  <div className="md:col-span-2">
- <label className="label-light">الوصف التفصيلي</label>
+ <label className="label-light">{isPackage ? 'مزايا الباقة (سطر لكل ميزة)' : 'الوصف التفصيلي'}</label>
  <textarea
  value={description}
  onChange={(e) => setDescription(e.target.value)}
- rows={3}
+ rows={isPackage ? 6 : 3}
  className="textarea-light"
- placeholder="وصف تفصيلي للخدمة"
+ placeholder={isPackage ? 'حماية الطلاء الكاملة (PPF)\nتظليل النوافذ بالكامل\nضمان 5 سنوات' : 'وصف تفصيلي للخدمة'}
  />
+ {isPackage && (
+ <label className="flex items-center gap-2 mt-3 text-sm font-bold text-[#111214] cursor-pointer">
+ <input
+ type="checkbox"
+ checked={isPopular}
+ onChange={(e) => setIsPopular(e.target.checked)}
+ className="w-4 h-4 accent-[#DC2626]"
+ />
+ شارة «الأكثر طلباً» على هذه الباقة
+ </label>
+ )}
  </div>
  </div>
  </div>

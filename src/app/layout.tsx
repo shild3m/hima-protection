@@ -148,7 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SiteInfoProvider value={siteInfo}>
             <Header />
             <div className="flex-1">{children}</div>
-            <Footer services={services.map((s) => ({ id: s.id, name: s.name }))} />
+            <Footer services={services.filter((s) => s.meta_title !== 'package').map((s) => ({ id: s.id, name: s.name }))} />
           </SiteInfoProvider>
         </ContactProvider>
       </body>

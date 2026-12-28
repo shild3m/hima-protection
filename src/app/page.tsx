@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import HomeContent from '@/components/HomeContent'
 import { getPublicServices } from '@/lib/services'
+import { isPackage } from '@/lib/package-utils'
 
 export const metadata: Metadata = {
   title: 'عنوان الحماية | حماية سياراتك هي أولويتنا',
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const services = await getPublicServices()
-  return <HomeContent services={services} />
+  const allServices = await getPublicServices()
+  const services = allServices.filter((s) => !isPackage(s))
+  const packages = allServices.filter(isPackage)
+  return <HomeContent services={services} packages={packages} />
 }

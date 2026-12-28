@@ -29,6 +29,7 @@ import SelectList from '@/components/ui/SelectList'
 import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
+import { isPackage } from '@/lib/package-utils'
 
 interface Service {
  id: string
@@ -55,6 +56,7 @@ export default function ServicesManager({ initialServices }: { initialServices?:
  const [services, setServices] = useState<Service[]>(initialServices ?? [])
  const [loading, setLoading] = useState(!initialServices)
  const [search, setSearch] = useState('')
+ const [view, setView] = useState<'services' | 'packages'>('services')
  const [showArchived, setShowArchived] = useState(false)
  const [notification, setNotification] = useState<Notification>(null)
  const [showForm, setShowForm] = useState(false)
@@ -212,7 +214,7 @@ const hasInitial = !!initialServices
  const { deleteService } = await import('@/app/actions/services')
  const result = await deleteService(id)
  if (result.success) {
- setNotification({ type: 'success', message: 'تمت أرشفة الخدمة' })
+ setNotification({ type: 'success', message: isPackagesView ? 'تمت أرشفة الباقة' : 'تمت أرشفة الخدمة' })
  setDeletingService(null)
  if (editingService?.id === id) setEditingService(null)
  if (viewingService?.id === id) setViewingService(null)
@@ -239,7 +241,7 @@ const hasInitial = !!initialServices
  const { restoreService } = await import('@/app/actions/services')
  const result = await restoreService(id)
  if (result.success) {
- setNotification({ type: 'success', message: 'تم استرجاع الخدمة' })
+ setNotification({ type: 'success', message: isPackagesView ? 'تم استرجاع الباقة' : 'تم استرجاع الخدمة' })
  fetchServices()
  } else {
  setNotification({ type: 'error', message: result.error })
@@ -251,7 +253,9 @@ const hasInitial = !!initialServices
  }
  }
 
- const filteredServices = services
+ const isPackagesView = view === 'packages'
+ const noun = isPackagesView ? 'الباقة' : 'الخدمة'
+ const filteredServices = services.filter((s) => isPackage(s) === isPackagesView)
 
  return (
  <div className="space-y-4 sm:space-y-6">
@@ -278,11 +282,27 @@ const hasInitial = !!initialServices
  
  <PageHeader
  breadcrumb="الرئيسية › الخدمات"
- title="إدارة الخدمات"
- description="إضافة وتعديل وإدارة الخدمات"
+ title={isPackagesView ? 'إدارة الباقات' : 'إدارة الخدمات'}
+ description={isPackagesView ? 'الباقات تعمل كخدمات كاملة: ربط المواد، الحجز، المخزون، والفواتير' : 'إضافة وتعديل وإدارة الخدمات'}
  icon={<FaWrench className="text-white text-lg" />}
  action={
- canCreate && (
+ <div className="flex flex-wrap items-center gap-2">
+ <div className="flex flex-wrap items-center gap-1.5 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-1">
+ {[
+ { key: 'services' as const, label: 'الخدمات', icon: <FaWrench className="text-[11px]" /> },
+ { key: 'packages' as const, label: 'الباقات', icon: <FaBoxOpen className="text-[11px]" /> },
+ ].map(tab => (
+ <button
+ key={tab.key}
+ onClick={() => { setView(tab.key); setShowForm(false); setEditingService(null); setViewingService(null) }}
+ className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${view === tab.key ? 'bg-[#991B1B] text-white shadow-sm' : 'text-[#62666D] hover:bg-white hover:text-[#111214]'}`}
+ >
+ {tab.icon}
+ {tab.label}
+ </button>
+ ))}
+ </div>
+ {canCreate && (
  <button
  onClick={() => { setShowForm(!showForm); setEditingService(null) }}
  className={`h-11 px-5 font-bold text-sm transition-all rounded-xl inline-flex items-center gap-2 ${
@@ -292,9 +312,10 @@ const hasInitial = !!initialServices
  }`}
  >
  {showForm ? <FaTimes className="text-xs" /> : <FaPlus className="text-xs" />}
- {showForm ? 'إلغاء' : 'إضافة خدمة جديدة'}
+ {showForm ? 'إلغاء' : (isPackagesView ? 'إضافة باقة جديدة' : 'إضافة خدمة جديدة')}
  </button>
- )
+ )}
+ </div>
  } />
  
 
@@ -302,9 +323,10 @@ const hasInitial = !!initialServices
   {showForm && (
   <div className="mb-6 animate-fadeIn">
   <ServiceForm
-  key="new"
+  key={`new-${view}`}
+  isPackage={isPackagesView}
   onCancel={() => setShowForm(false)}
-  onSaved={() => { setShowForm(false); fetchServices(); setNotification({ type: 'success', message: 'تم إنشاء الخدمة بنجاح' }) }}
+  onSaved={() => { setShowForm(false); fetchServices(); setNotification({ type: 'success', message: isPackagesView ? 'تم إنشاء الباقة بنجاح' : 'تم إنشاء الخدمة بنجاح' }) }}
   />
   </div>
   )}
@@ -313,8 +335,8 @@ const hasInitial = !!initialServices
  <div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
  <PageToolbar
  flush
- count={services.length}
- countLabel="خدمة"
+ count={filteredServices.length}
+ countLabel={isPackagesView ? 'باقة' : 'خدمة'}
  onClear={() => setSearch('')}
 >
 <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-2">
@@ -322,7 +344,7 @@ const hasInitial = !!initialServices
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
  type="text"
- placeholder={showArchived ? 'بحث في الخدمات المؤرشفة...' : 'بحث بالاسم أو الوصف...'}
+ placeholder={showArchived ? (isPackagesView ? 'بحث في الباقات المؤرشفة...' : 'بحث في الخدمات المؤرشفة...') : (isPackagesView ? 'بحث بالاسم أو المزايا...' : 'بحث بالاسم أو الوصف...')}
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl pr-10 pl-4 py-3 text-[#111214] text-[16px] focus:outline-none focus:border-[#FECACA] placeholder:text-[16px] placeholder:text-[#62666D]"
@@ -361,9 +383,9 @@ const hasInitial = !!initialServices
  <div className="w-16 h-16 rounded-2xl bg-[#F7F7F5] border border-[#E7E8EA] flex items-center justify-center mb-4">
  <FaBoxOpen className="text-2xl text-[#62666D]" />
  </div>
- <p className="font-bold">{showArchived ? 'لا توجد خدمات مؤرشفة' : 'لا توجد خدمات مضافة بعد'}</p>
+ <p className="font-bold">{showArchived ? `لا توجد ${isPackagesView ? 'باقات' : 'خدمات'} مؤرشفة` : `لا توجد ${isPackagesView ? 'باقات' : 'خدمات'} مضافة بعد`}</p>
  <p className="text-xs text-[#62666D] mt-1">
- {showArchived ? 'الخدمات التي تؤرشفها ستظهر هنا ويمكنك استرجاعها' : 'أضف خدمة جديدة من الزر أعلاه'}
+ {showArchived ? `ال${noun} التي تؤرشفها ستظهر هنا ويمكنك استرجاعها` : `أضف ${noun} جديدة من الزر أعلاه`}
  </p>
  </div>
  ) : (
@@ -400,6 +422,11 @@ const hasInitial = !!initialServices
  }`}>
  {service.archived_at ? 'مؤرشفة' : service.is_active ? 'نشط' : 'معطّل'}
  </span>
+ {isPackage(service) && (
+ <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]">
+ باقة
+ </span>
+ )}
  </div>
  <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-[#62666D]">
  {service.short_description && (
@@ -503,8 +530,9 @@ const hasInitial = !!initialServices
   <ServiceForm
   key={`edit-${service.id}`}
   initialData={editingService}
+  isPackage={isPackagesView}
   onCancel={() => setEditingService(null)}
-  onSaved={() => { setEditingService(null); fetchServices(); setNotification({ type: 'success', message: 'تم تحديث الخدمة بنجاح' }) }}
+  onSaved={() => { setEditingService(null); fetchServices(); setNotification({ type: 'success', message: isPackagesView ? 'تم تحديث الباقة بنجاح' : 'تم تحديث الخدمة بنجاح' }) }}
   />
   </div>
   )}

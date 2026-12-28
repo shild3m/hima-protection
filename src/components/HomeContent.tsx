@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useContact } from '@/components/ContactProvider'
 import { toWaHref } from '@/lib/contact-info'
 import { getServiceIcon } from '@/lib/service-icons'
+import { getPackageFeatures, isPopularPackage } from '@/lib/package-utils'
 import type { Service } from '@/lib/service-utils'
 import {
   FaShieldAlt,
@@ -37,7 +38,7 @@ const reasons = [
   { icon: FaUsers, title: 'ثقة عملائنا', desc: 'أكثر من 5000 عميل راضٍ يثقون بنا لحماية سياراتهم.', stat: '5000+' },
 ]
 
-const packages = [
+const FALLBACK_PACKAGES = [
   { name: 'الأساسية', desc: 'حماية محددة لسيارتك',     features: ['حماية الطلاء الأمامي', 'تظليل النوافذ الجانبية', 'فحص شامل بعد التطبيق', 'ضمان 3 سنوات'], popular: false, icon: FaShieldAlt },
   { name: 'المتقدمة', desc: 'حماية شاملة بمستوى عالي',     features: ['حماية الطلاء الكاملة (PPF)', 'تظليل النوافذ بالكامل', 'نانو سيراميك للفراغ الخارجي', 'حماية الزجاج الأمامي', 'فحص شامل بعد التطبيق', 'ضمان 5 سنوات'], popular: true, icon: FaCrown },
   { name: 'الفاخرة', desc: 'الحماية الكاملة المتكاملة',     features: ['حماية الطلاء الكاملة (PPF)', 'تظليل النوافذ بالكامل', 'نانو سيراميك شامل', 'حماية الزجاج بالكامل', 'حماية الفراغ الداخلي', 'تنظيف وتلميع شامل', 'ضمان 7 سنوات + صيانة دورية'], popular: false, icon: FaRocket },
@@ -106,7 +107,17 @@ function useInView(threshold = 0.15) {
   return { ref, isVisible }
 }
 
-export default function HomePage({ services }: { services: Service[] }) {
+export default function HomePage({ services, packages: packageRows = [] }: { services: Service[]; packages?: Service[] }) {
+  const packages = packageRows.length > 0
+    ? packageRows.map((pkg) => ({
+        name: pkg.name,
+        desc: pkg.short_description || '',
+        features: getPackageFeatures(pkg.description),
+        popular: isPopularPackage(pkg),
+        icon: getServiceIcon(pkg.icon_key),
+        price: Number(pkg.base_price) || 0,
+      }))
+    : FALLBACK_PACKAGES
   const { whatsapp } = useContact()
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const hero = useInView(0.1)
@@ -350,6 +361,11 @@ export default function HomePage({ services }: { services: Service[] }) {
                   </div>
                   <h3 className="text-xl font-black mb-1">{pkg.name}</h3>
                   <p className="text-white/40 text-sm">{pkg.desc}</p>
+                  {'price' in pkg && pkg.price > 0 && (
+                    <p className="text-[#C4121A] font-black text-lg mt-3">
+                      {pkg.price.toLocaleString('en-GB')} ر.س
+                    </p>
+                  )}
                 </div>
                 <ul className="space-y-3 mb-8">
                   {pkg.features.map((feature, j) => (

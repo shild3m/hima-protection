@@ -3,11 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getContactInfo, toWaHref } from "@/lib/contact-info";
 import { getPublicServices } from "@/lib/services";
-import { ServiceCard } from "@/components/ServiceCard";
-import {
-  FaPaintBrush,
-  FaCalendarCheck,
-} from "react-icons/fa";
+import { ServicesTabs } from "@/components/ServicesTabs";
+import { isPackage } from "@/lib/package-utils";
+import { FaCalendarCheck } from "react-icons/fa";
 
 export const metadata: Metadata = {
   title: "خدماتنا | عنوان الحماية",
@@ -56,7 +54,9 @@ function ServicesSkeleton() {
 
 async function ServicesContent() {
   const { whatsapp } = await getContactInfo();
-  const services = await getPublicServices();
+  const allServices = await getPublicServices();
+  const services = allServices.filter((s) => !isPackage(s));
+  const packages = allServices.filter(isPackage);
 
   return (
     <div className="min-h-screen bg-[#0A0A0B]">
@@ -77,28 +77,9 @@ async function ServicesContent() {
           </div>
         </section>
 
-        {/* Services Grid */}
+        {/* Services & Packages Tabs */}
         <section className="section-sm">
-          <div className="container">
-            {services.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-state-icon">
-                  <FaPaintBrush className="text-2xl" />
-                </div>
-                <h3 className="empty-state-title">لا توجد خدمات متاحة حالياً</h3>
-                <p className="empty-state-desc">سنعمل على إضافة خدماتنا قريباً. تابعونا للحصول على آخر التحديثات.</p>
-                <Link href="/contact" className="btn-primary btn-md inline-flex items-center gap-2">
-                  تواصل معنا
-                </Link>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {services.map((service) => (
-                  <ServiceCard key={service.id} service={service} />
-                ))}
-              </div>
-            )}
-          </div>
+          <ServicesTabs services={services} packages={packages} />
         </section>
 
         {/* CTA */}

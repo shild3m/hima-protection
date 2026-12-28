@@ -5,6 +5,7 @@ import { updateTag } from 'next/cache'
 import { requireAuth, getSupabaseAdmin } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
 import { CACHE_TAGS, getServicesListCached } from '@/lib/data-cache'
+import { PACKAGE_META_MARKER, POPULAR_META_MARKER } from '@/lib/package-utils'
 
 const ServiceSchema = z.object({
   name: z.string().min(1, 'اسم الخدمة مطلوب').max(200),
@@ -18,6 +19,8 @@ const ServiceSchema = z.object({
   image_url: z.string().url().optional().nullable(),
   meta_title: z.string().max(200).optional().nullable(),
   meta_description: z.string().max(500).optional().nullable(),
+  is_package: z.boolean().optional(),
+  is_popular: z.boolean().optional(),
 })
 
 type ServiceInput = z.infer<typeof ServiceSchema>
@@ -183,15 +186,15 @@ export async function createService(input: ServiceInput) {
         is_active: validated.is_active,
         display_order: validated.display_order,
         image_url: validated.image_url || null,
-        meta_title: validated.meta_title || null,
-        meta_description: validated.meta_description || null,
+        meta_title: validated.is_package ? PACKAGE_META_MARKER : (validated.meta_title || null),
+        meta_description: validated.is_popular ? POPULAR_META_MARKER : (validated.meta_description || null),
       })
       .select()
       .single()
 
     if (error) {
       console.error('Create service error:', error)
-      return { success: false as const, error: 'تعذر إنشاء الخدمة' }
+      return { success: false as const, error: validated.is_package ? 'تعذر إنشاء الباقة' : 'تعذر إنشاء الخدمة' }
     }
 
     await logAudit({ userId: user.auth_user_id, action: 'create', resourceType: 'service', resourceId: data.id, newValues: data })
@@ -235,8 +238,10 @@ export async function updateService(id: string, input: Partial<ServiceInput>) {
     if (validated.is_active !== undefined) updateData.is_active = validated.is_active
     if (validated.display_order !== undefined) updateData.display_order = validated.display_order
     if (validated.image_url !== undefined) updateData.image_url = validated.image_url || null
-    if (validated.meta_title !== undefined) updateData.meta_title = validated.meta_title || null
-    if (validated.meta_description !== undefined) updateData.meta_description = validated.meta_description || null
+    if (validated.is_package !== undefined) updateData.meta_title = validated.is_package ? PACKAGE_META_MARKER : null
+    else if (validated.meta_title !== undefined) updateData.meta_title = validated.meta_title || null
+    if (validated.is_popular !== undefined) updateData.meta_description = validated.is_popular ? POPULAR_META_MARKER : null
+    else if (validated.meta_description !== undefined) updateData.meta_description = validated.meta_description || null
 
     if (Object.keys(updateData).length === 0) {
       return { success: false as const, error: 'لا توجد تغييرات للحفظ' }
