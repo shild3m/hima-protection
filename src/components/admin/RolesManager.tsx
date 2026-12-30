@@ -413,7 +413,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">
-                  الاسم التقني (إنجليزي صغير) <span className="text-[#DC2626]">*</span>
+                  الاسم التقني <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   value={newRole.name}
@@ -482,7 +482,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-[11px] font-bold text-[#62666D] mb-1">الاسم التقني (إنجليزي صغير)</label>
+                    <label className="block text-[11px] font-bold text-[#62666D] mb-1">الاسم التقني</label>
                     <input
                       value={editMeta.name}
                       onChange={(e) => setEditMeta((prev) => ({ ...prev, name: e.target.value.toLowerCase().replace(/\s+/g, '') }))}
