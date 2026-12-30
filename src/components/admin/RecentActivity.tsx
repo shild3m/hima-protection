@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { FaCalendarCheck, FaMoneyBillWave, FaHandshake, FaUsers, FaFileInvoiceDollar, FaSync, FaInbox } from 'react-icons/fa'
+import Link from 'next/link'
+import { FaCalendarCheck, FaMoneyBillWave, FaHandshake, FaUsers, FaFileInvoiceDollar, FaSync, FaInbox, FaArrowLeft } from 'react-icons/fa'
 import { getRecentActivity, type RecentActivityItem } from '@/app/actions/dashboard'
 
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -55,9 +56,10 @@ function ActivitySkeleton() {
 
 interface RecentActivityProps {
   initialData?: RecentActivityItem[]
+  canViewAudit?: boolean
 }
 
-export default function RecentActivity({ initialData }: RecentActivityProps = {}) {
+export default function RecentActivity({ initialData, canViewAudit = false }: RecentActivityProps = {}) {
   const [res, setRes] = useState<{ success: boolean; data?: RecentActivityItem[]; error?: string } | null>(
     initialData ? { success: true, data: initialData } : null
   )
@@ -147,6 +149,15 @@ export default function RecentActivity({ initialData }: RecentActivityProps = {}
             </li>
           ))}
         </ul>
+      )}
+      {canViewAudit && activities.length > 0 && (
+        <Link
+          href="/admin/audit-logs"
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#DC2626] hover:text-[#A90F16] transition-colors"
+        >
+          عرض السجل الكامل
+          <FaArrowLeft className="text-[10px]" />
+        </Link>
       )}
     </section>
   )

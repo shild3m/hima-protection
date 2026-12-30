@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { FaChartBar } from 'react-icons/fa'
 import {
   getRevenueChartData,
   getBookingsChartData,
@@ -26,45 +27,101 @@ const DATE_RANGES: DateRange[] = [
   { from: new Date(Date.now() - 90 * 86400000).toISOString().split('T')[0], to: new Date().toISOString().split('T')[0], label: '3 أشهر' },
 ]
 
-const PIE_COLORS = ['#C4121A', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16']
+/** One cohesive palette, brand red first. */
+const PALETTE = ['#C4121A', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16']
+
+const PIE_COLORS = PALETTE
 
 interface BarChartProps {
   labels: string[]
   values: number[]
   color?: string
   title: string
+  subtitle?: string
   height?: number
 }
 
-function BarChart({ labels, values, color = '#C4121A', title, height = 160 }: BarChartProps) {
+function ChartHeader({ title, subtitle, color }: { title: string; subtitle?: string; color?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-2 mb-4">
+      <div className="min-w-0">
+        <h3 className="text-[#111214] font-black text-sm truncate">{title}</h3>
+        {subtitle && <p className="text-[#9CA3AF] text-[11px] mt-0.5 truncate">{subtitle}</p>}
+      </div>
+      {color && (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] px-2.5 py-1 text-[10px] font-bold text-[#62666D] shrink-0">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
+          مخطط
+        </span>
+      )}
+    </div>
+  )
+}
+
+function EmptyChart() {
+  return (
+    <div className="flex flex-col items-center justify-center h-32 text-center">
+      <div className="w-10 h-10 rounded-xl bg-[#F7F7F5] border border-[#E7E8EA] flex items-center justify-center mb-2">
+        <FaChartBar className="text-[#D4D6DA]" />
+      </div>
+      <p className="text-[#62666D] text-xs">لا توجد بيانات لهذه الفترة</p>
+    </div>
+  )
+}
+
+function BarChart({ labels, values, color = '#C4121A', title, subtitle, height = 180 }: BarChartProps) {
   const maxVal = Math.max(...values, 1)
   const summary = labels.map((l, i) => `${l}: ${values[i].toLocaleString('en-GB')}`).join(', ')
+  const gridValues = [maxVal, Math.round(maxVal / 2), 0]
 
   return (
     <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
+      <ChartHeader title={title} subtitle={subtitle} color={color} />
       {labels.length === 0 ? (
-        <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
+        <EmptyChart />
       ) : (
         <>
-          <div className="flex items-end gap-1.5 overflow-hidden" style={{ height }} aria-hidden="true">
-            {values.map((val, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[#62666D] text-[10px] font-bold">{val.toLocaleString('en-GB')}</span>
-                <div
-                  className="w-full rounded-t-md transition-all duration-500"
-                  style={{
-                    height: `${(val / maxVal) * (height - 30)}px`,
-                    backgroundColor: color,
-                    minHeight: val > 0 ? '4px' : '0px',
-                    opacity: 0.85,
-                  }}
-                />
-                <span className="text-[#62666D] text-[10px] truncate w-full text-center" title={labels[i]}>
-                  {labels[i].length > 6 ? labels[i].slice(0, 5) + '…' : labels[i]}
+          <div className="relative" style={{ height }}>
+            {/* dashed grid + axis values */}
+            <div className="absolute inset-x-0 top-1 bottom-6 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+              {gridValues.map((v, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="text-[#9CA3AF] text-[9px] w-9 text-left tabular-nums shrink-0">{v.toLocaleString('en-GB')}</span>
+                  <div className="flex-1 border-t border-dashed border-[#EDEFF2]" />
+                </div>
+              ))}
+            </div>
+
+            {/* bars */}
+            <div className="absolute inset-x-0 top-1 bottom-6 flex items-end gap-2 pr-10" aria-hidden="true">
+              {labels.map((label, i) => {
+                const pct = maxVal > 0 ? (values[i] / maxVal) * 100 : 0
+                return (
+                  <div key={i} className="flex-1 h-full flex flex-col items-center justify-end min-w-0 group">
+                    <span className="text-[#111214] text-[10px] font-black mb-1 tabular-nums">
+                      {values[i].toLocaleString('en-GB')}
+                    </span>
+                    <div
+                      className="w-full max-w-[42px] rounded-t-lg transition-all duration-500 group-hover:brightness-110"
+                      style={{
+                        height: `calc(${pct}% - 20px)`,
+                        minHeight: values[i] > 0 ? '6px' : '2px',
+                        backgroundImage: `linear-gradient(180deg, ${color} 0%, ${color}99 100%)`,
+                      }}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* category labels */}
+            <div className="absolute inset-x-0 bottom-0 flex gap-2 pr-10" aria-hidden="true">
+              {labels.map((label, i) => (
+                <span key={i} className="flex-1 text-center text-[#9CA3AF] text-[10px] truncate" title={label}>
+                  {label.length > 8 ? label.slice(0, 7) + '…' : label}
                 </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
           <table className="sr-only">
             <caption>{title}</caption>
@@ -81,9 +138,10 @@ interface PieChartProps {
   labels: string[]
   values: number[]
   title: string
+  subtitle?: string
 }
 
-function PieChart({ labels, values, title }: PieChartProps) {
+function PieChart({ labels, values, title, subtitle }: PieChartProps) {
   const total = values.reduce((s, v) => s + v, 0)
 
   const segments = useMemo(() => {
@@ -111,26 +169,32 @@ function PieChart({ labels, values, title }: PieChartProps) {
 
   return (
     <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
+      <ChartHeader title={title} subtitle={subtitle} color="#111214" />
       {total === 0 ? (
-        <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
+        <EmptyChart />
       ) : (
-        <div className="flex items-center gap-4">
-          <div
-            className="w-24 h-24 rounded-full flex-shrink-0"
-            style={{
-              background: gradientParts.length > 0
-                ? `conic-gradient(${gradientParts.join(', ')})`
-                : '#E7E8EA',
-            }}
-            aria-hidden="true"
-          />
-          <div className="flex-1 space-y-1.5" role="list">
+        <div className="flex flex-col sm:flex-row items-center gap-5">
+          {/* donut with total in the middle */}
+          <div className="relative w-32 h-32 shrink-0">
+            <div
+              className="absolute inset-0 rounded-full transition-transform duration-500 hover:scale-[1.03]"
+              style={{ background: gradientParts.length > 0 ? `conic-gradient(${gradientParts.join(', ')})` : '#E7E8EA' }}
+              aria-hidden="true"
+            />
+            <div className="absolute inset-[15px] rounded-full bg-white flex flex-col items-center justify-center">
+              <span className="text-[#111214] text-xl font-black leading-none tabular-nums">{total.toLocaleString('en-GB')}</span>
+              <span className="text-[#9CA3AF] text-[10px] font-semibold mt-1">الإجمالي</span>
+            </div>
+          </div>
+
+          {/* legend */}
+          <div className="flex-1 w-full space-y-2" role="list">
             {segments.map((seg, i) => (
-              <div key={i} className="flex items-center gap-2 text-xs" role="listitem">
-                <div className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: seg.color }} aria-hidden="true" />
-                <span className="text-[#62666D] flex-1 truncate">{seg.label}</span>
-                <span className="text-[#111214] font-bold">{seg.value}</span>
+              <div key={i} className="flex items-center gap-2.5" role="listitem">
+                <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ backgroundColor: seg.color }} aria-hidden="true" />
+                <span className="text-[#62666D] text-xs flex-1 truncate">{seg.label}</span>
+                <span className="text-[#9CA3AF] text-[10px] font-bold tabular-nums">{Math.round(seg.pct)}%</span>
+                <span className="text-[#111214] text-xs font-black w-8 text-left tabular-nums">{seg.value}</span>
               </div>
             ))}
           </div>
@@ -150,32 +214,34 @@ interface HorizontalBarChartProps {
   values: number[]
   color?: string
   title: string
+  subtitle?: string
 }
 
-function HorizontalBarChart({ labels, values, color = '#3B82F6', title }: HorizontalBarChartProps) {
+function HorizontalBarChart({ labels, values, color = '#3B82F6', title, subtitle }: HorizontalBarChartProps) {
   const maxVal = Math.max(...values, 1)
   const summary = labels.map((l, i) => `${l}: ${values[i].toLocaleString('en-GB')}`).join(', ')
 
   return (
     <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
+      <ChartHeader title={title} subtitle={subtitle} color={color} />
       {labels.length === 0 ? (
-        <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
+        <EmptyChart />
       ) : (
-        <div className="space-y-3" role="list">
+        <div className="space-y-3.5" role="list">
           {labels.map((label, i) => (
             <div key={i} role="listitem">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[#62666D] text-xs truncate max-w-[60%]">{label}</span>
-                <span className="text-[#111214] text-xs font-bold">{values[i].toLocaleString('en-GB')}</span>
+              <div className="flex items-center justify-between mb-1.5 gap-2">
+                <span className="text-[#62666D] text-xs font-semibold truncate">{label}</span>
+                <span className="inline-flex items-center rounded-md bg-[#F7F7F5] border border-[#E7E8EA] px-2 py-0.5 text-[#111214] text-[11px] font-black tabular-nums shrink-0">
+                  {values[i].toLocaleString('en-GB')}
+                </span>
               </div>
-              <div className="w-full h-2 bg-[#F1F2F3] rounded-full overflow-hidden" aria-hidden="true">
+              <div className="w-full h-2.5 bg-[#F1F2F3] rounded-full overflow-hidden" aria-hidden="true">
                 <div
                   className="h-full rounded-full transition-all duration-700"
                   style={{
-                    width: `${(values[i] / maxVal) * 100}%`,
-                    backgroundColor: color,
-                    minWidth: values[i] > 0 ? '4px' : '0px',
+                    width: `${Math.max((values[i] / maxVal) * 100, values[i] > 0 ? 4 : 0)}%`,
+                    backgroundImage: `linear-gradient(270deg, ${color} 0%, ${color}99 100%)`,
                   }}
                 />
               </div>
@@ -201,57 +267,81 @@ interface DualBarChartProps {
   color1?: string
   color2?: string
   title: string
+  subtitle?: string
   height?: number
 }
 
-function DualBarChart({ labels, series1, series2, label1, label2, color1 = '#C4121A', color2 = '#3B82F6', title, height = 160 }: DualBarChartProps) {
+function DualBarChart({ labels, series1, series2, label1, label2, color1 = '#3B82F6', color2 = '#E5E7EB', title, subtitle, height = 180 }: DualBarChartProps) {
   const allVals = [...series1, ...series2]
   const maxVal = Math.max(...allVals, 1)
   const summary = labels.map((l, i) => `${l}: ${label1}=${series1[i]}, ${label2}=${series2[i]}`).join('؛ ')
+  const gridValues = [maxVal, Math.round(maxVal / 2), 0]
 
   return (
     <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
-      <div className="flex items-center gap-4 mb-3" aria-hidden="true">
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: color1 }} />
-          <span className="text-[#62666D] text-[10px]">{label1}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: color2 }} />
-          <span className="text-[#62666D] text-[10px]">{label2}</span>
-        </div>
+      <ChartHeader title={title} subtitle={subtitle} color={color1} />
+      <div className="flex items-center gap-3 mb-4" aria-hidden="true">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] px-2.5 py-1 text-[10px] font-bold text-[#62666D]">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color1 }} />
+          {label1}
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] px-2.5 py-1 text-[10px] font-bold text-[#62666D]">
+          <span className="w-2 h-2 rounded-full border border-[#D4D6DA]" style={{ backgroundColor: color2 }} />
+          {label2}
+        </span>
       </div>
+
       {labels.length === 0 ? (
-        <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
+        <EmptyChart />
       ) : (
         <>
-          <div className="flex items-end gap-2 overflow-hidden" style={{ height }} aria-hidden="true">
-            {labels.map((lbl, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <div className="flex gap-0.5 items-end w-full justify-center">
-                  <div
-                    className="w-2.5 rounded-t-md transition-all duration-500"
-                    style={{
-                      height: `${(series1[i] / maxVal) * (height - 30)}px`,
-                      backgroundColor: color1,
-                      minHeight: series1[i] > 0 ? '3px' : '0px',
-                    }}
-                  />
-                  <div
-                    className="w-2.5 rounded-t-md transition-all duration-500"
-                    style={{
-                      height: `${(series2[i] / maxVal) * (height - 30)}px`,
-                      backgroundColor: color2,
-                      minHeight: series2[i] > 0 ? '3px' : '0px',
-                    }}
-                  />
+          <div className="relative" style={{ height }}>
+            <div className="absolute inset-x-0 top-1 bottom-6 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+              {gridValues.map((v, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="text-[#9CA3AF] text-[9px] w-9 text-left tabular-nums shrink-0">{v.toLocaleString('en-GB')}</span>
+                  <div className="flex-1 border-t border-dashed border-[#EDEFF2]" />
                 </div>
-                <span className="text-[#62666D] text-[10px] truncate w-full text-center" title={lbl}>
-                  {lbl.length > 6 ? lbl.slice(0, 5) + '…' : lbl}
+              ))}
+            </div>
+
+            <div className="absolute inset-x-0 top-1 bottom-6 flex items-end gap-3 pr-10" aria-hidden="true">
+              {labels.map((lbl, i) => {
+                const p1 = maxVal > 0 ? (series1[i] / maxVal) * 100 : 0
+                const p2 = maxVal > 0 ? (series2[i] / maxVal) * 100 : 0
+                return (
+                  <div key={i} className="flex-1 h-full flex items-end justify-center gap-1 min-w-0 group">
+                    <div
+                      className="w-full max-w-[16px] rounded-t-md transition-all duration-500"
+                      style={{
+                        height: `calc(${p1}% - 4px)`,
+                        minHeight: series1[i] > 0 ? '6px' : '2px',
+                        backgroundImage: `linear-gradient(180deg, ${color1} 0%, ${color1}99 100%)`,
+                      }}
+                      title={`${label1}: ${series1[i]}`}
+                    />
+                    <div
+                      className="w-full max-w-[16px] rounded-t-md transition-all duration-500"
+                      style={{
+                        height: `calc(${p2}% - 4px)`,
+                        minHeight: series2[i] > 0 ? '6px' : '2px',
+                        backgroundColor: color2,
+                        border: '1px solid #E1E4E8',
+                      }}
+                      title={`${label2}: ${series2[i]}`}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="absolute inset-x-0 bottom-0 flex gap-3 pr-10" aria-hidden="true">
+              {labels.map((lbl, i) => (
+                <span key={i} className="flex-1 text-center text-[#9CA3AF] text-[10px] truncate" title={lbl}>
+                  {lbl.length > 8 ? lbl.slice(0, 7) + '…' : lbl}
                 </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
           <table className="sr-only">
             <caption>{title}</caption>
@@ -394,7 +484,8 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
               labels={bundle.revenue.labels.map(l => l.slice(5))}
               values={bundle.revenue.values}
               color="#C4121A"
-              title="الإيرادات اليومية (ر.س)"
+              title="الإيرادات اليومية"
+              subtitle="المبالغ المحصّلة يومياً (ر.س)"
             />
           )}
 
@@ -403,6 +494,7 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
               labels={bundle.bookings.labels}
               values={bundle.bookings.values}
               title="الحجوزات حسب الحالة"
+              subtitle="توزيع حجوزات الفترة المختارة"
             />
           )}
 
@@ -412,7 +504,8 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
               values={bundle.services.values}
               color="#10B981"
               title="الخدمات المكتملة"
-              height={140}
+              subtitle="أكثر الخدمات إنجازاً خلال الفترة"
+              height={170}
             />
           )}
 
@@ -420,8 +513,9 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
             <HorizontalBarChart
               labels={bundle.dealerPerf.names}
               values={bundle.dealerPerf.referralCounts}
-              color="#F59E0B"
-              title="أداء الوكلاء (إحالات)"
+              color="#3B82F6"
+              title="أداء الوكلاء"
+              subtitle="عدد الإحالات لكل وكيل"
             />
           )}
 
@@ -433,9 +527,10 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
               label1="المخزون الحالي"
               label2="الحد الأدنى"
               color1="#3B82F6"
-              color2="#EF4444"
+              color2="#E5E7EB"
               title="مستويات المخزون"
-              height={140}
+              subtitle="مقارنة الرصيد الحالي بالحد الأدنى"
+              height={170}
             />
           )}
         </div>

@@ -40,16 +40,19 @@ function validateDateRange(from: string, to: string): { valid: boolean; error?: 
 // ============================================================
 export interface DashboardKPIs {
   bookingsToday: number
+  bookingsYesterday: number
   bookingsByStatus: Record<string, number>
   newCustomers: number
   carsInService: number
   completedServices: number
   revenue: number
+  revenueLastMonth: number
   pendingPayments: number
   pendingPaymentsCount: number
   totalReferrals: number
   pendingCommissions: number
   lowStock: number
+  lateBookings: number
 }
 
 export interface RevenueChartData {
@@ -136,21 +139,27 @@ export async function getDashboardKPIs(): Promise<{
 
     const today = new Date()
     const todayStr = today.toISOString().split('T')[0]
+    const yesterdayStr = new Date(today.getTime() - 86400000).toISOString().split('T')[0]
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString()
+    const lastMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1).toISOString()
+    const lastMonthEnd = new Date(today.getFullYear(), today.getMonth(), 1).toISOString()
     const weekStart = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
     const kpis: DashboardKPIs = {
       bookingsToday: 0,
+      bookingsYesterday: 0,
       bookingsByStatus: {},
       newCustomers: 0,
       carsInService: 0,
       completedServices: 0,
       revenue: 0,
+      revenueLastMonth: 0,
       pendingPayments: 0,
       pendingPaymentsCount: 0,
       totalReferrals: 0,
       pendingCommissions: 0,
       lowStock: 0,
+      lateBookings: 0,
     }
 
     const queries: Promise<void>[] = []
@@ -164,8 +173,9 @@ export async function getDashboardKPIs(): Promise<{
     if (hasPerm(perms, 'bookings:read')) {
       queries.push(
         (async () => {
-          const [todayCountResult, statusResult, inServiceResult, completedResult] = await Promise.all([
+          const [todayCountResult, yesterdayCountResult, statusResult, inServiceResult, completedResult, lateResult] = await Promise.all([
             scopedBookings().gte('created_at', todayStr),
+            scopedBookings().gte('created_at', yesterdayStr).lt('created_at', todayStr),
             branchId
               ? (async () => {
                   const q = admin
@@ -204,9 +214,11 @@ export async function getDashboardKPIs(): Promise<{
                 ),
             scopedBookings().eq('status', 'in_progress'),
             scopedBookings().eq('status', 'completed').gte('created_at', todayStr),
+            scopedBookings().lt('preferred_date', todayStr).in('status', ['new', 'contacted']),
           ])
 
           kpis.bookingsToday = todayCountResult.count || 0
+          kpis.bookingsYesterday = yesterdayCountResult.count || 0
           // The RPC returns rows like [{ status, count }]; normalise to a map.
           kpis.bookingsByStatus = Array.isArray(statusResult)
             ? statusResult.reduce<Record<string, number>>((acc, row) => {
@@ -218,6 +230,7 @@ export async function getDashboardKPIs(): Promise<{
             : (statusResult as Record<string, number>) || {}
           kpis.carsInService = inServiceResult.count || 0
           kpis.completedServices = completedResult.count || 0
+          kpis.lateBookings = lateResult.count || 0
         })()
       )
     }
@@ -292,6 +305,19 @@ export async function getDashboardKPIs(): Promise<{
           ])
 
           kpis.revenue = Number(revenueResult) || 0
+
+          // Same sum for the previous calendar month, used for the trend chip.
+          let lastMonthQuery = admin
+            .from('invoices')
+            .select('paid_amount')
+            .in('status', ['paid', 'partially_paid'])
+            .gte('updated_at', lastMonthStart)
+            .lt('updated_at', lastMonthEnd)
+          if (branchId) lastMonthQuery = lastMonthQuery.eq('branch_id', branchId)
+          const { data: lastMonthRows } = await lastMonthQuery
+          kpis.revenueLastMonth = lastMonthRows
+            ? lastMonthRows.reduce((sum: number, inv: { paid_amount?: number }) => sum + (inv.paid_amount || 0), 0)
+            : 0
 
           if (typeof pendingResult === 'object' && pendingResult !== null) {
             const pr = pendingResult as { pending_total: number; pending_count: number }
@@ -927,13 +953,13 @@ export async function getRecentActivity(
 // ============================================================
 export async function getDashboardBookings(): Promise<{
   success: boolean
-  data?: { today: DashboardBookingItem[]; upcoming: DashboardBookingItem[] }
+  data?: { today: DashboardBookingItem[]; upcoming: DashboardBookingItem[]; late: DashboardBookingItem[] }
   error?: string
 }> {
   try {
     const user = await resolveUser()
     if (!hasPerm(user.permissions, 'bookings:read')) {
-      return { success: true, data: { today: [], upcoming: [] } }
+      return { success: true, data: { today: [], upcoming: [], late: [] } }
     }
 
     const admin = getSupabaseAdmin()
@@ -1007,11 +1033,19 @@ export async function getDashboardBookings(): Promise<{
       .sort((a, b) => String(a.preferred_date).localeCompare(String(b.preferred_date)))
       .slice(0, 6)
 
+    // Missed appointments: the preferred day already passed and nobody handled
+    // the booking yet (still new / contacted).
+    const late = mapped
+      .filter((item) => item.preferred_date && item.preferred_date < todayStr && (item.status === 'new' || item.status === 'contacted'))
+      .sort((a, b) => String(a.preferred_date).localeCompare(String(b.preferred_date)))
+      .slice(0, 6)
+
     return {
       success: true,
       data: {
         today: today.slice(0, 8),
         upcoming,
+        late,
       },
     }
   } catch {

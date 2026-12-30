@@ -5,6 +5,7 @@ import QuickActions from '@/components/admin/QuickActions'
 import DashboardHero from '@/components/admin/DashboardHero'
 import DashboardAlerts from '@/components/admin/DashboardAlerts'
 import DashboardFinance from '@/components/admin/DashboardFinance'
+import DashboardRefresh from '@/components/admin/DashboardRefresh'
 import TodayBookings from '@/components/admin/TodayBookings'
 import {
   getDashboardKPIs,
@@ -72,7 +73,10 @@ export default async function AdminDashboardPage() {
         canViewBookings={can('bookings:read')}
       />
 
-      <QuickActions permissions={perms} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <QuickActions permissions={perms} />
+        <DashboardRefresh />
+      </div>
 
       <DashboardAlerts kpis={kpis} permissions={perms} />
 
@@ -84,7 +88,10 @@ export default async function AdminDashboardPage() {
 
       <DashboardCharts permissions={perms} initialBundle={initialBundle} />
 
-      <RecentActivity initialData={activityRes.success ? activityRes.data : undefined} />
+      <RecentActivity
+        initialData={activityRes.success ? activityRes.data : undefined}
+        canViewAudit={can('audit_logs:read')}
+      />
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { FaMoneyBillWave, FaFileInvoiceDollar, FaExchangeAlt, FaArrowLeft } from 'react-icons/fa'
 import type { DashboardKPIs } from '@/app/actions/dashboard'
 
@@ -12,14 +13,26 @@ export default function DashboardFinance({ kpis, permissions }: DashboardFinance
   const can = (perm: string) => permissions.includes(perm)
   const money = (n: number) => `${n.toLocaleString('en-GB')} ر.س`
 
-  const items: Array<{ key: string; label: string; value: string; sub: string; href: string; icon: React.ReactNode; tone: string }> = []
+  const lastMonth = kpis.revenueLastMonth || 0
+  const change = lastMonth > 0 ? Math.round(((kpis.revenue - lastMonth) / lastMonth) * 100) : null
+
+  const items: Array<{ key: string; label: string; value: string; sub: ReactNode; href: string; icon: ReactNode; tone: string }> = []
 
   if (can('invoices:read')) {
     items.push({
       key: 'revenue',
       label: 'إيرادات الشهر',
       value: money(kpis.revenue),
-      sub: 'المبالغ المحصّلة هذا الشهر',
+      sub: change === null
+        ? 'المبالغ المحصّلة هذا الشهر'
+        : (
+          <span className="inline-flex items-center gap-1">
+            <span className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-black ${change >= 0 ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FEF2F2] text-[#DC2626]'}`}>
+              {change >= 0 ? '▲' : '▼'} {Math.abs(change)}%
+            </span>
+            عن الشهر الماضي
+          </span>
+        ),
       href: '/admin/invoices',
       icon: <FaMoneyBillWave />,
       tone: 'bg-[#ECFDF5] text-[#059669]',
@@ -46,7 +59,6 @@ export default function DashboardFinance({ kpis, permissions }: DashboardFinance
       tone: 'bg-[#FFFBEB] text-[#D97706]',
     })
   }
-
   if (items.length === 0) return null
 
   return (

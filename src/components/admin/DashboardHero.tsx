@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { FaCalendarPlus, FaArrowLeft, FaMapMarkerAlt, FaCalendarDay } from 'react-icons/fa'
 import type { DashboardKPIs } from '@/app/actions/dashboard'
 
@@ -43,12 +44,32 @@ function hijriDate(): string {
   }
 }
 
-function MiniStat({ value, label }: { value: number | string; label: string }) {
+function MiniStat({ value, label, hint }: { value: number | string; label: string; hint?: ReactNode }) {
   return (
     <div className="rounded-xl bg-white/[0.06] border border-white/[0.08] px-3.5 py-2.5 min-w-[104px]">
-      <p className="text-white text-lg font-black leading-none">{value}</p>
+      <div className="flex items-center gap-1.5">
+        <p className="text-white text-lg font-black leading-none">{value}</p>
+        {hint}
+      </div>
       <p className="text-white/50 text-[11px] font-semibold mt-1.5">{label}</p>
     </div>
+  )
+}
+
+/** Compact ▲/▼ comparison against yesterday. */
+function Trend({ today, yesterday }: { today: number; yesterday: number }) {
+  const diff = today - yesterday
+  if (diff === 0) return null
+  const up = diff > 0
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-black ${
+        up ? 'bg-[#10B981]/15 text-[#34D399]' : 'bg-[#EF4444]/15 text-[#FCA5A5]'
+      }`}
+      title={`${up ? 'أكثر' : 'أقل'} من أمس بـ ${Math.abs(diff)}`}
+    >
+      {up ? '▲' : '▼'} {Math.abs(diff)}
+    </span>
   )
 }
 
@@ -98,11 +119,36 @@ export default function DashboardHero({
         {/* Stats + CTA */}
         <div className="flex flex-col gap-4 lg:items-end">
           <div className="flex flex-wrap gap-2.5">
-            <MiniStat value={kpis?.bookingsToday ?? 0} label="حجوزات اليوم" />
+            <MiniStat
+              value={kpis?.bookingsToday ?? 0}
+              label="حجوزات اليوم"
+              hint={<Trend today={kpis?.bookingsToday ?? 0} yesterday={kpis?.bookingsYesterday ?? 0} />}
+            />
             <MiniStat value={kpis?.carsInService ?? 0} label="قيد الخدمة" />
             <MiniStat value={kpis?.completedServices ?? 0} label="مكتملة اليوم" />
             <MiniStat value={kpis?.newCustomers ?? 0} label="عملاء جدد" />
           </div>
+
+          {/* Today's completion progress */}
+          {kpis && kpis.bookingsToday > 0 && (
+            <div className="w-full lg:max-w-[320px]">
+              <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
+                <span className="text-white/50">إنجاز حجوزات اليوم</span>
+                <span className="text-white">
+                  {kpis.completedServices} / {kpis.bookingsToday}
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-l from-[#C4121A] to-[#EF4444] transition-all duration-700"
+                  style={{
+                    width: `${Math.min(100, Math.round((kpis.completedServices / kpis.bookingsToday) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2.5">
             {canCreateBooking && (
               <Link

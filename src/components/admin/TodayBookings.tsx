@@ -12,6 +12,7 @@ import {
   FaPlus,
   FaSync,
   FaInbox,
+  FaExclamationTriangle,
 } from 'react-icons/fa'
 import { getDashboardBookings, type DashboardBookingItem } from '@/app/actions/dashboard'
 
@@ -102,7 +103,7 @@ interface TodayBookingsProps {
 }
 
 export default function TodayBookings({ canCreate, canView }: TodayBookingsProps) {
-  const [data, setData] = useState<{ today: DashboardBookingItem[]; upcoming: DashboardBookingItem[] } | null>(null)
+  const [data, setData] = useState<{ today: DashboardBookingItem[]; upcoming: DashboardBookingItem[]; late: DashboardBookingItem[] } | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const started = useRef(false)
@@ -125,6 +126,14 @@ export default function TodayBookings({ canCreate, canView }: TodayBookingsProps
     if (started.current) return
     started.current = true
     load()
+  }, [load])
+
+  // Keep the queue fresh while the tab is visible (every minute).
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load()
+    }, 60000)
+    return () => clearInterval(timer)
   }, [load])
 
   return (
@@ -202,6 +211,42 @@ export default function TodayBookings({ canCreate, canView }: TodayBookingsProps
             عرض كل الحجوزات
             <FaArrowLeft className="text-[10px]" />
           </Link>
+        )}
+
+        {/* Missed appointments */}
+        {data && data.late && data.late.length > 0 && (
+          <div className="mt-5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-8 h-8 rounded-lg bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center shrink-0">
+                <FaExclamationTriangle className="text-xs" />
+              </span>
+              <div>
+                <h3 className="text-[#B91C1C] text-sm font-black">فائتة الموعد ({data.late.length})</h3>
+                <p className="text-[#DC2626]/80 text-[11px]">مرّ تاريخها ولم تُنجز أو تُلغَ بعد</p>
+              </div>
+            </div>
+            <ul className="space-y-2" role="list">
+              {data.late.map((booking) => (
+                <li key={booking.id} className="flex items-center gap-3 p-3 rounded-xl bg-white border border-[#FECACA]">
+                  <div className="w-11 h-11 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex flex-col items-center justify-center shrink-0">
+                    <span className="text-[10px] font-bold text-[#DC2626] leading-none">
+                      {formatDate(booking.preferred_date)}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[#111214] text-sm font-black truncate">{booking.customer_name}</p>
+                    <p className="text-[#62666D] text-[11px] truncate">
+                      {booking.service_name}
+                      {booking.vehicle_label ? ` · ${booking.vehicle_label}` : ''}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2 py-0.5 text-[10px] font-black text-[#DC2626] shrink-0">
+                    {STATUS_META[booking.status]?.label || booking.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </section>
 

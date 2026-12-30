@@ -63,6 +63,19 @@ export default function DashboardAlerts({ kpis, permissions }: DashboardAlertsPr
     })
   }
 
+  if (can('bookings:read') && (kpis.lateBookings || 0) > 0) {
+    alerts.push({
+      key: 'late-bookings',
+      count: kpis.lateBookings,
+      title: 'حجوزات فائتة الموعد',
+      desc: 'مرّ تاريخها ولم تُنجز أو تُلغَ بعد',
+      href: '/admin/bookings',
+      cta: 'معالجة الحجوزات',
+      icon: <FaExclamationTriangle />,
+      tone: 'red',
+    })
+  }
+
   if (can('materials:read') && kpis.lowStock > 0) {
     alerts.push({
       key: 'low-stock',
