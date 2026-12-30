@@ -2,6 +2,7 @@
 
 import { requireAuth, requirePermission, getSupabaseAdmin, invalidateUserCache } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
+import { getRoleDisplayNameMap, saveRoleDisplayName } from '@/lib/role-display'
 import { z } from 'zod'
 
 const RoleSchema = z.object({
@@ -32,6 +33,18 @@ async function ensureSuperAdmin() {
   return user
 }
 
+/** True when another role already uses this display name (case-insensitive). */
+function isDisplayNameTaken(
+  map: Record<string, string>,
+  displayName: string,
+  exceptRoleName?: string,
+): boolean {
+  const target = displayName.trim().toLowerCase()
+  return Object.entries(map).some(
+    ([roleName, label]) => roleName !== exceptRoleName && label.trim().toLowerCase() === target,
+  )
+}
+
 type RoleListRow = {
   id: string
   name: string
@@ -44,29 +57,21 @@ export async function getRoles() {
   try {
     await requirePermission('roles', 'manage')
     const admin = getSupabaseAdmin()
-    let data: RoleListRow[] | null = null
-    let error: { message?: string } | null = null
-
-    const first = await admin
+    const { data, error } = await admin
       .from('roles')
-      .select('id, name, display_name, description, created_at')
+      .select('id, name, description, created_at')
       .order('name')
 
-    if (first.error) {
-      // display_name column not added yet (migration 069): keep the page
-      // working with the old shape instead of failing outright.
-      const retry = await admin
-        .from('roles')
-        .select('id, name, description, created_at')
-        .order('name')
-      data = (retry.data as RoleListRow[] | null) ?? null
-      error = retry.error
-    } else {
-      data = (first.data as RoleListRow[] | null) ?? null
-    }
-
     if (error) return { success: false as const, error: 'تعذر جلب الأدوار' }
-    return { success: true as const, data: data || [] }
+
+    // The Arabic display name lives in system_settings (no schema change).
+    const displayNames = await getRoleDisplayNameMap()
+    const rows: RoleListRow[] = (data || []).map((role) => ({
+      ...(role as { id: string; name: string; description: string | null; created_at: string }),
+      display_name: displayNames[role.name] || null,
+    }))
+
+    return { success: true as const, data: rows }
   } catch {
     return { success: false as const, error: 'حدث خطأ غير متوقع' }
   }
@@ -130,40 +135,46 @@ export async function createRole(input: { name: string; display_name: string; de
     }
 
     const admin = getSupabaseAdmin()
+    const displayNames = await getRoleDisplayNameMap()
+    if (isDisplayNameTaken(displayNames, parsed.data.display_name)) {
+      return { success: false as const, error: 'الاسم الظاهر مستخدم لدور آخر' }
+    }
+
     const { data, error } = await admin
       .from('roles')
       .insert({
         name: parsed.data.name,
-        display_name: parsed.data.display_name,
         description: parsed.data.description || null,
       })
-      .select('id, name, display_name, description, created_at')
+      .select('id, name, description, created_at')
       .single()
 
     if (error) {
-      if (error.message?.includes('display_name')) {
-        return {
-          success: false as const,
-          error: 'عمود الاسم الظاهر غير موجود بقاعدة البيانات: نفّذ ملف 069_role_display_name.sql من Supabase Dashboard ثم أعد المحاولة',
-        }
-      }
       return {
         success: false as const,
-        error: error.code === '23505'
-          ? 'الاسم التقني أو الاسم الظاهر مستخدم لدور آخر'
-          : 'تعذر إنشاء الدور',
+        error: error.code === '23505' ? 'الاسم التقني مستخدم لدور آخر' : 'تعذر إنشاء الدور',
       }
     }
+
+    const saved = await saveRoleDisplayName(parsed.data.name, parsed.data.display_name, user.auth_user_id)
+    if (!saved.success) {
+      // Keep the role list consistent: undo the new role if its Arabic name
+      // could not be stored.
+      await admin.from('roles').delete().eq('id', data.id)
+      return { success: false as const, error: 'تعذر حفظ الاسم الظاهر للدور' }
+    }
+
+    const created = { ...data, display_name: parsed.data.display_name }
 
     await logAudit({
       userId: user.auth_user_id,
       action: 'create',
       resourceType: 'roles',
       resourceId: data.id,
-      newValues: { name: data.name, display_name: data.display_name, description: data.description },
+      newValues: { name: created.name, display_name: created.display_name, description: created.description },
     })
 
-    return { success: true as const, data }
+    return { success: true as const, data: created }
   } catch (e) {
     return { success: false as const, error: e instanceof Error ? e.message : 'حدث خطأ غير متوقع' }
   }
@@ -189,41 +200,48 @@ export async function updateRole(id: string, input: { name: string; display_name
       return { success: false as const, error: 'لا يمكن تغيير اسم دور مدير النظام' }
     }
 
+    const displayNames = await getRoleDisplayNameMap()
+    if (isDisplayNameTaken(displayNames, parsed.data.display_name, current.name)) {
+      return { success: false as const, error: 'الاسم الظاهر مستخدم لدور آخر' }
+    }
+
     const { data, error } = await admin
       .from('roles')
       .update({
         name: parsed.data.name,
-        display_name: parsed.data.display_name,
         description: parsed.data.description || null,
       })
       .eq('id', id)
-      .select('id, name, display_name, description, created_at')
+      .select('id, name, description, created_at')
       .single()
 
     if (error) {
-      if (error.message?.includes('display_name')) {
-        return {
-          success: false as const,
-          error: 'عمود الاسم الظاهر غير موجود بقاعدة البيانات: نفّذ ملف 069_role_display_name.sql من Supabase Dashboard ثم أعد المحاولة',
-        }
-      }
       return {
         success: false as const,
-        error: error.code === '23505'
-          ? 'الاسم التقني أو الاسم الظاهر مستخدم لدور آخر'
-          : 'تعذر تحديث الدور',
+        error: error.code === '23505' ? 'الاسم التقني مستخدم لدور آخر' : 'تعذر تحديث الدور',
       }
     }
+
+    // Keep the Arabic name in sync, including when the technical name changed.
+    if (current.name !== parsed.data.name) {
+      await saveRoleDisplayName(current.name, null, user.auth_user_id)
+    }
+    const saved = await saveRoleDisplayName(parsed.data.name, parsed.data.display_name, user.auth_user_id)
+    if (!saved.success) {
+      return { success: false as const, error: 'تعذر حفظ الاسم الظاهر للدور' }
+    }
+
+    const updated = { ...data, display_name: parsed.data.display_name }
 
     await logAudit({
       userId: user.auth_user_id,
       action: 'update',
       resourceType: 'roles',
       resourceId: id,
-      newValues: { name: data.name, display_name: data.display_name, description: data.description },
+      newValues: { name: updated.name, display_name: updated.display_name, description: updated.description },
     })
 
-    return { success: true as const, data }
+    return { success: true as const, data: updated }
   } catch (e) {
     return { success: false as const, error: e instanceof Error ? e.message : 'حدث خطأ غير متوقع' }
   }
@@ -354,6 +372,8 @@ export async function deleteRole(id: string) {
     await admin.from('role_permissions').delete().eq('role_id', id)
     const { error } = await admin.from('roles').delete().eq('id', id)
     if (error) return { success: false as const, error: 'تعذر حذف الدور' }
+
+    await saveRoleDisplayName(role.name, null, user.auth_user_id)
 
     await logAudit({
       userId: user.auth_user_id,

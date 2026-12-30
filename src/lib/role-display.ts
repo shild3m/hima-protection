@@ -2,22 +2,76 @@ import { getSupabaseAdmin } from '@/lib/auth'
 import { roleLabel } from '@/lib/role-labels'
 
 /**
- * Arabic role name for a technical role name.
+ * Arabic display names for roles, stored in `system_settings` as one JSON map:
+ * `{ "super_admin": "مدير النظام", ... }`.
  *
- * Reads the stored `display_name` (migration 069) and falls back to the
- * built-in labels when the column is missing or empty, so the UI never shows
- * a raw identifier like `super_admin` in the header or sidebar.
+ * Kept as settings (no schema change) so the display name can be edited from
+ * the roles window right away. `roles.name` stays the technical English
+ * identifier that every permission check compares against.
  */
-export async function getRoleDisplayName(roleName: string | null | undefined): Promise<string> {
-  if (!roleName) return ''
+const SETTINGS_KEY = 'role_display_names'
+
+/** Stored `{ technical name: Arabic name }` map, empty when unset. */
+export async function getRoleDisplayNameMap(): Promise<Record<string, string>> {
   try {
     const { data } = await getSupabaseAdmin()
-      .from('roles')
-      .select('display_name')
-      .eq('name', roleName)
+      .from('system_settings')
+      .select('value')
+      .eq('key', SETTINGS_KEY)
       .maybeSingle()
-    return roleLabel(roleName, data?.display_name)
+    if (!data?.value) return {}
+    const parsed = JSON.parse(data.value) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    const map: Record<string, string> = {}
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === 'string' && value.trim()) map[key] = value.trim()
+    }
+    return map
   } catch {
-    return roleLabel(roleName)
+    return {}
+  }
+}
+
+/** Arabic role name for one technical role name. */
+export async function getRoleDisplayName(roleName: string | null | undefined): Promise<string> {
+  if (!roleName) return ''
+  const map = await getRoleDisplayNameMap()
+  return roleLabel(roleName, map[roleName])
+}
+
+/**
+ * Stores the display name of one role, merging it into the existing map.
+ * Passing `null` removes the entry (used when a role is deleted/renamed).
+ */
+export async function saveRoleDisplayName(
+  roleName: string,
+  displayName: string | null,
+  updatedBy?: string,
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const admin = getSupabaseAdmin()
+    const map = await getRoleDisplayNameMap()
+
+    if (displayName === null) {
+      delete map[roleName]
+    } else {
+      map[roleName] = displayName.trim()
+    }
+
+    const payload: Record<string, unknown> = {
+      key: SETTINGS_KEY,
+      value: JSON.stringify(map),
+      updated_at: new Date().toISOString(),
+    }
+    if (updatedBy) payload.updated_by = updatedBy
+
+    const { error } = await admin
+      .from('system_settings')
+      .upsert(payload, { onConflict: 'key' })
+
+    if (error) return { success: false, error: error.message }
+    return { success: true }
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : 'unexpected' }
   }
 }
