@@ -19,8 +19,6 @@ const ALLOWED_ACTIONS = new Set([
   'invoices:create',
   'invoices:update',
   'payments:create',
-  'purchases:create',
-  'purchases:update',
   'materials:create',
   'materials:update',
 ])

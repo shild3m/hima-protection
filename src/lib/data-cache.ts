@@ -3,7 +3,7 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { getSupabaseAdmin } from '@/lib/auth'
 
 /**
- * Org-wide read-only lookups that change rarely (materials / suppliers / services).
+ * Org-wide read-only lookups that change rarely (materials / services).
  *
  * These are cached in the Next.js Data Cache and invalidated explicitly from the
  * server actions that mutate the underlying tables (`updateTag`).

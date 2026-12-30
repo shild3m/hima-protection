@@ -348,17 +348,6 @@ export async function deleteMaterial(id: string) {
       return { success: false as const, error: 'لا يمكن حذف المادة لأنها مرتبطة بحركات مخزون. استخدم التعطيل بدلاً من الحذف.' }
     }
 
-    const { data: hasPurchaseItems } = await supabase
-      .from('purchase_items')
-      .select('id')
-      .eq('material_id', id)
-      .limit(1)
-      .maybeSingle()
-
-    if (hasPurchaseItems) {
-      return { success: false as const, error: 'لا يمكن حذف المادة لأنها مرتبطة بمشتريات. استخدم التعطيل بدلاً من الحذف.' }
-    }
-
     const { data: hasServiceMaterials } = await supabase
       .from('service_materials')
       .select('id')

@@ -43,8 +43,6 @@ const RESOURCE_LABELS: Record<string, string> = {
   commission_rules: 'قواعد العمولات',
   materials: 'المواد',
   inventory: 'المخزون',
-  suppliers: 'الموردون',
-  purchases: 'المشتريات',
   expenses: 'المصاريف',
   reports: 'التقارير',
   staff: 'الموظفون',
@@ -63,8 +61,6 @@ const RESOURCE_ORDER = [
   'services',
   'inventory',
   'materials',
-  'suppliers',
-  'purchases',
   'expenses',
   'offers',
   'dealers',
@@ -91,7 +87,6 @@ const ACTION_LABELS: Record<string, string> = {
   waste: 'مواد تالفة',
   purchase: 'شراء',
   usage: 'استهلاك',
-  receive: 'استلام',
   financial: 'مالي',
 }
 
