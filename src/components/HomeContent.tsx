@@ -133,16 +133,16 @@ export default function HomePage({ services, packages = [] }: { services: Servic
           <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#0A0A0B] to-transparent" />
         </div>
 
-        <div ref={hero.ref} className="relative z-10 max-w-[80rem] mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-0">
+        <div ref={hero.ref} className="relative z-10 max-w-[80rem] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12 sm:pt-24 md:py-0">
           <div className="max-w-4xl">
             {/* Badge */}
-            <div className={`inline-flex items-center gap-2.5 bg-white/[0.04] border border-white/[0.08] rounded-full pl-4 pr-5 py-2 mb-8 transition-all duration-700 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+            <div className={`inline-flex items-center gap-2.5 bg-white/[0.04] border border-white/[0.08] rounded-full pl-4 pr-5 py-2 mb-5 sm:mb-8 transition-all duration-700 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
               <span className="w-2 h-2 bg-[#C4121A] rounded-full animate-pulse" />
               <span className="text-white/70 text-xs font-bold tracking-wide">الحماية المتميزة للسيارات</span>
             </div>
 
             {/* Heading */}
-            <h1 className={`text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black leading-[1.08] mb-7 transition-all duration-700 delay-100 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+            <h1 className={`text-4xl sm:text-5xl md:text-6xl lg:text-[4.5rem] font-black leading-[1.08] mb-4 sm:mb-7 transition-all duration-700 delay-100 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
               حماية تليق{' '}
               <span className="relative inline-block">
                 <span className="relative z-10 text-[#C4121A]">بسيارتك</span>
@@ -151,14 +151,14 @@ export default function HomePage({ services, packages = [] }: { services: Servic
             </h1>
 
             {/* Subtitle */}
-            <p className={`text-lg md:text-xl text-white/50 max-w-2xl mb-6 leading-relaxed transition-all duration-700 delay-200 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+            <p className={`text-sm sm:text-lg md:text-xl text-white/50 max-w-2xl mb-4 sm:mb-6 leading-relaxed transition-all duration-700 delay-200 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
               تظليل، حماية طلاء، نانو سيراميك وحلول متخصصة للعناية بسيارتك.
               <br className="hidden md:block" />
               نحمي سيارتك بأعلى معايير الجودة العالمية.
             </p>
 
             {/* Tags */}
-            <div className={`flex flex-wrap gap-2.5 mb-10 transition-all duration-700 delay-300 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+            <div className={`flex flex-wrap gap-2 sm:gap-2.5 mb-6 sm:mb-10 transition-all duration-700 delay-300 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
               {[
                 { icon: FaPaintBrush, label: 'حماية طلاء' },
                 { icon: FaEye, label: 'تظليل' },
@@ -186,7 +186,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
             </div>
 
             {/* Trust row */}
-            <div className={`flex flex-wrap items-center gap-x-8 gap-y-4 mt-12 pt-8 border-t border-white/[0.06] transition-all duration-700 delay-500 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+            <div className={`flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-3 sm:gap-y-4 mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-white/[0.06] transition-all duration-700 delay-500 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
               {[
                 { icon: FaCheckCircle, text: 'ضمان كتابي' },
                 { icon: FaGem, text: 'خامات عالمية' },
@@ -299,15 +299,15 @@ export default function HomePage({ services, packages = [] }: { services: Servic
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {reasons.map((reason, i) => (
-              <div key={i} className={`card p-6 text-center group hover:border-[#C4121A]/30 transition-all duration-500 ${whyUs.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 100 + 100}ms` }}>
-                <div className="text-3xl font-black text-white/[0.06] mb-2 group-hover:text-[#C4121A]/[0.15] transition-colors duration-300">{reason.stat}</div>
-                <div className="w-14 h-14 bg-white/[0.04] rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-[#C4121A]/[0.1] group-hover:scale-110 transition-all duration-500 border border-white/[0.06]">
-                  <reason.icon className="text-[#C4121A] text-xl" />
+              <div key={i} className={`card p-4 sm:p-6 text-center group hover:border-[#C4121A]/30 transition-all duration-500 ${whyUs.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 100 + 100}ms` }}>
+                <div className="text-2xl sm:text-3xl font-black text-white/[0.06] mb-1 sm:mb-2 group-hover:text-[#C4121A]/[0.15] transition-colors duration-300">{reason.stat}</div>
+                <div className="w-10 h-10 sm:w-14 sm:h-14 bg-white/[0.04] rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-2.5 sm:mb-4 group-hover:bg-[#C4121A]/[0.1] group-hover:scale-110 transition-all duration-500 border border-white/[0.06]">
+                  <reason.icon className="text-[#C4121A] text-lg sm:text-xl" />
                 </div>
-                <h3 className="font-bold mb-2">{reason.title}</h3>
-                <p className="text-white/40 text-sm leading-relaxed">{reason.desc}</p>
+                <h3 className="font-bold text-sm sm:text-base mb-1 sm:mb-2">{reason.title}</h3>
+                <p className="text-white/40 text-xs sm:text-sm leading-relaxed">{reason.desc}</p>
               </div>
             ))}
           </div>
@@ -329,16 +329,24 @@ export default function HomePage({ services, packages = [] }: { services: Servic
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 max-w-6xl mx-auto items-stretch">
             {packages.map((pkg, i) => (
               <PackageCard
                 key={pkg.id}
                 pkg={pkg}
-                className={`transition-all duration-700 ${packagesSection.isVisible ? 'opacity-100' : 'opacity-0'}`}
+                className={`transition-all duration-700 ${i >= 3 ? 'hidden md:flex' : ''} ${packagesSection.isVisible ? 'opacity-100' : 'opacity-0'}`}
                 style={{ transitionDelay: `${i * 100 + 100}ms` }}
               />
             ))}
           </div>
+          {packages.length > 3 && (
+            <div className="text-center mt-5 md:hidden">
+              <Link href="/services" className="inline-flex items-center gap-2 text-sm font-bold text-[#C4121A] py-2">
+                عرض جميع الباقات ({packages.length})
+                <FaArrowLeft className="text-xs" />
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
@@ -355,20 +363,20 @@ export default function HomePage({ services, packages = [] }: { services: Servic
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 max-w-5xl mx-auto">
             {steps.map((step, i) => (
               <div key={i} className={`text-center relative transition-all duration-700 ${stepsSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 120 + 100}ms` }}>
                 {i < steps.length - 1 && (
                   <div className="hidden lg:block absolute top-8 left-[calc(50%+40px)] w-[calc(100%-80px)] h-px bg-gradient-to-r from-white/[0.08] to-transparent" />
                 )}
-                <div className="relative w-16 h-16 bg-[#111214] border border-white/[0.08] rounded-2xl flex items-center justify-center mx-auto mb-5 group hover:border-[#C4121A]/40 transition-all duration-500">
+                <div className="relative w-12 h-12 sm:w-16 sm:h-16 bg-[#111214] border border-white/[0.08] rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-3 sm:mb-5 group hover:border-[#C4121A]/40 transition-all duration-500">
                   <step.icon className="text-[#C4121A] text-lg" />
                   <div className="absolute -top-2 -right-2 w-6 h-6 bg-[#C4121A] rounded-full flex items-center justify-center border-2 border-[#0A0A0B]">
                     <span className="text-white text-xs font-black">{step.num}</span>
                   </div>
                 </div>
-                <h3 className="font-bold mb-2">{step.title}</h3>
-                <p className="text-white/40 text-sm leading-relaxed">{step.desc}</p>
+                <h3 className="font-bold text-sm sm:text-base mb-1 sm:mb-2">{step.title}</h3>
+                <p className="text-white/40 text-xs sm:text-sm leading-relaxed">{step.desc}</p>
               </div>
             ))}
           </div>
@@ -421,11 +429,11 @@ export default function HomePage({ services, packages = [] }: { services: Servic
 
         <div className="relative z-10 container-narrow text-center">
           <div className={`transition-all duration-700 ${ctaSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
-            <div className="w-16 h-16 bg-white/[0.04] rounded-2xl flex items-center justify-center mx-auto mb-6 border border-white/[0.08]">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white/[0.04] rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6 border border-white/[0.08]">
               <FaShieldAlt className="text-[#C4121A] text-2xl" />
             </div>
 
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black mb-5 leading-tight">
+            <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black mb-4 sm:mb-5 leading-tight">
               جاهز تحمي{' '}
               <span className="relative inline-block">
                 <span className="relative z-10 text-[#C4121A]">سيارتك</span>
@@ -434,7 +442,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
               ؟
             </h2>
 
-            <p className="text-white/40 text-lg mb-10 max-w-xl mx-auto leading-relaxed">
+            <p className="text-white/40 text-sm sm:text-lg mb-6 sm:mb-10 max-w-xl mx-auto leading-relaxed">
               تواصل معنا الآن واحصل على استشارة مجانية وعرض سعر مخصص لسيارتك
             </p>
 
@@ -450,9 +458,9 @@ export default function HomePage({ services, packages = [] }: { services: Servic
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 mt-10 pt-8 border-t border-white/[0.06]">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-6 mt-6 sm:mt-10 pt-5 sm:pt-8 border-t border-white/[0.06]">
               {['ضمان كتابي', 'خامات عالمية', 'فريق متخصص', 'أسعار منافسة'].map((item) => (
-                <div key={item} className="flex items-center gap-2 text-white/30 text-sm">
+                <div key={item} className="flex items-center gap-2 text-white/30 text-xs sm:text-sm">
                   <FaCheck className="text-[#C4121A] text-xs" />
                   <span>{item}</span>
                 </div>

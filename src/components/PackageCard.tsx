@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { FaCalendarCheck, FaCheck, FaCrown } from "react-icons/fa";
 import { getServiceIcon } from "@/lib/service-icons";
@@ -19,6 +20,8 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
   const features = getPackageFeatures(pkg.description);
   const price = Number(pkg.base_price) || 0;
   const warranty = pkg.name.match(/ضمان\s*\d+\s*سنوات/)?.[0] || null;
+  const [expanded, setExpanded] = useState(false);
+  const previewCount = 3;
 
   return (
     <div
@@ -70,13 +73,13 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
       </div>
 
       {/* Header */}
-      <div className="text-center px-6 pt-6 pb-5">
-        <h3 className="text-lg font-black leading-snug mb-2">{pkg.name}</h3>
+      <div className="text-center px-4 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-5">
+        <h3 className="text-base sm:text-lg font-black leading-snug mb-1.5 sm:mb-2">{pkg.name}</h3>
         {pkg.short_description && (
-          <p className="text-white/45 text-xs leading-relaxed">{pkg.short_description}</p>
+          <p className="text-white/45 text-xs leading-relaxed line-clamp-2 sm:line-clamp-none">{pkg.short_description}</p>
         )}
         {(price > 0 || pkg.duration_minutes) && (
-          <div className="mt-4 inline-flex items-center justify-center gap-3 px-4 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] text-sm">
+          <div className="mt-3 sm:mt-4 inline-flex items-center justify-center gap-3 px-4 py-1.5 sm:py-2 rounded-xl bg-white/[0.03] border border-white/[0.06] text-sm">
             {price > 0 && (
               <span className="text-[#C4121A] font-black text-lg">
                 {price.toLocaleString("en-GB")} ر.س
@@ -94,29 +97,46 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
 
       {/* Features */}
       {features.length > 0 && (
-        <ul className="px-6 pb-6 flex-1 divide-y divide-white/[0.05] border-y border-white/[0.05]">
-          {features.map((feature, i) => (
-            <li key={i} className="flex items-start gap-3 py-2.5 text-[13px]">
-              <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center mt-0.5 shrink-0 ${
-                  popular
-                    ? "bg-[#C4121A]/15 border border-[#C4121A]/30"
-                    : "bg-white/[0.04] border border-white/[0.08]"
+        <div className="flex-1 border-y border-white/[0.05] px-4 sm:px-6">
+          <ul className="divide-y divide-white/[0.05]">
+            {features.map((feature, i) => (
+              <li
+                key={i}
+                className={`items-start gap-2.5 sm:gap-3 py-1.5 sm:py-2.5 text-xs sm:text-[13px] ${
+                  expanded || i < previewCount ? 'flex' : 'hidden md:flex'
                 }`}
               >
-                <FaCheck className="text-[#C4121A] text-[11px]" />
-              </span>
-              <span className="text-white/60 leading-relaxed">{feature}</span>
-            </li>
-          ))}
-        </ul>
+                <span
+                  className={`w-5 h-5 rounded-full flex items-center justify-center mt-0.5 shrink-0 ${
+                    popular
+                      ? "bg-[#C4121A]/15 border border-[#C4121A]/30"
+                      : "bg-white/[0.04] border border-white/[0.08]"
+                  }`}
+                >
+                  <FaCheck className="text-[#C4121A] text-xs" />
+                </span>
+                <span className="text-white/60 leading-relaxed">{feature}</span>
+              </li>
+            ))}
+          </ul>
+          {features.length > previewCount && (
+            <button
+              type="button"
+              onClick={() => setExpanded(v => !v)}
+              aria-expanded={expanded}
+              className="w-full py-2.5 text-xs font-bold text-[#C4121A] hover:text-white transition-colors md:hidden"
+            >
+              {expanded ? 'إخفاء المزايا' : `عرض جميع المزايا (${features.length})`}
+            </button>
+          )}
+        </div>
       )}
 
       {/* CTA */}
-      <div className="px-6 py-5 mt-auto">
+      <div className="px-4 py-3 sm:px-6 sm:py-5 mt-auto">
         <Link
           href="/booking"
-          className={`inline-flex items-center justify-center gap-2 w-full py-3.5 rounded-xl font-bold text-sm transition-all duration-300 ${
+          className={`inline-flex items-center justify-center gap-2 w-full py-2.5 sm:py-3.5 rounded-xl font-bold text-sm transition-all duration-300 ${
             popular ? "btn-primary" : "btn-secondary"
           }`}
         >

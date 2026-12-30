@@ -1249,6 +1249,28 @@ body {
   .badge-primary {
     font-size: 12px;
   }
+
+  /* Tighter vertical rhythm so pages don't feel endless on phones */
+  .section,
+  .section-dark,
+  .section-light {
+    padding: 2.5rem 1rem;
+  }
+  .section-header {
+    margin-bottom: 2rem;
+  }
+  .section-desc,
+  .section-desc-dark {
+    font-size: 0.9375rem;
+  }
+
+  /* Keep the fixed mobile CTA from leaving an empty gap below the footer */
+  body:has(.mobile-bottom-cta) {
+    padding-bottom: 0;
+  }
+  body:has(.mobile-bottom-cta) footer {
+    padding-bottom: 88px;
+  }
 }
 
 /* ═══════════════════════════════════════════════
