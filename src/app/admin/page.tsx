@@ -15,6 +15,7 @@ import {
   getServicesChartData,
   getDealerPerformanceData,
   getInventoryChartData,
+  getDashboardBookings,
 } from '@/app/actions/dashboard'
 
 const DashboardCharts = dynamic(() => import('@/components/admin/DashboardCharts'), {
@@ -36,10 +37,11 @@ export default async function AdminDashboardPage() {
 
   // Each chart action enforces its own permission with requirePermission(),
   // which redirects. Only prefetch what the user is actually allowed to see.
-  const [kpisRes, activityRes, revenueRes, bookingsChartRes, servicesChartRes, dealerRes, inventoryRes] =
+  const [kpisRes, activityRes, bookingsRes, revenueRes, bookingsChartRes, servicesChartRes, dealerRes, inventoryRes] =
     await Promise.all([
       getDashboardKPIs(),
       getRecentActivity(8),
+      can('bookings:read') ? getDashboardBookings() : null,
       can('invoices:read') ? getRevenueChartData(from, to) : null,
       can('bookings:read') ? getBookingsChartData(from, to) : null,
       can('bookings:read') ? getServicesChartData(from, to) : null,
@@ -81,7 +83,11 @@ export default async function AdminDashboardPage() {
       <DashboardAlerts kpis={kpis} permissions={perms} />
 
       {can('bookings:read') && (
-        <TodayBookings canCreate={can('bookings:create')} canView={can('bookings:read')} />
+        <TodayBookings
+          canCreate={can('bookings:create')}
+          canView={can('bookings:read')}
+          initialData={bookingsRes?.success ? bookingsRes.data : undefined}
+        />
       )}
 
       <DashboardFinance kpis={kpis} permissions={perms} />

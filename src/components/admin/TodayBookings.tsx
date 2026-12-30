@@ -100,19 +100,25 @@ function BookingRow({ booking }: { booking: DashboardBookingItem }) {
 interface TodayBookingsProps {
   canCreate: boolean
   canView: boolean
+  initialData?: { today: DashboardBookingItem[]; upcoming: DashboardBookingItem[]; late: DashboardBookingItem[] }
 }
 
-export default function TodayBookings({ canCreate, canView }: TodayBookingsProps) {
-  const [data, setData] = useState<{ today: DashboardBookingItem[]; upcoming: DashboardBookingItem[]; late: DashboardBookingItem[] } | null>(null)
+export default function TodayBookings({ canCreate, canView, initialData }: TodayBookingsProps) {
+  const [data, setData] = useState<{ today: DashboardBookingItem[]; upcoming: DashboardBookingItem[]; late: DashboardBookingItem[] } | null>(initialData ?? null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const started = useRef(false)
+  const skipInitialLoad = useRef(initialData !== undefined)
 
   const load = useCallback(async () => {
     setPending(true)
     setError('')
     try {
-      const res = await getDashboardBookings()
+      const res = await Promise.race([
+        getDashboardBookings(),
+        new Promise<{ success: false; error: string }>((resolve) =>
+          setTimeout(() => resolve({ success: false, error: 'انتهت مهلة تحميل حجوزات اليوم' }), 8000),
+        ),
+      ])
       if (res.success && res.data) setData(res.data)
       else setError(res.error || 'تعذر جلب حجوزات اليوم')
     } catch {
@@ -123,8 +129,10 @@ export default function TodayBookings({ canCreate, canView }: TodayBookingsProps
   }, [])
 
   useEffect(() => {
-    if (started.current) return
-    started.current = true
+    if (skipInitialLoad.current) {
+      skipInitialLoad.current = false
+      return
+    }
     load()
   }, [load])
 

@@ -981,7 +981,24 @@ export async function getDashboardBookings(): Promise<{
       .limit(40)
     if (branchId) q = q.eq('branch_id', branchId)
 
-    const { data, error } = await q
+    // Missed appointments are older than today by definition, so they need
+    // their own query instead of the recent-bookings window above.
+    let lateQ = admin
+      .from('bookings')
+      .select(`
+        id, status, preferred_date, preferred_time, created_at, service_name_snapshot,
+        customer:customers(full_name, phone),
+        service:services(name),
+        vehicle:vehicles(make, model, year)
+      `)
+      .lt('preferred_date', todayStr)
+      .in('status', ['new', 'contacted'])
+      .order('preferred_date', { ascending: true })
+      .limit(6)
+    if (branchId) lateQ = lateQ.eq('branch_id', branchId)
+
+    const [{ data, error }, { data: lateData }] = await Promise.all([q, lateQ])
+
     if (error) {
       return { success: false, error: 'تعذر جلب حجوزات اليوم' }
     }
@@ -1033,12 +1050,23 @@ export async function getDashboardBookings(): Promise<{
       .sort((a, b) => String(a.preferred_date).localeCompare(String(b.preferred_date)))
       .slice(0, 6)
 
-    // Missed appointments: the preferred day already passed and nobody handled
-    // the booking yet (still new / contacted).
-    const late = mapped
-      .filter((item) => item.preferred_date && item.preferred_date < todayStr && (item.status === 'new' || item.status === 'contacted'))
-      .sort((a, b) => String(a.preferred_date).localeCompare(String(b.preferred_date)))
-      .slice(0, 6)
+    const lateMapped = ((lateData || []) as unknown as typeof rows).map((row) => {
+      const customer = first(row.customer)
+      const service = first(row.service)
+      const vehicle = first(row.vehicle)
+      return {
+        id: row.id,
+        status: row.status,
+        preferred_date: row.preferred_date,
+        preferred_time: row.preferred_time,
+        created_at: row.created_at,
+        customer_name: customer?.full_name || 'عميل',
+        customer_phone: customer?.phone || null,
+        service_name: row.service_name_snapshot || service?.name || 'خدمة',
+        vehicle_label: vehicle ? `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ''}` : null,
+      }
+    })
+    const late = lateMapped.slice(0, 6)
 
     return {
       success: true,
