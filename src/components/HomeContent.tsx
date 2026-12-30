@@ -159,15 +159,15 @@ export default function HomePage({ services, packages = [] }: { services: Servic
             </p>
 
             {/* Tags */}
-            <div className={`flex flex-wrap gap-2 sm:gap-2.5 mb-6 sm:mb-10 transition-all duration-700 delay-300 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+            <div className={`flex flex-nowrap gap-1.5 sm:gap-2.5 mb-6 sm:mb-10 transition-all duration-700 delay-300 ${hero.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
               {[
                 { icon: FaPaintBrush, label: 'حماية طلاء' },
                 { icon: FaEye, label: 'تظليل' },
                 { icon: FaCog, label: 'نانو سيراميك' },
                 { icon: FaLayerGroup, label: 'حماية زجاج' },
               ].map((tag) => (
-                <span key={tag.label} className="inline-flex items-center gap-2 text-xs font-semibold text-white/50 bg-white/[0.03] border border-white/[0.06] rounded-full px-3.5 py-1.5">
-                  <tag.icon className="text-xs text-[#C4121A]" />
+                <span key={tag.label} className="inline-flex items-center gap-1.5 sm:gap-2 text-[12px] sm:text-xs font-semibold text-white/50 bg-white/[0.03] border border-white/[0.06] rounded-full px-2.5 sm:px-3.5 py-1.5 shrink-0 whitespace-nowrap">
+                  <tag.icon className="hidden sm:inline text-xs text-[#C4121A]" />
                   {tag.label}
                 </span>
               ))}

@@ -282,19 +282,6 @@ body {
   transition: all 0.25s ease-out;
   position: relative;
 }
-.card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 30px;
-  height: 30px;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.06);
-  border-right: 1.5px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 var(--radius-card) 0 0;
-  pointer-events: none;
-}
-
 .card-hover {
   background: #111214;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -302,46 +289,10 @@ body {
   transition: all 0.3s ease-out;
   position: relative;
 }
-.card-hover::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 40px;
-  height: 40px;
-  border-top: 2px solid rgba(255, 255, 255, 0.06);
-  border-right: 2px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 var(--radius-card) 0 0;
-  pointer-events: none;
-  transition: all 0.3s ease-out;
-}
-.card-hover::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 40px;
-  height: 40px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.06);
-  border-left: 2px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 0 0 var(--radius-card);
-  pointer-events: none;
-  transition: all 0.3s ease-out;
-}
 .card-hover:hover {
   border-color: rgba(196, 18, 26, 0.3);
   box-shadow: var(--shadow-card-hover);
   transform: translateY(-2px);
-}
-.card-hover:hover::before {
-  border-color: rgba(196, 18, 26, 0.3);
-  width: 60px;
-  height: 60px;
-}
-.card-hover:hover::after {
-  border-color: rgba(196, 18, 26, 0.3);
-  width: 60px;
-  height: 60px;
 }
 
 .card-glass {
@@ -351,18 +302,6 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-card);
   position: relative;
-}
-.card-glass::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 30px;
-  height: 30px;
-  border-top: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-right: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0 var(--radius-card) 0 0;
-  pointer-events: none;
 }
 
 /* ═══════════════════════════════════════════════
@@ -1336,14 +1275,6 @@ div[class*="blur-[80px]"] {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.006)), var(--site-card);
   border: 1px solid var(--site-hairline);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 8px 24px rgba(0, 0, 0, 0.16);
-}
-.card::before,
-.card-hover::before,
-.card-hover::after {
-  border-color: rgba(255, 255, 255, 0.045);
-  border-width: 1px;
-  width: 22px;
-  height: 22px;
 }
 .card-hover:hover {
   border-color: rgba(196, 18, 26, 0.36);
