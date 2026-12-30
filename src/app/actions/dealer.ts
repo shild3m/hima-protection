@@ -640,7 +640,12 @@ export async function updateDealer(
         if (newPassword) {
           authChanges.password = newPassword;
           const current = usersData.users.find((u) => u.id === authUserId);
-          authChanges.user_metadata = { ...(current?.user_metadata || {}), must_change_password: true };
+          // One-time first-login prompt: a later password reset keeps the
+          // flag exactly as it was instead of forcing the change again.
+          authChanges.user_metadata = {
+            ...(current?.user_metadata || {}),
+            must_change_password: current?.user_metadata?.must_change_password === true,
+          };
         }
         if (Object.keys(authChanges).length > 0) {
           const { error: authUpdateError } = await admin.auth.admin.updateUserById(

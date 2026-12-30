@@ -6,8 +6,10 @@ import { passwordChecks, validatePassword } from '@/lib/password-rules'
 import { FaEye, FaEyeSlash, FaKey, FaSpinner, FaCheckCircle, FaTimes } from 'react-icons/fa'
 
 /**
- * Blocks the screen on first login when the account still has the flag
- * `must_change_password` (set by admin when a password is generated/reset).
+ * Blocks the screen on the account's FIRST login while the one-time flag
+ * `must_change_password` is set (it is set when the login account is created).
+ * The flag is cleared once the user picks their own password, and a later
+ * admin password reset keeps it untouched, so the prompt never comes back.
  * Uses auth user_metadata — no database changes required.
  */
 export default function ForcePasswordChange() {

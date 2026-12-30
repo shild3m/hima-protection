@@ -139,11 +139,16 @@ export async function resetStaffPassword(
       return { success: false as const, error: 'لا يوجد حساب دخول مرتبط بهذا الموظف' }
     }
 
-    // Preserve existing metadata and only add the force-change flag.
+    // Preserve existing metadata. The force-change flag is one-time per user
+    // (first login only): a later admin reset must neither re-trigger the
+    // prompt nor cancel one that is still pending.
     const { data: authUser } = await admin.auth.admin.getUserById(staff.user_id)
     const { error } = await admin.auth.admin.updateUserById(staff.user_id, {
       password,
-      user_metadata: { ...(authUser?.user?.user_metadata || {}), must_change_password: true },
+      user_metadata: {
+        ...(authUser?.user?.user_metadata || {}),
+        must_change_password: authUser?.user?.user_metadata?.must_change_password === true,
+      },
     })
     if (error) {
       return { success: false as const, error: 'تعذر تغيير كلمة المرور' }
