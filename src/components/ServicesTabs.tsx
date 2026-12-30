@@ -23,14 +23,14 @@ export function ServicesTabs({ services, packages }: ServicesTabsProps) {
       <div className="flex justify-center mb-8">
         <div className="flex flex-wrap items-center gap-1.5 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl p-1">
           {[
-            { key: "services" as const, label: "الخدمات", icon: <FaWrench className="text-[11px]" /> },
-            { key: "packages" as const, label: "الباقات", icon: <FaBoxOpen className="text-[11px]" /> },
+            { key: "services" as const, label: "الخدمات", icon: <FaWrench className="text-xs" /> },
+            { key: "packages" as const, label: "الباقات", icon: <FaBoxOpen className="text-xs" /> },
           ].map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setView(tab.key)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
+              className={`px-4 py-2.5 rounded-lg text-sm font-bold transition-all inline-flex items-center gap-1.5 ${
                 view === tab.key
                   ? "bg-[#991B1B] text-white shadow-sm"
                   : "text-[#62666D] hover:bg-white hover:text-[#111214]"

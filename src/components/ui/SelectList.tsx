@@ -159,7 +159,7 @@ export default function SelectList({
       {searchable && (
         <div className="p-2 border-b border-[#F1F2F3]">
           <div className="relative">
-            <FaSearch className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-[11px]" />
+            <FaSearch className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9A9DA3] text-xs" />
             <input
               ref={searchRef}
               value={query}
@@ -200,7 +200,7 @@ export default function SelectList({
                 }`}
               >
                 <span className="flex-1 truncate">{o.label}</span>
-                {isSelected && <FaCheck className="text-[10px] text-[#DC2626] shrink-0" />}
+                {isSelected && <FaCheck className="text-xs text-[#DC2626] shrink-0" />}
               </button>
             )
           })
@@ -228,7 +228,7 @@ export default function SelectList({
         <span className={`flex-1 truncate text-right ${selected ? 'text-[#111214] font-medium' : 'text-[#9A9DA3]'}`}>
           {selected ? selected.label : placeholder}
         </span>
-        <FaChevronDown className={`text-[10px] text-[#62666D] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <FaChevronDown className={`text-xs text-[#62666D] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && portal

@@ -274,10 +274,10 @@ export default function AdminSidebar({ userName, roleName, branchName, permissio
           <aside className="absolute top-0 right-0 h-screen w-[280px] max-w-[85vw] border-l border-white/[0.06] shadow-2xl">
             <button
               onClick={closeMobile}
-              className="absolute top-4 left-4 z-10 w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-white transition-colors"
+              className="absolute top-4 left-4 z-10 w-10 h-10 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center text-white transition-colors"
               aria-label="إغلاق القائمة"
             >
-              <FaTimes className="text-xs" />
+              <FaTimes className="text-sm" />
             </button>
             <SidebarContent
               filteredNav={filteredNav}

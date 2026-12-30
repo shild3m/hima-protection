@@ -150,7 +150,7 @@ export default function StaffLoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6B80] hover:text-[#A0A0B8] transition-colors"
+                  className="absolute left-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#6B6B80] hover:text-[#A0A0B8] transition-colors"
                   aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                 >
                   {showPassword ? <FaEyeSlash size={16} /> : <FaEye size={16} />}

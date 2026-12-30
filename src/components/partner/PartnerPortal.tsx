@@ -197,14 +197,14 @@ export default function PartnerPortal({ businessName }: { businessName: string }
   return (
     <div className="min-h-screen bg-[#F6F6F4] text-[#111214] flex flex-col" dir="rtl">
       <header className="bg-white/95 backdrop-blur border-b border-[#E7E8EA] sticky top-0 z-20">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 h-18 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 h-18 py-4 flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center min-w-0">
             <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
-              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 w-auto object-contain" priority />
+              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-10 sm:h-12 w-auto object-contain" priority />
             </Link>
           </div>
-          <div className="flex-1 flex justify-center min-w-0">
-            <span className="text-base sm:text-xl font-black text-[#111214] tracking-tight truncate">بوابة الشركاء</span>
+          <div className="hidden sm:flex flex-1 justify-center min-w-0">
+            <span className="text-xl font-black text-[#111214] tracking-tight truncate">بوابة الشركاء</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
@@ -218,7 +218,9 @@ export default function PartnerPortal({ businessName }: { businessName: string }
             <button
               onClick={logout}
               disabled={loggingOut}
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-[#E7E8EA] bg-white hover:bg-[#FAFAF9] hover:border-[#DCDDDF] text-xs font-bold text-[#62666D] transition-colors disabled:opacity-50"
+              aria-label="تسجيل الخروج"
+              title="تسجيل الخروج"
+              className="inline-flex items-center gap-2 h-10 px-3 sm:px-4 rounded-xl border border-[#E7E8EA] bg-white hover:bg-[#FAFAF9] hover:border-[#DCDDDF] text-xs font-bold text-[#62666D] transition-colors disabled:opacity-50"
             >
               <FaSignOutAlt className="text-[11px]" />
               <span className="hidden sm:inline">تسجيل الخروج</span>
@@ -228,7 +230,7 @@ export default function PartnerPortal({ businessName }: { businessName: string }
       </header>
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-7 sm:py-8 space-y-6">
-        <section className="relative overflow-hidden rounded-3xl bg-[#141518] text-white p-7 sm:p-9 shadow-sm">
+        <section className="relative overflow-hidden rounded-3xl bg-[#141518] text-white p-5 sm:p-9 shadow-sm">
           <div className="absolute inset-0 bg-gradient-to-l from-[#C4121A]/25 via-transparent to-transparent" />
           <div className="absolute -left-16 -top-24 w-72 h-72 rounded-full bg-[#C4121A]/15 blur-3xl" />
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">

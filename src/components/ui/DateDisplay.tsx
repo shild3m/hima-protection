@@ -76,7 +76,7 @@ export default function DateDisplay({ date, className = '', showIcon = false, wi
         title="اضغط لعرض التاريخ بالتفصيل"
         className={`inline-flex items-center gap-1.5 cursor-pointer hover:text-[#C4121A] hover:underline underline-offset-2 transition-colors ${className}`}
       >
-        {showIcon && <FaCalendarAlt className="text-[10px] opacity-70" />}
+        {showIcon && <FaCalendarAlt className="text-xs opacity-70" />}
         {formatShort(d)}{withTime ? `, ${formatShortTime(d)}` : ''}
       </span>
 
@@ -101,7 +101,7 @@ export default function DateDisplay({ date, className = '', showIcon = false, wi
                 </span>
                 <div>
                   <h3 className="text-sm font-black text-[#111214] leading-tight">عرض التاريخ</h3>
-                  <p className="text-[10px] text-[#9A9DA3] font-medium mt-0.5">ميلادي وهجري</p>
+                  <p className="text-xs text-[#9A9DA3] font-medium mt-0.5">ميلادي وهجري</p>
                 </div>
               </div>
               <button

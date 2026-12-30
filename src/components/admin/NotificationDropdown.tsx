@@ -110,7 +110,7 @@ export default function NotificationDropdown({ className = '', initialUnreadCoun
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 top-full mt-2 w-80 sm:w-96 bg-white border border-[#E7E8EA] rounded-2xl shadow-2xl z-50 overflow-hidden">
+        <div className="fixed inset-x-4 top-16 w-auto bg-white border border-[#E7E8EA] rounded-2xl shadow-2xl z-50 overflow-hidden lg:absolute lg:inset-x-auto lg:left-0 lg:top-full lg:mt-2 lg:w-96">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[#E7E8EA]">
             <h3 className="text-[#111214] font-black text-sm">الإشعارات</h3>
             <div className="flex items-center gap-2">

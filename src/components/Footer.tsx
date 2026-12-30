@@ -74,9 +74,9 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.key}
-                    className="w-9 h-9 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 flex items-center justify-center text-[#A0A0B8] hover:text-[#C4121A] transition-all duration-200"
+                    className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 flex items-center justify-center text-[#A0A0B8] hover:text-[#C4121A] transition-all duration-200"
                   >
-                    <Icon className="text-xs" />
+                    <Icon className="text-sm" />
                   </a>
                 );
               })}
@@ -85,9 +85,9 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
-                className="w-9 h-9 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 flex items-center justify-center text-[#A0A0B8] hover:text-[#C4121A] transition-all duration-200"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 flex items-center justify-center text-[#A0A0B8] hover:text-[#C4121A] transition-all duration-200"
               >
-                <FaWhatsapp className="text-xs" />
+                <FaWhatsapp className="text-sm" />
               </a>
             </div>
           </div>
@@ -100,7 +100,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 group"
+                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 py-1 group"
                   >
                     <span className="min-w-0 truncate">{link.label}</span>
                     <FaArrowLeft className="text-[10px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shrink-0" />
@@ -118,7 +118,7 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                 <li key={service.id}>
                   <Link
                     href={`/booking?service=${encodeURIComponent(service.id)}`}
-                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 group"
+                    className="text-[#A0A0B8] hover:text-[#C4121A] transition-colors text-sm flex items-center gap-2 py-1 group"
                   >
                     <span className="min-w-0 truncate">{service.name}</span>
                     <FaArrowLeft className="text-[10px] opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 shrink-0" />
@@ -165,9 +165,9 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
                             target="_blank"
                             rel="noopener noreferrer"
                             title={`افتح ${b.name} على الخريطة`}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 px-2 py-1 text-sm font-semibold text-[#A0A0B8] hover:text-white transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] hover:bg-[#C4121A]/20 px-2.5 py-1.5 text-sm font-semibold text-[#A0A0B8] hover:text-white transition-colors"
                           >
-                            <FaMapMarkerAlt className="text-[#C4121A] text-[9px] shrink-0" />
+                            <FaMapMarkerAlt className="text-[#C4121A] text-[11px] shrink-0" />
                             <span>{b.name}</span>
                           </a>
                         ) : (
@@ -202,10 +202,10 @@ export default function Footer({ services = [] }: { services?: { id: string; nam
             &copy; {year} عنوان الحماية · جميع الحقوق محفوظة
           </p>
           <div className="flex items-center gap-5">
-            <Link href="/privacy" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors">
+            <Link href="/privacy" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors py-1.5">
               سياسة الخصوصية
             </Link>
-            <Link href="/terms" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors">
+            <Link href="/terms" className="text-[#6B6B80] hover:text-[#A0A0B8] text-sm transition-colors py-1.5">
               الشروط والأحكام
             </Link>
           </div>

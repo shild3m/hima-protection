@@ -113,9 +113,9 @@ export default function ContactPage() {
                                   </span>
                                   <span className="font-bold text-sm text-white truncate">{b.name}</span>
                                 </div>
-                                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#A0A0B8] group-hover:text-white shrink-0">
+                                <span className="inline-flex items-center gap-1.5 text-xs text-[#A0A0B8] group-hover:text-white shrink-0">
                                   <span>فتح الخريطة</span>
-                                  <FaExternalLinkAlt className="text-[10px]" />
+                                  <FaExternalLinkAlt className="text-xs" />
                                 </span>
                               </a>
                             ) : (
@@ -133,7 +133,7 @@ export default function ContactPage() {
                   </div>
                 </div>
 
-                <div className="card p-8">
+                <div className="card p-5 sm:p-8">
                   <h2 className="text-xl font-bold mb-6">تابعنا</h2>
                   {enabledSocials.length > 0 ? (
                     <div className="flex gap-3 flex-wrap">

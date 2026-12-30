@@ -271,7 +271,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                     title="إزالة الخدمة"
                   >
                     <span>{s.name}</span>
-                    <FaTimes className="text-[10px] text-[#A0A0B8]" />
+                    <FaTimes className="text-xs text-[#A0A0B8]" />
                   </button>
                 ))}
               </div>
@@ -319,12 +319,12 @@ function BookingFormContent({ services }: { services: Service[] }) {
                             <span className="text-[#7A7A88] text-xs mt-1 block line-clamp-2 leading-5">{service.description}</span>
                           )}
                         </div>
-                        <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+                        <span className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-all ${
                           isSelected
                             ? "bg-[#C4121A] border-[#C4121A] text-white"
                             : "border-white/[0.18] text-transparent group-hover:border-white/[0.3]"
                         }`}>
-                          <svg viewBox="0 0 12 12" className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="1.8">
+                          <svg viewBox="0 0 12 12" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <path d="M2.2 6.2 4.8 8.7 9.8 3.4" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
                         </span>
@@ -337,7 +337,7 @@ function BookingFormContent({ services }: { services: Service[] }) {
                         )}
                         {duration ? (
                           <span className="text-[#7A7A88] text-xs flex items-center gap-1.5">
-                            <FaClock className="text-[10px]" />
+                            <FaClock className="text-xs" />
                             {duration}
                           </span>
                         ) : <span />}

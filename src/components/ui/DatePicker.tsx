@@ -136,14 +136,14 @@ export default function DatePicker({
           <FaCalendarAlt className="text-[#DC2626]/70 text-xs shrink-0" />
           {value ? toDisplay(value, mode) : placeholder}
         </span>
-        <FaChevronDown className={`text-[10px] text-[#9CA1A6] transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} />
+        <FaChevronDown className={`text-xs text-[#9CA1A6] transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {error && <p className="text-[#DC2626] text-xs mt-1">{error}</p>}
 
       {open && (
         <div className="absolute z-40 mt-2 flex justify-center left-0 right-0">
-          <div className="w-[270px] bg-white border border-[#E7E8EA] rounded-2xl shadow-xl p-3 animate-[fade-in_.15s_ease]">
+          <div className="w-[288px] max-w-[calc(100vw-2rem)] bg-white border border-[#E7E8EA] rounded-2xl shadow-xl p-3 animate-[fade-in_.15s_ease]">
             {/* Miladi / Hijri toggle */}
             <div className="flex items-center p-0.5 bg-[#F7F7F5] rounded-[10px] mb-2">
               <button
@@ -170,7 +170,7 @@ export default function DatePicker({
                 title="الشهر السابق"
                 className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all"
               >
-                <FaChevronRight className="text-[10px]" />
+                <FaChevronRight className="text-xs" />
               </button>
               <span className="text-[13px] font-black text-[#111214]">{headerLabel}</span>
               <button
@@ -179,14 +179,14 @@ export default function DatePicker({
                 title="الشهر التالي"
                 className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all"
               >
-                <FaChevronLeft className="text-[10px]" />
+                <FaChevronLeft className="text-xs" />
               </button>
             </div>
 
             {/* Weekday headers */}
             <div className="grid grid-cols-7 gap-0.5 text-center">
               {WEEKDAY_HEADERS.map((w, i) => (
-                <span key={i} className="text-[9px] font-black text-[#9CA1A6] py-1">{w}</span>
+                <span key={i} className="text-[11px] font-black text-[#9CA1A6] py-1">{w}</span>
               ))}
             </div>
 
@@ -207,7 +207,7 @@ export default function DatePicker({
                     title={toDisplay(iso, 'miladi')}
                   >
                     <div
-                      className={`w-8 h-8 mx-auto flex flex-col items-center justify-center rounded-full text-xs font-bold transition-all ${
+                      className={`w-9 h-9 mx-auto flex flex-col items-center justify-center rounded-full text-xs font-bold transition-all ${
                         isSel
                           ? 'bg-gradient-to-br from-[#DC2626] to-[#9B1B30] text-white shadow-md shadow-red-500/25'
                           : isToday
@@ -217,7 +217,7 @@ export default function DatePicker({
                     >
                       <span className="leading-none pt-1">{dayNum}</span>
                       {isToday && (
-                        <span className={`leading-none mt-0.5 text-[7px] font-black ${isSel ? 'text-white' : 'text-[#DC2626]'}`}>
+                        <span className={`leading-none mt-0.5 text-[9px] font-black ${isSel ? 'text-white' : 'text-[#DC2626]'}`}>
                           اليوم
                         </span>
                       )}
@@ -232,14 +232,14 @@ export default function DatePicker({
               <button
                 type="button"
                 onClick={() => { onChange(''); setOpen(false) }}
-                className="text-[11px] font-bold text-[#9CA1A6] hover:text-[#DC2626] transition-colors px-2 py-1"
+                className="text-xs font-bold text-[#9CA1A6] hover:text-[#DC2626] transition-colors px-2 py-1.5"
               >
                 مسح
               </button>
               <button
                 type="button"
                 onClick={() => { onChange(today); setOpen(false) }}
-                className="text-[11px] font-bold text-[#DC2626] hover:text-[#9B1B30] transition-colors px-2 py-1"
+                className="text-xs font-bold text-[#DC2626] hover:text-[#9B1B30] transition-colors px-2 py-1.5"
               >
                 اليوم
               </button>

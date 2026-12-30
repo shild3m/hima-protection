@@ -166,7 +166,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
                 { icon: FaLayerGroup, label: 'حماية زجاج' },
               ].map((tag) => (
                 <span key={tag.label} className="inline-flex items-center gap-2 text-xs font-semibold text-white/50 bg-white/[0.03] border border-white/[0.06] rounded-full px-3.5 py-1.5">
-                  <tag.icon className="text-[10px] text-[#C4121A]" />
+                  <tag.icon className="text-xs text-[#C4121A]" />
                   {tag.label}
                 </span>
               ))}
@@ -255,7 +255,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
               {services.map((service, i) => {
                 const Icon = getServiceIcon(service.icon_key)
                 return (
-                  <div key={service.id} className={`group card-hover p-7 relative overflow-hidden flex flex-col transition-all duration-700 ${servicesSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 80 + 200}ms` }}>
+                  <div key={service.id} className={`group card-hover p-5 sm:p-7 relative overflow-hidden flex flex-col transition-all duration-700 ${servicesSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 80 + 200}ms` }}>
                     <div className="absolute inset-0 bg-gradient-to-br from-[#C4121A]/[0.03] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     <div className="relative z-10 flex flex-col flex-1">
                       <div className="absolute top-0 left-0 text-[10px] font-black text-white/[0.04] select-none">{String(i + 1).padStart(2, '0')}</div>
@@ -272,7 +272,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
                           <FaCalendarCheck className="text-xs" />
                           احجز الآن
                         </Link>
-                        <Link href="/services" className="text-[#C4121A] text-sm font-semibold flex items-center gap-2 group-hover:gap-3 transition-all duration-300">
+                        <Link href="/services" className="text-[#C4121A] text-sm font-semibold flex items-center gap-2 py-2 group-hover:gap-3 transition-all duration-300">
                           التفاصيل
                           <FaArrowLeft className="text-xs group-hover:-translate-x-1 transition-transform duration-300" />
                         </Link>
@@ -364,7 +364,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
                 <div className="relative w-16 h-16 bg-[#111214] border border-white/[0.08] rounded-2xl flex items-center justify-center mx-auto mb-5 group hover:border-[#C4121A]/40 transition-all duration-500">
                   <step.icon className="text-[#C4121A] text-lg" />
                   <div className="absolute -top-2 -right-2 w-6 h-6 bg-[#C4121A] rounded-full flex items-center justify-center border-2 border-[#0A0A0B]">
-                    <span className="text-white text-[10px] font-black">{step.num}</span>
+                    <span className="text-white text-xs font-black">{step.num}</span>
                   </div>
                 </div>
                 <h3 className="font-bold mb-2">{step.title}</h3>

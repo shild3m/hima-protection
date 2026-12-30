@@ -119,7 +119,7 @@ export default function CredentialsModal({
           <div className="bg-[#FAFAF9] border border-[#ECEDEC] rounded-2xl p-4 space-y-3">
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">البريد الإلكتروني</div>
+                <div className="text-xs font-bold text-[#9A9DA3] mb-1">البريد الإلكتروني</div>
                 <div className="font-bold text-[#111214] select-all text-sm truncate" dir="ltr">{email}</div>
               </div>
               {renderCopyButton('email', email)}
@@ -127,7 +127,7 @@ export default function CredentialsModal({
             <div className="h-px bg-[#ECEDEC]" />
             <div className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <div className="text-[11px] font-bold text-[#9A9DA3] mb-1">كلمة المرور الأولية</div>
+                <div className="text-xs font-bold text-[#9A9DA3] mb-1">كلمة المرور الأولية</div>
                 <div className="font-black text-[#111214] select-all text-sm tracking-wide" dir="ltr">{password}</div>
               </div>
               {renderCopyButton('password', password)}

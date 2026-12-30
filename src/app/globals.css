@@ -86,6 +86,11 @@ html {
   scroll-behavior: smooth;
   font-size: 20px;
 }
+@media (max-width: 767px) {
+  html {
+    font-size: 16px;
+  }
+}
 
 body {
   background: #0A0A0B;
@@ -1215,8 +1220,34 @@ body {
     justify-content: center;
   }
 
-  body {
+  /* Only the homepage renders the fixed bottom CTA bar */
+  body:has(.mobile-bottom-cta) {
     padding-bottom: 80px;
+  }
+
+  /* Readable minimums for micro-labels and icons on small screens */
+  [class*="text-[8px]"],
+  [class*="text-[9px]"] {
+    font-size: 11px !important;
+  }
+  [class*="text-[10px]"],
+  [class*="text-[11px]"] {
+    font-size: 12px !important;
+  }
+  svg[class*="text-xs"],
+  svg[class*="text-[9px]"],
+  svg[class*="text-[10px]"],
+  svg[class*="text-[11px]"] {
+    font-size: 13px !important;
+  }
+
+  /* Comfortable button tap targets */
+  .btn-sm {
+    min-height: 40px;
+  }
+  .badge,
+  .badge-primary {
+    font-size: 12px;
   }
 }
 

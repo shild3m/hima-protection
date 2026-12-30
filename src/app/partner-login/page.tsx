@@ -106,7 +106,7 @@ export default function DealerLoginPage() {
             <h1 className="text-2xl font-black text-[#111214]">بوابة الشركاء</h1>
           </div>
 
-          <div className="bg-white border border-[#E7E8EA] rounded-3xl shadow-sm p-8 sm:p-10">
+          <div className="bg-white border border-[#E7E8EA] rounded-3xl shadow-sm p-6 sm:p-10">
             <div className="mb-8">
               <div className="inline-flex items-center gap-2 text-xs font-bold text-[#C4121A] bg-[#C4121A]/5 border border-[#C4121A]/10 rounded-full px-3 py-1 mb-4">
                 <FaShieldAlt className="text-[10px]" /> دخول الشركاء
@@ -152,7 +152,7 @@ export default function DealerLoginPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(p => !p)}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9DA3] hover:text-[#62666D] transition-colors"
+                    className="absolute left-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#9A9DA3] hover:text-[#62666D] transition-colors"
                     aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                   >
                     {showPassword ? <FaEyeSlash /> : <FaEye />}

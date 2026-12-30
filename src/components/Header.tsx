@@ -155,7 +155,7 @@ export default function Header() {
       {/* Mobile Drawer */}
       <div
         className={`fixed top-0 right-0 bottom-0 w-[300px] max-w-[85vw] bg-[#0A0A0B] border-l border-white/[0.06] z-50 lg:hidden transform transition-transform duration-300 ease-out ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
+          isOpen ? 'translate-x-0 visible' : 'translate-x-full invisible'
         }`}
         role="dialog"
         aria-modal="true"

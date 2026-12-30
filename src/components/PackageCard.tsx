@@ -55,7 +55,7 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
         <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
           {popular ? (
             <span className="badge-primary text-[11px] px-3 py-1.5 shadow-lg shadow-[#C4121A]/25 inline-flex items-center gap-1.5">
-              <FaCrown className="text-[10px]" />
+              <FaCrown className="text-xs" />
               الأكثر طلباً
             </span>
           ) : (
@@ -104,7 +104,7 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
                     : "bg-white/[0.04] border border-white/[0.08]"
                 }`}
               >
-                <FaCheck className="text-[#C4121A] text-[9px]" />
+                <FaCheck className="text-[#C4121A] text-[11px]" />
               </span>
               <span className="text-white/60 leading-relaxed">{feature}</span>
             </li>
@@ -120,7 +120,7 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
             popular ? "btn-primary" : "btn-secondary"
           }`}
         >
-          <FaCalendarCheck className="text-xs" />
+          <FaCalendarCheck className="text-sm" />
           احجز الآن
         </Link>
       </div>

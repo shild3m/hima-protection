@@ -26,9 +26,9 @@ export function ServiceCard({ service }: { service: Service }) {
   const showImage = Boolean(service.image_url) && !imgError;
 
   return (
-    <div className="group card-hover p-7 flex flex-col">
+    <div className="group card-hover p-5 sm:p-7 flex flex-col">
       {showImage ? (
-        <div className="relative z-10 -mx-7 -mt-7 mb-5 overflow-hidden rounded-t-[15px] bg-[#1A1B1E]">
+        <div className="relative z-10 -mx-5 -mt-5 mb-5 sm:-mx-7 sm:-mt-7 overflow-hidden rounded-t-[15px] bg-[#1A1B1E]">
           <div className="relative aspect-[3/2]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -110,7 +110,7 @@ export function ServiceCard({ service }: { service: Service }) {
                     className="flex items-start gap-3 rounded-xl bg-white/[0.03] border border-white/[0.05] px-3.5 py-2.5"
                   >
                     <span className="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-[#C4121A]/15 flex items-center justify-center">
-                      <FaCheckCircle className="text-[#C4121A] text-[10px]" />
+                      <FaCheckCircle className="text-[#C4121A] text-xs" />
                     </span>
                     <p className="text-[#A0A0B8] text-sm leading-6">{line}</p>
                   </div>

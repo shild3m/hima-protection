@@ -184,21 +184,23 @@ export default function NewCustomerForm({ businessName }: { businessName: string
   return (
     <div className="min-h-screen bg-[#F7F7F5] text-[#111214]" dir="rtl">
       <header className="bg-white border-b border-[#E7E8EA] sticky top-0 z-20">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 h-18 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 h-18 py-4 flex items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center min-w-0">
             <Link href="/partner" className="inline-flex items-center shrink-0" aria-label="بوابة الشركاء">
-              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-12 w-auto object-contain" priority />
+              <Image src="/partner-logo.png" alt="بوابة الشركاء" width={160} height={60} className="h-10 sm:h-12 w-auto object-contain" priority />
             </Link>
           </div>
-          <div className="flex-1 flex justify-center min-w-0">
-            <span className="text-base sm:text-xl font-black text-[#111214] tracking-tight truncate">بوابة الشركاء</span>
+          <div className="hidden sm:flex flex-1 justify-center min-w-0">
+            <span className="text-xl font-black text-[#111214] tracking-tight truncate">بوابة الشركاء</span>
           </div>
           <button
             onClick={logout}
             disabled={loggingOut}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#E7E8EA] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#DC2626] text-xs font-bold text-[#62666D] transition-all disabled:opacity-50"
+            aria-label="تسجيل الخروج"
+            title="تسجيل الخروج"
+            className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl border border-[#E7E8EA] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#DC2626] text-xs font-bold text-[#62666D] transition-all disabled:opacity-50"
           >
-            <FaSignOutAlt className="text-[11px]" /> تسجيل الخروج
+            <FaSignOutAlt className="text-xs" /> <span className="hidden sm:inline">تسجيل الخروج</span>
           </button>
         </div>
       </header>
@@ -212,7 +214,7 @@ export default function NewCustomerForm({ businessName }: { businessName: string
         </Link>
 
         {created ? (
-          <div className="bg-white border border-[#E7E8EA] rounded-3xl p-8 sm:p-10 shadow-sm text-center">
+          <div className="bg-white border border-[#E7E8EA] rounded-3xl p-5 sm:p-10 shadow-sm text-center">
             <div className="w-16 h-16 bg-[#ECFDF5] rounded-2xl flex items-center justify-center mx-auto mb-4">
               <FaCheckCircle className="text-[#059669] text-3xl" />
             </div>
