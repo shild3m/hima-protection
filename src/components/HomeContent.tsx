@@ -119,7 +119,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
       <section className="relative min-h-[92vh] md:min-h-screen flex items-center overflow-hidden">
         <div className="absolute inset-0">
           {/* Base gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0B] via-[#0A0A0B] to-[#0A0A0B]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0E0F11] via-[#121317] to-[#0E0F11]" />
           {/* Red glow - PROMINENT */}
           <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[700px] h-[700px] bg-[#C4121A]/[0.15] rounded-full blur-[160px]" />
           <div className="absolute top-[25%] left-[20%] w-[400px] h-[400px] bg-[#C4121A]/[0.1] rounded-full blur-[120px]" />
@@ -131,7 +131,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
           {/* White dot grid */}
           <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.4) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
           {/* Bottom fade */}
-          <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#0A0A0B] to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 h-40 bg-gradient-to-t from-[#0E0F11] to-transparent" />
         </div>
 
         <div ref={hero.ref} className="relative z-10 max-w-[80rem] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12 sm:pt-24 md:py-0">
@@ -427,7 +427,7 @@ export default function HomePage({ services, packages = [] }: { services: Servic
 
       {/* ═══════════ FINAL CTA ═══════════ */}
       <section ref={ctaSection.ref} className="section relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#C4121A]/[0.18] via-[#C4121A]/[0.05] to-[#0A0A0B]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#C4121A]/[0.14] via-[#C4121A]/[0.04] to-[#0E0F11]" />
         <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle, rgba(196,18,26,0.6) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.4) 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
         <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[#C4121A]/[0.08] rounded-full blur-[160px]" />

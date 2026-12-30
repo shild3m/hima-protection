@@ -1210,7 +1210,7 @@ body {
     z-index: 40;
     padding: 0.75rem 1rem;
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0));
-    background: rgba(10, 10, 11, 0.95);
+    background: rgba(14, 15, 17, 0.94);
     backdrop-filter: blur(12px);
     border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
@@ -1271,6 +1271,119 @@ body {
   body:has(.mobile-bottom-cta) footer {
     padding-bottom: 88px;
   }
+}
+
+/* ═══════════════════════════════════════════════
+   PUBLIC THEME — Soft Graphite & Warm Ivory
+   Calm, refined shell: brand red stays an accent, not a flood
+   ═══════════════════════════════════════════════ */
+
+:root {
+  --site-bg: #0E0F11;
+  --site-card: #16171B;
+  --site-ink: #F3F1EE;
+  --site-ink-soft: #AEA9A4;
+  --site-ink-muted: #85817E;
+  --site-hairline: rgba(255, 255, 255, 0.075);
+}
+
+body {
+  background-color: var(--site-bg);
+  color: var(--site-ink);
+  background-image:
+    radial-gradient(ellipse 75% 40% at 50% 0%, rgba(196, 18, 26, 0.065), transparent 70%),
+    radial-gradient(ellipse 55% 35% at 90% 60%, rgba(255, 255, 255, 0.022), transparent 70%);
+}
+
+/* Unify dark public surfaces (light admin workspace untouched) */
+.bg-\[\#0A0A0B\] {
+  background-color: var(--site-bg);
+}
+.bg-\[\#0A0A0B\]\/98 {
+  background-color: rgba(14, 15, 17, 0.96);
+}
+.bg-\[\#111214\] {
+  background-color: var(--site-card);
+}
+.bg-\[\#141518\] {
+  background-color: #18191D;
+}
+
+header.bg-\[\#0A0A0B\] {
+  background-color: rgba(14, 15, 17, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+footer.bg-\[\#0A0A0B\] {
+  background-color: #0B0C0E;
+  background-image: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(196, 18, 26, 0.05), transparent 70%);
+}
+
+/* Tone down large decorative red glows */
+div[class*="blur-[160px]"],
+div[class*="blur-[120px]"],
+div[class*="blur-[110px]"],
+div[class*="blur-[100px]"],
+div[class*="blur-[80px]"] {
+  opacity: 0.45;
+}
+
+/* Cards: soft graphite, hairline edge, quiet top sheen */
+.card,
+.card-hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.006)), var(--site-card);
+  border: 1px solid var(--site-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.card::before,
+.card-hover::before,
+.card-hover::after {
+  border-color: rgba(255, 255, 255, 0.045);
+  border-width: 1px;
+  width: 22px;
+  height: 22px;
+}
+.card-hover:hover {
+  border-color: rgba(196, 18, 26, 0.36);
+  background: linear-gradient(180deg, rgba(196, 18, 26, 0.05), rgba(255, 255, 255, 0.008)), #191A1F;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 14px 34px rgba(0, 0, 0, 0.26);
+}
+
+/* Gentle tonal alternation between sections */
+.section-dark {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.022), rgba(255, 255, 255, 0.004));
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.section-light {
+  background: linear-gradient(180deg, rgba(196, 18, 26, 0.045), rgba(255, 255, 255, 0.006));
+}
+
+/* Warmer, easier-on-the-eyes typography */
+.section-title { color: var(--site-ink); letter-spacing: -0.015em; }
+.section-desc { color: var(--site-ink-soft); }
+.section-label {
+  color: #E23A42;
+  letter-spacing: 0.12em;
+  text-shadow: none;
+}
+body:not(:has(.admin-main)) .text-\[\#A0A0B8\] { color: var(--site-ink-soft); }
+body:not(:has(.admin-main)) .text-\[\#6B6B80\] { color: var(--site-ink-muted); }
+
+/* Buttons: subtle depth, no harsh flat red */
+.btn-primary {
+  background: linear-gradient(180deg, #D21922 0%, #B51119 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 18px rgba(196, 18, 26, 0.2);
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, #DC222B 0%, #A90E16 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 24px rgba(196, 18, 26, 0.3);
+}
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 /* ═══════════════════════════════════════════════
