@@ -1,6 +1,7 @@
 'use client'
 
-import { FaWhatsapp, FaTag } from "react-icons/fa";
+import Link from "next/link";
+import { FaWhatsapp, FaTag, FaArrowLeft, FaBell } from "react-icons/fa";
 import { useContact } from "@/components/ContactProvider";
 import { toWaHref } from "@/lib/contact-info";
 import type { OfferWithService } from "@/lib/types";
@@ -50,18 +51,18 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
               <p className="section-desc">استمتع بعروضنا الحصرية على خدمات الحماية المتميزة</p>
             </div>
 
-            <div className="gradient-red rounded-2xl border border-[#C4121A]/30 p-6 mb-12 max-w-3xl mx-auto">
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
-                <div className="w-10 h-10 bg-[#C4121A]/20 rounded-lg flex items-center justify-center">
-                  <FaTag className="text-[#C4121A] text-xl" />
+            {offers.length > 0 && (
+              <div className="gradient-red rounded-2xl border border-[#C4121A]/30 p-6 mb-12 max-w-3xl mx-auto">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center">
+                  <div className="w-10 h-10 bg-[#C4121A]/20 rounded-lg flex items-center justify-center">
+                    <FaTag className="text-[#C4121A] text-xl" />
+                  </div>
+                  <p className="text-lg font-semibold">
+                    {`${offers.length} ${offers.length === 1 ? 'عرض متاح' : 'عروض متاحة'} حالياً`}
+                  </p>
                 </div>
-                <p className="text-lg font-semibold">
-                  {offers.length === 0
-                    ? "لا توجد عروض حالياً، ترقّبوا عروضنا الجديدة قريبًا"
-                    : `${offers.length} ${offers.length === 1 ? 'عرض متاح' : 'عروض متاحة'} حالياً`}
-                </p>
               </div>
-            </div>
+            )}
           </div>
         </section>
 
@@ -69,12 +70,35 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
         <section className="section-sm">
           <div className="container">
             {offers.length === 0 ? (
-              <div className="empty-state">
-                <div className="empty-state-icon">
-                  <FaTag className="text-2xl" />
+              <div className="card max-w-xl mx-auto px-6 py-10 sm:px-10 sm:py-12 text-center relative overflow-hidden">
+                <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[320px] h-[160px] rounded-full bg-[#C4121A]/[0.12] blur-[60px]" />
+                <div className="relative">
+                  <div className="w-16 h-16 rounded-2xl bg-[#C4121A]/10 border border-[#C4121A]/30 flex items-center justify-center mx-auto mb-5">
+                    <FaBell className="text-[#C4121A] text-2xl" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-black mb-3">لا توجد عروض فعّالة حالياً</h3>
+                  <p className="text-[#A0A0B8] text-sm sm:text-base leading-relaxed max-w-md mx-auto mb-7">
+                    نجهّز لكم عروضاً جديدة قريباً. تابعوا الصفحة للاطلاع على آخر العروض، أو تواصلوا معنا للاستفسار عن العروض المتاحة.
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a
+                      href={toWaHref(whatsapp)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold py-3 px-6 rounded-xl transition-colors"
+                    >
+                      <FaWhatsapp className="text-base" />
+                      <span>استفسر عبر واتساب</span>
+                    </a>
+                    <Link
+                      href="/services"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 btn-secondary py-3 px-6 rounded-xl font-bold text-sm transition-all"
+                    >
+                      <span>تصفّح خدماتنا</span>
+                      <FaArrowLeft className="text-sm" />
+                    </Link>
+                  </div>
                 </div>
-                <h3 className="empty-state-title">لا توجد عروض متاحة حالياً</h3>
-                <p className="empty-state-desc">تفضل بزورنا مرة أخرى قريباً</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -134,6 +158,7 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
         </section>
 
         {/* CTA */}
+        {offers.length > 0 && (
         <section className="section">
           <div className="container-narrow">
             <div className="card p-10 text-center">
@@ -153,6 +178,7 @@ export default function OffersContent({ offers }: { offers: OfferWithService[] }
             </div>
           </div>
         </section>
+        )}
       </main>
     </div>
   );
