@@ -1799,7 +1799,7 @@ return (
  </div>
  </div>
 
-{canUpdate && isSuperAdmin && viewingBooking.status === 'cancelled' && (
+{canUpdate && viewingBooking.status === 'cancelled' && (
  <div className="rounded-2xl border border-[#A7F3D0] bg-[#ECFDF5]/50 overflow-hidden">
  <div className="px-4 py-3.5">
  <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -1813,7 +1813,7 @@ return (
  {' '}إلغاء الإلغاء، {STATUS_CONFIG[cancelRevertTarget(viewingBooking)]?.label || 'جديد'}
  </button>
  </div>
-<p className="text-[10px] text-[#059669]/80 mt-2">متاح للسوبر أدمن فقط، ويُرجِع الحجز للحالة التي كانت قبل الإلغاء.</p>
+<p className="text-[10px] text-[#059669]/80 mt-2">يُرجِع الحجز للحالة التي كانت قبل الإلغاء.</p>
   </div>
   </div>
   )}
