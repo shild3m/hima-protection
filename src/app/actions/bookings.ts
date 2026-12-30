@@ -7,6 +7,7 @@ import { requireAuth } from '@/lib/auth'
 import { availableBookingStatuses, pickLiveInvoice } from '@/lib/booking-flow'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
+import { ensureBookingCustomerBranch } from '@/lib/booking-branch'
 import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 import { createNotificationsForRole } from '@/app/actions/notifications'
 
@@ -595,6 +596,7 @@ export async function createBookingFromReferral(input: {
     new_status: 'new',
     notes: `تم إنشاء الحجز من الإحالة ${referral.referral_code}`,
   })
+  await ensureBookingCustomerBranch(admin, booking.id, referralBranchId || userBranchId)
   await admin
     .from('referrals')
     .update({
@@ -1359,6 +1361,7 @@ export async function adminCreateBooking(input: AdminBookingInput) {
           ...(userBranchId ? { branch_id: userBranchId } : {}),
         })
         .eq('id', result.booking_id)
+      await ensureBookingCustomerBranch(admin, result.booking_id, userBranchId)
 
       await admin
         .from('booking_status_history')

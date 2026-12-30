@@ -2,6 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
+import { ensureBookingCustomerBranch } from '@/lib/booking-branch'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -106,6 +107,7 @@ export async function createGuestBooking(input: GuestBookingInput) {
                 .from('bookings')
                 .update({ branch_id: branch.id })
                 .eq('id', bookingId)
+              await ensureBookingCustomerBranch(supabaseAdmin, bookingId, branch.id)
             }
           }
         }

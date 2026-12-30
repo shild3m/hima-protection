@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { ensureBookingCustomerBranch } from "@/lib/booking-branch";
 
 export interface BookingInput {
   customerName: string;
@@ -179,6 +180,7 @@ export async function createBooking(
         .from('bookings')
         .update({ branch_id: branch.id })
         .eq('id', result.booking_id);
+      await ensureBookingCustomerBranch(adminClient, result.booking_id, branch.id);
     }
   }
 
