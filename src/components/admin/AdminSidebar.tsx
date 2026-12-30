@@ -182,12 +182,12 @@ function SidebarContent({ filteredNav, pathname, userName, email, roleName, bran
               <span className="truncate">{userName}</span>
             </p>
             {roleName && roleName !== userName && (
-              <p className="flex items-center gap-1.5 text-[#A0A0B8] text-xs font-semibold min-w-0">
+              <p className="flex items-center gap-1.5 text-[#A0A0B8] text-[11px] font-semibold min-w-0">
                 <FaUserShield className="text-[11px] text-[#A0A0B8] shrink-0" />
                 <span className="truncate">{roleName}</span>
               </p>
             )}
-            <p className="flex items-center gap-1.5 text-[#6B6B80] text-xs min-w-0">
+            <p className="flex items-center gap-1.5 text-[#6B6B80] text-[11px] min-w-0">
               <FaEnvelope className="text-[11px] shrink-0" />
               <span dir="ltr" className="truncate">{email}</span>
             </p>
