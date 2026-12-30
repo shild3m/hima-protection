@@ -409,7 +409,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   dir="rtl"
                   className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
                  autoComplete="off"/>
-                <p className="text-[11px] text-[#9CA3AF] mt-1">هذا الاسم الذي سيظهر في الأدوار والمستخدمين وكل مكان</p>
+                <p className="text-[11px] text-[#9CA3AF] mt-1">هذا الاسم سيظهر في الأدوار والمستخدمين</p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">
