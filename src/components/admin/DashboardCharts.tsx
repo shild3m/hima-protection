@@ -292,6 +292,7 @@ function ChartsSkeleton() {
 
 export default function DashboardCharts({ permissions, initialBundle }: DashboardChartsProps) {
   const [rangeIdx, setRangeIdx] = useState(1)
+  const [tab, setTab] = useState<'all' | 'money' | 'bookings' | 'stock'>('all')
   const [bundle, setBundle] = useState<ChartBundle | null>(initialBundle ?? null)
   const [isPending, setIsPending] = useState(false)
   const skipInitialLoad = useRef(initialBundle !== undefined)
@@ -335,28 +336,52 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
   }, [])
 
   return (
-    <div className="mb-8">
+    <div className="mb-2">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
           <h2 className="text-lg font-black text-[#111214]">الرسوم البيانية</h2>
           <p className="text-[#62666D] text-xs mt-1">نظرة على أداء العمل خلال الفترة المختارة</p>
         </div>
-        <div className="flex items-center gap-1 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl p-1" role="radiogroup" aria-label="نطاق التاريخ">
-          {DATE_RANGES.map((r, i) => (
-            <button
-              key={i}
-              onClick={() => handleRangeChange(i)}
-              role="radio"
-              aria-checked={i === rangeIdx}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#DC2626]/40 ${
-                i === rangeIdx
-                  ? 'bg-[#DC2626] text-white shadow-sm'
-                  : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl p-1" role="tablist" aria-label="تصفية الرسوم">
+            {([
+              ['all', 'الكل'],
+              ['money', 'المالية'],
+              ['bookings', 'الحجوزات'],
+              ['stock', 'المخزون'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setTab(key)}
+                role="tab"
+                aria-selected={tab === key}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  tab === key
+                    ? 'bg-[#111214] text-white shadow-sm'
+                    : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl p-1" role="radiogroup" aria-label="نطاق التاريخ">
+            {DATE_RANGES.map((r, i) => (
+              <button
+                key={i}
+                onClick={() => handleRangeChange(i)}
+                role="radio"
+                aria-checked={i === rangeIdx}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#DC2626]/40 ${
+                  i === rangeIdx
+                    ? 'bg-[#DC2626] text-white shadow-sm'
+                    : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
+                }`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -364,7 +389,7 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
         <ChartsSkeleton />
       ) : (
         <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${isPending ? 'opacity-50 pointer-events-none' : ''}`}>
-          {canViewInvoices && bundle.revenue && (
+          {canViewInvoices && bundle.revenue && (tab === 'all' || tab === 'money') && (
             <BarChart
               labels={bundle.revenue.labels.map(l => l.slice(5))}
               values={bundle.revenue.values}
@@ -373,7 +398,7 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
             />
           )}
 
-          {canViewBookings && bundle.bookings && (
+          {canViewBookings && bundle.bookings && (tab === 'all' || tab === 'bookings') && (
             <PieChart
               labels={bundle.bookings.labels}
               values={bundle.bookings.values}
@@ -381,7 +406,7 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
             />
           )}
 
-          {canViewBookings && bundle.services && (
+          {canViewBookings && bundle.services && (tab === 'all' || tab === 'bookings') && (
             <BarChart
               labels={bundle.services.labels}
               values={bundle.services.values}
@@ -391,7 +416,7 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
             />
           )}
 
-          {canViewReferrals && bundle.dealerPerf && bundle.dealerPerf.names.length > 0 && (
+          {canViewReferrals && bundle.dealerPerf && bundle.dealerPerf.names.length > 0 && (tab === 'all' || tab === 'bookings') && (
             <HorizontalBarChart
               labels={bundle.dealerPerf.names}
               values={bundle.dealerPerf.referralCounts}
@@ -400,7 +425,7 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
             />
           )}
 
-          {canViewMaterials && bundle.inventory && bundle.inventory.names.length > 0 && (
+          {canViewMaterials && bundle.inventory && bundle.inventory.names.length > 0 && (tab === 'all' || tab === 'stock') && (
             <DualBarChart
               labels={bundle.inventory.names.map(n => n.length > 10 ? n.slice(0, 9) + '…' : n)}
               series1={bundle.inventory.currentStock}

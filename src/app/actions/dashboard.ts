@@ -88,6 +88,18 @@ export interface RecentActivityItem {
   icon: string
 }
 
+export interface DashboardBookingItem {
+  id: string
+  status: string
+  preferred_date: string | null
+  preferred_time: string | null
+  created_at: string
+  customer_name: string
+  customer_phone: string | null
+  service_name: string
+  vehicle_label: string | null
+}
+
 // ============================================================
 // RPC HELPER
 // Attempts server-side aggregation via RPC.
@@ -195,7 +207,15 @@ export async function getDashboardKPIs(): Promise<{
           ])
 
           kpis.bookingsToday = todayCountResult.count || 0
-          kpis.bookingsByStatus = statusResult
+          // The RPC returns rows like [{ status, count }]; normalise to a map.
+          kpis.bookingsByStatus = Array.isArray(statusResult)
+            ? statusResult.reduce<Record<string, number>>((acc, row) => {
+                const key = String((row as { status?: string })?.status ?? '')
+                const value = Number((row as { count?: number })?.count ?? 0)
+                if (key) acc[key] = (acc[key] || 0) + value
+                return acc
+              }, {})
+            : (statusResult as Record<string, number>) || {}
           kpis.carsInService = inServiceResult.count || 0
           kpis.completedServices = completedResult.count || 0
         })()
@@ -897,6 +917,104 @@ export async function getRecentActivity(
 
     return { success: true, data: items.slice(0, limit) }
   } catch (e) {
+    return { success: false, error: 'حدث خطأ غير متوقع' }
+  }
+}
+
+// ============================================================
+// 7. getDashboardBookings
+// Today's work queue + the upcoming days, branch scoped.
+// ============================================================
+export async function getDashboardBookings(): Promise<{
+  success: boolean
+  data?: { today: DashboardBookingItem[]; upcoming: DashboardBookingItem[] }
+  error?: string
+}> {
+  try {
+    const user = await resolveUser()
+    if (!hasPerm(user.permissions, 'bookings:read')) {
+      return { success: true, data: { today: [], upcoming: [] } }
+    }
+
+    const admin = getSupabaseAdmin()
+    const branchId = branchScope(user)
+    const todayStr = new Date().toISOString().split('T')[0]
+    const fromStr = new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0]
+
+    let q = admin
+      .from('bookings')
+      .select(`
+        id, status, preferred_date, preferred_time, created_at, service_name_snapshot,
+        customer:customers(full_name, phone),
+        service:services(name),
+        vehicle:vehicles(make, model, year)
+      `)
+      .gte('created_at', fromStr)
+      .in('status', ['new', 'contacted', 'in_progress'])
+      .order('created_at', { ascending: false })
+      .limit(40)
+    if (branchId) q = q.eq('branch_id', branchId)
+
+    const { data, error } = await q
+    if (error) {
+      return { success: false, error: 'تعذر جلب حجوزات اليوم' }
+    }
+
+    const rows = (data || []) as unknown as Array<{
+      id: string
+      status: string
+      preferred_date: string | null
+      preferred_time: string | null
+      created_at: string
+      service_name_snapshot: string | null
+      customer: { full_name: string; phone: string | null } | { full_name: string; phone: string | null }[] | null
+      service: { name: string } | { name: string }[] | null
+      vehicle: { make: string; model: string; year: number | null } | { make: string; model: string; year: number | null }[] | null
+    }>
+
+    const first = <T,>(value: T | T[] | null): T | null =>
+      Array.isArray(value) ? (value[0] ?? null) : (value ?? null)
+
+    const mapped: DashboardBookingItem[] = rows.map((row) => {
+      const customer = first(row.customer)
+      const service = first(row.service)
+      const vehicle = first(row.vehicle)
+      return {
+        id: row.id,
+        status: row.status,
+        preferred_date: row.preferred_date,
+        preferred_time: row.preferred_time,
+        created_at: row.created_at,
+        customer_name: customer?.full_name || 'عميل',
+        customer_phone: customer?.phone || null,
+        service_name: row.service_name_snapshot || service?.name || 'خدمة',
+        vehicle_label: vehicle ? `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ''}` : null,
+      }
+    })
+
+    const isCreatedToday = (item: DashboardBookingItem) =>
+      String(item.created_at).slice(0, 10) === todayStr
+
+    const today = mapped.filter((item) =>
+      item.status === 'in_progress' ||
+      item.preferred_date === todayStr ||
+      (!item.preferred_date && isCreatedToday(item)),
+    )
+
+    const todayIds = new Set(today.map((item) => item.id))
+    const upcoming = mapped
+      .filter((item) => !todayIds.has(item.id) && item.preferred_date && item.preferred_date > todayStr)
+      .sort((a, b) => String(a.preferred_date).localeCompare(String(b.preferred_date)))
+      .slice(0, 6)
+
+    return {
+      success: true,
+      data: {
+        today: today.slice(0, 8),
+        upcoming,
+      },
+    }
+  } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }
 }
