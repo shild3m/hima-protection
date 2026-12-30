@@ -15,6 +15,7 @@ import {
   FaEdit,
   FaChevronDown,
 } from 'react-icons/fa'
+import { roleLabel, isBuiltInRole } from '@/lib/role-labels'
 
 interface Role {
   id: string
@@ -260,7 +261,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
 
   const handleDeleteRole = async () => {
     if (!selectedRole) return
-    if (!window.confirm(`حذف دور «${selectedRole.name}»؟ لا يمكن التراجع.`)) return
+    if (!window.confirm(`حذف دور «${roleLabel(selectedRole.name)}»؟ لا يمكن التراجع.`)) return
     setSaving(true)
     setError('')
     setMessage('')
@@ -357,8 +358,8 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                     <FaUserShield className="text-sm" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-[#111214] font-black text-sm truncate" dir="ltr">
-                      {role.name}
+                    <h3 className="text-[#111214] font-black text-sm truncate" dir="auto">
+                      {roleLabel(role.name)}
                     </h3>
                     {role.description && (
                       <p className="text-[#62666D] text-xs truncate">{role.description}</p>
@@ -397,7 +398,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">
-                  اسم الدور (لاتيني صغير)
+                  اسم الدور (إنجليزي صغير)
                 </label>
                 <input
                   value={newRole.name}
@@ -448,10 +449,10 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                 <div>
                   <label className="block text-[11px] font-bold text-[#62666D] mb-1">اسم الدور</label>
                   <input
-                    value={editMeta.name}
+                    value={isBuiltInRole(selectedRole.name) ? roleLabel(selectedRole.name) : editMeta.name}
                     onChange={(e) => setEditMeta((prev) => ({ ...prev, name: e.target.value }))}
-                    disabled={selectedRole.name === 'super_admin'}
-                    dir="ltr"
+                    disabled={isBuiltInRole(selectedRole.name)}
+                    dir={isBuiltInRole(selectedRole.name) ? 'rtl' : 'ltr'}
                     className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#111214] outline-none focus:border-[#DC2626] disabled:bg-[#F3F4F6]"
                    autoComplete="off"/>
                 </div>

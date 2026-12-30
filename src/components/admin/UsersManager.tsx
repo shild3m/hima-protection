@@ -9,6 +9,7 @@ import CredentialsModal from '@/components/admin/CredentialsModal'
 import ChangeOwnPasswordModal from '@/components/admin/ChangeOwnPasswordModal'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
+import { roleLabel } from '@/lib/role-labels'
 import {
  FaSearch,
  FaSpinner,
@@ -311,7 +312,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  accountant: 'bg-[#ECFEFF] text-[#0891B2]',
  }
  const cls = map[role] || 'bg-[#F1F2F3] text-[#62666D]'
- return <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}`}>{role}</span>
+ return <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}`}>{roleLabel(role)}</span>
  }
 
  return (
@@ -531,7 +532,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  <SelectList
    value={String(formData.role_id)}
    onChange={v => setFormData(p => ({ ...p, role_id: v }))}
-   options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: r.name }))}
+   options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: roleLabel(r.name) }))}
    placeholder="اختر الدور"
    ariaLabel="الدور"
    portal

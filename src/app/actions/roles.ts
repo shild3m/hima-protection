@@ -10,7 +10,7 @@ const RoleSchema = z.object({
     .trim()
     .min(2, 'اسم الدور يجب أن يكون حرفين على الأقل')
     .max(50, 'اسم الدور طويل جداً')
-    .regex(/^[a-z0-9_]+$/, 'اسم الدور يجب أن يكون لاتيني صغير بدون مسافات (مثال: branch_admin)'),
+    .regex(/^[a-z0-9_]+$/, 'اسم الدور يجب أن يكون إنجليزي صغير بدون مسافات (مثال: branch_admin)'),
   description: z.string().trim().max(200, 'الوصف طويل جداً').optional().nullable(),
 })
 
