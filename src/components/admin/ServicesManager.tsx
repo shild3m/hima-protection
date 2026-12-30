@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import { ServiceForm } from '@/components/admin/ServiceForm'
 import {
@@ -581,7 +582,11 @@ const hasInitial = !!initialServices
   ) : materialsList.length === 0 ? (
   <div className="text-center py-10 text-[#62666D]">
   <p className="font-bold">لا توجد مواد مسجلة</p>
-  <p className="text-xs mt-1">أضف مواد من صفحة إدارة المواد أولاً ثم عد لتحديد الكميات</p>
+  <p className="text-xs mt-1">أضف مواد من صفحة المواد أولاً ثم عد لتحديد الكميات</p>
+  <Link href="/admin/materials" className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] rounded-xl text-xs font-bold hover:bg-[#FEE2E2] transition">
+  <FaBoxOpen className="text-[11px]" />
+  الذهاب إلى المواد
+  </Link>
   </div>
   ) : matRows.length === 0 ? (
   <div className="text-center py-10 text-[#62666D]">
@@ -634,11 +639,16 @@ const hasInitial = !!initialServices
   </div>
 
   <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-[#E7E8EA] bg-[#F9FAFB]">
-  {materialsList.length > 0 && (
+  {materialsList.length > 0 ? (
   <button type="button" onClick={() => setMatRows(rows => [...rows, { material_id: '', qty_small: 0, qty_medium: 0, qty_large: 0 }])} className="px-3 py-2 bg-white border border-[#E7E8EA] text-[#111214] rounded-xl text-xs font-bold hover:bg-[#F1F2F3] transition flex items-center gap-1.5">
   <FaPlus className="text-[10px]" />
   إضافة مادة
   </button>
+  ) : (
+  <Link href="/admin/materials" className="px-3 py-2 bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] rounded-xl text-xs font-bold hover:bg-[#FEE2E2] transition flex items-center gap-1.5">
+  <FaBoxOpen className="text-[10px]" />
+  الذهاب إلى المواد
+  </Link>
   )}
   <div className="flex-1"></div>
   <button onClick={() => setMaterialsService(null)} className="px-4 py-2.5 bg-white border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold hover:bg-[#F1F2F3] transition">

@@ -5,8 +5,7 @@ import Link from 'next/link'
 import { useContact } from '@/components/ContactProvider'
 import { toWaHref } from '@/lib/contact-info'
 import { getServiceIcon } from '@/lib/service-icons'
-import { getPackageFeatures, isPopularPackage } from '@/lib/package-utils'
-import { formatDuration } from '@/lib/service-utils'
+import { PackageCard } from '@/components/PackageCard'
 import type { Service } from '@/lib/service-utils'
 import {
   FaShieldAlt,
@@ -26,8 +25,6 @@ import {
   FaCar,
   FaGem,
   FaPhoneAlt,
-  FaCrown,
-  FaRocket,
   FaCheckCircle,
   FaHeart,
 } from 'react-icons/fa'
@@ -37,12 +34,6 @@ const reasons = [
   { icon: FaAward, title: 'خبرة تمتد لسنوات', desc: 'فريق متخصص بخبرة تزيد عن 10 سنوات في مجال حماية السيارات.', stat: '10+' },
   { icon: FaCertificate, title: 'ضمان كتابي', desc: 'نقدم ضماناً حقيقياً وموثوقاً على جميع خدماتنا.', stat: '5-7' },
   { icon: FaUsers, title: 'ثقة عملائنا', desc: 'أكثر من 5000 عميل راضٍ يثقون بنا لحماية سياراتهم.', stat: '5000+' },
-]
-
-const FALLBACK_PACKAGES = [
-  { name: 'الأساسية', desc: 'حماية محددة لسيارتك',     features: ['حماية الطلاء الأمامي', 'تظليل النوافذ الجانبية', 'فحص شامل بعد التطبيق', 'ضمان 3 سنوات'], popular: false, icon: FaShieldAlt },
-  { name: 'المتقدمة', desc: 'حماية شاملة بمستوى عالي',     features: ['حماية الطلاء الكاملة (PPF)', 'تظليل النوافذ بالكامل', 'نانو سيراميك للفراغ الخارجي', 'حماية الزجاج الأمامي', 'فحص شامل بعد التطبيق', 'ضمان 5 سنوات'], popular: true, icon: FaCrown },
-  { name: 'الفاخرة', desc: 'الحماية الكاملة المتكاملة',     features: ['حماية الطلاء الكاملة (PPF)', 'تظليل النوافذ بالكامل', 'نانو سيراميك شامل', 'حماية الزجاج بالكامل', 'حماية الفراغ الداخلي', 'تنظيف وتلميع شامل', 'ضمان 7 سنوات + صيانة دورية'], popular: false, icon: FaRocket },
 ]
 
 const steps = [
@@ -108,19 +99,7 @@ function useInView(threshold = 0.15) {
   return { ref, isVisible }
 }
 
-export default function HomePage({ services, packages: packageRows = [] }: { services: Service[]; packages?: Service[] }) {
-  const packages = packageRows.length > 0
-    ? packageRows.map((pkg) => ({
-        name: pkg.name,
-        desc: pkg.short_description || '',
-        features: getPackageFeatures(pkg.description),
-        popular: isPopularPackage(pkg),
-        icon: getServiceIcon(pkg.icon_key),
-        price: Number(pkg.base_price) || 0,
-        image_url: pkg.image_url || null,
-        duration: formatDuration(pkg.duration_minutes),
-      }))
-    : FALLBACK_PACKAGES
+export default function HomePage({ services, packages = [] }: { services: Service[]; packages?: Service[] }) {
   const { whatsapp } = useContact()
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const hero = useInView(0.1)
@@ -346,64 +325,18 @@ export default function HomePage({ services, packages: packageRows = [] }: { ser
               اختر الحماية <span className="text-[#C4121A]">المناسبة</span>
             </h2>
             <p className={`section-desc transition-all duration-600 delay-200 ${packagesSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
-              ثلاث مستويات من الحماية لتناسب كل الاحتياجات والميزانيات
+              باقات حماية متكاملة تناسب كل الاحتياجات والميزانيات
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
             {packages.map((pkg, i) => (
-              <div key={i} className={`card p-7 relative transition-all duration-700 ${pkg.popular ? 'border-[#C4121A]/40 shadow-glow' : ''} ${packagesSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`} style={{ transitionDelay: `${i * 120 + 100}ms` }}>
-                {pkg.popular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
-                    <span className="badge-primary text-xs px-4 py-1.5 shadow-lg shadow-[#C4121A]/20">الأكثر طلباً</span>
-                  </div>
-                )}
-                {'image_url' in pkg && pkg.image_url && (
-                  <div className="relative -mx-7 -mt-7 mb-5 h-40 overflow-hidden rounded-t-[15px] border-b border-white/[0.06]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={pkg.image_url} alt={pkg.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/70 via-transparent to-transparent" />
-                  </div>
-                )}
-                <div className="text-center mb-6">
-                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border overflow-hidden ${pkg.popular ? 'bg-[#C4121A]/[0.1] border-[#C4121A]/[0.2]' : 'bg-white/[0.03] border-white/[0.06]'}`}>
-                    {'image_url' in pkg && pkg.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={pkg.image_url} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <pkg.icon className={`text-xl ${pkg.popular ? 'text-[#C4121A]' : 'text-white/40'}`} />
-                    )}
-                  </div>
-                  <h3 className="text-xl font-black mb-1">{pkg.name}</h3>
-                  <p className="text-white/40 text-sm">{pkg.desc}</p>
-                  {(('price' in pkg && pkg.price > 0) || ('duration' in pkg && pkg.duration)) && (
-                    <div className="mt-3 flex items-center justify-center gap-3 text-sm">
-                      {'price' in pkg && pkg.price > 0 && (
-                        <span className="text-[#C4121A] font-black text-lg">{pkg.price.toLocaleString('en-GB')} ر.س</span>
-                      )}
-                      {'price' in pkg && pkg.price > 0 && 'duration' in pkg && pkg.duration ? (
-                        <span className="w-1 h-1 rounded-full bg-white/20" />
-                      ) : null}
-                      {'duration' in pkg && pkg.duration ? (
-                        <span className="text-white/40 font-bold">{pkg.duration}</span>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-                <ul className="space-y-3 mb-8">
-                  {pkg.features.map((feature, j) => (
-                    <li key={j} className="flex items-start gap-3 text-sm">
-                      <div className="w-5 h-5 rounded-full bg-white/[0.04] flex items-center justify-center mt-0.5 shrink-0 border border-white/[0.06]">
-                        <FaCheck className="text-[#C4121A] text-[9px]" />
-                      </div>
-                      <span className="text-white/50">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/booking" className={`block text-center py-3.5 rounded-xl font-bold text-sm transition-all duration-300 ${pkg.popular ? 'btn-primary w-full' : 'btn-secondary w-full'}`}>
-                  احجز الآن
-                </Link>
-              </div>
+              <PackageCard
+                key={pkg.id}
+                pkg={pkg}
+                className={`transition-all duration-700 ${packagesSection.isVisible ? 'opacity-100' : 'opacity-0'}`}
+                style={{ transitionDelay: `${i * 100 + 100}ms` }}
+              />
             ))}
           </div>
         </div>

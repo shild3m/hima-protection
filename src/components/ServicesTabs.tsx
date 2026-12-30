@@ -2,11 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FaBoxOpen, FaCheck, FaWrench, FaCrown } from "react-icons/fa";
+import { FaBoxOpen, FaWrench, FaCrown } from "react-icons/fa";
 import { ServiceCard } from "@/components/ServiceCard";
-import { getServiceIcon } from "@/lib/service-icons";
-import { getPackageFeatures, isPopularPackage } from "@/lib/package-utils";
-import { formatDuration } from "@/lib/service-utils";
+import { PackageCard } from "@/components/PackageCard";
 import type { Service } from "@/lib/service-utils";
 
 interface ServicesTabsProps {
@@ -63,83 +61,10 @@ export function ServicesTabs({ services, packages }: ServicesTabsProps) {
           </Link>
         </div>
       ) : isPackages ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto">
-          {items.map((pkg) => {
-            const Icon = getServiceIcon(pkg.icon_key);
-            const popular = isPopularPackage(pkg);
-            const features = getPackageFeatures(pkg.description);
-            return (
-              <div
-                key={pkg.id}
-                className={`card p-7 relative ${popular ? "border-[#C4121A]/40 shadow-glow" : ""}`}
-              >
-                {popular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
-                    <span className="badge-primary text-xs px-4 py-1.5 shadow-lg shadow-[#C4121A]/20">
-                      الأكثر طلباً
-                    </span>
-                  </div>
-                )}
-                {pkg.image_url && (
-                  <div className="relative -mx-7 -mt-7 mb-5 h-44 overflow-hidden rounded-t-[15px] border-b border-white/[0.06]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={pkg.image_url} alt={pkg.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0B]/70 via-transparent to-transparent" />
-                  </div>
-                )}
-                <div className="text-center mb-6">
-                  <div
-                    className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border ${
-                      popular
-                        ? "bg-[#C4121A]/[0.1] border-[#C4121A]/[0.2]"
-                        : "bg-white/[0.03] border-white/[0.06]"
-                    }`}
-                  >
-                    <Icon className={`text-xl ${popular ? "text-[#C4121A]" : "text-white/40"}`} />
-                  </div>
-                  <h3 className="text-xl font-black mb-1">{pkg.name}</h3>
-                  {pkg.short_description && (
-                    <p className="text-white/40 text-sm">{pkg.short_description}</p>
-                  )}
-                  {(Number(pkg.base_price) > 0 || pkg.duration_minutes) && (
-                    <div className="mt-3 flex items-center justify-center gap-3 text-sm">
-                      {Number(pkg.base_price) > 0 && (
-                        <span className="text-[#C4121A] font-black text-lg">
-                          {Number(pkg.base_price).toLocaleString("en-GB")} ر.س
-                        </span>
-                      )}
-                      {Number(pkg.base_price) > 0 && pkg.duration_minutes ? (
-                        <span className="w-1 h-1 rounded-full bg-white/20" />
-                      ) : null}
-                      {pkg.duration_minutes ? (
-                        <span className="text-white/40 font-bold">{formatDuration(pkg.duration_minutes)}</span>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-                {features.length > 0 && (
-                  <ul className="space-y-3 mb-8">
-                    {features.map((feature, j) => (
-                      <li key={j} className="flex items-start gap-3 text-sm">
-                        <div className="w-5 h-5 rounded-full bg-white/[0.04] flex items-center justify-center mt-0.5 shrink-0 border border-white/[0.06]">
-                          <FaCheck className="text-[#C4121A] text-[9px]" />
-                        </div>
-                        <span className="text-white/50">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <Link
-                  href="/booking"
-                  className={`block text-center py-3.5 rounded-xl font-bold text-sm transition-all duration-300 ${
-                    popular ? "btn-primary w-full" : "btn-secondary w-full"
-                  }`}
-                >
-                  احجز الآن
-                </Link>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
+          {items.map((pkg) => (
+            <PackageCard key={pkg.id} pkg={pkg} />
+          ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
