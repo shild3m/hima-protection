@@ -46,18 +46,12 @@ for (const from of ALL_STATUSES) {
   }
 }
 
-section('Booking transition matrix (normal rules)')
-const EXPECTED_TRANSITIONS = {
-  new: ['contacted', 'cancelled'],
-  contacted: ['in_progress', 'cancelled'],
-  in_progress: ['completed'],
-  completed: [],
-  cancelled: [],
-}
+section('Booking transition matrix (any status → any other status)')
 for (const from of BOOKING_STATUSES) {
-  eq(`available statuses from ${from}`, availableBookingStatuses(from), EXPECTED_TRANSITIONS[from])
+  const expected = ALL_STATUSES.filter((s) => s !== from)
+  eq(`available statuses from ${from}`, availableBookingStatuses(from), expected)
   for (const to of BOOKING_STATUSES) {
-    const allowed = EXPECTED_TRANSITIONS[from].includes(to)
+    const allowed = from !== to
     eq(`${from} → ${to}`, isValidBookingTransition(from, to), allowed)
   }
 }
@@ -67,9 +61,8 @@ eq('unknown status cannot transition', isValidBookingTransition('weird', 'new'),
 section('Booking transition matrix (super admin)')
 for (const from of BOOKING_STATUSES) {
   for (const to of BOOKING_STATUSES) {
-    // Super admin may jump anywhere except out of `completed` (terminal) and
-    // onto its own current status.
-    const allowed = from !== 'completed' && from !== to
+    // Super admin follows the same rule as everyone else.
+    const allowed = from !== to
     eq(`super admin ${from} → ${to}`, isValidBookingTransition(from, to, true), allowed)
   }
 }

@@ -389,11 +389,8 @@ useEffect(() => {
   }, [notification])
 
   const getAvailableStatuses = (booking: Booking): string[] => {
-    if (isSuperAdmin && booking.status !== 'completed') {
-      return availableBookingStatuses(booking.status, true)
-    }
     if (!canUpdate) return []
-    return availableBookingStatuses(booking.status, false)
+    return availableBookingStatuses(booking.status, isSuperAdmin)
   }
 
   useEffect(() => {

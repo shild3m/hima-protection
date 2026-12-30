@@ -737,8 +737,8 @@ export async function updateBookingStatus(
       return { success: false as const, error: 'الحجز غير موجود' }
     }
 
-    // Super-admin: bypass normal transition rules — can change to any
-    // non-completed status from any status (except completed is terminal).
+    // Any status may change to any other status (the same rule the admin
+    // dropdown shows), so everyday corrections are not blocked mid-flow.
     const allowed = availableBookingStatuses(
       existing.status,
       user.role_name === 'super_admin',
@@ -929,6 +929,13 @@ export async function updateBookingStatus(
         updatePayload.warranty_start_date = null
         updatePayload.warranty_end_date = null
       }
+    }
+
+    // Leaving `completed` reopens the job: a warranty for a service that is
+    // no longer finished must not stay on the booking.
+    if (existing.status === 'completed' && newStatus !== 'completed') {
+      updatePayload.warranty_start_date = null
+      updatePayload.warranty_end_date = null
     }
 
     const { data, error } = await supabase

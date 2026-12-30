@@ -81,24 +81,18 @@ export const BOOKING_STATUSES = ['new', 'contacted', 'in_progress', 'completed',
 export type BookingStatus = (typeof BOOKING_STATUSES)[number]
 
 /**
- * Booking status transition rules — the single source of truth shared by the
- * server action and the admin UI so the two can never disagree.
+ * Statuses a booking may move to: any status except the current one.
+ *
+ * The list used to follow a strict forward-only path, so the dropdown kept
+ * shrinking while the booking progressed (and locked completely once the
+ * booking completed). Everyday corrections, like moving a booking back a
+ * step, cancelling it from service or reopening it, are allowed instead.
+ * The admin dropdown and the server action both read this rule, so the two
+ * can never disagree.
  */
-export const BOOKING_TRANSITIONS: Record<string, string[]> = {
-  new: ['contacted', 'cancelled'],
-  contacted: ['in_progress', 'cancelled'],
-  in_progress: ['completed'],
-  completed: [],
-  cancelled: [],
-}
-
-/** Statuses a booking may move to under the normal rules. */
-export function availableBookingStatuses(status: string, isSuperAdmin = false): string[] {
-  // Super-admin: any status except the current one, but `completed` is terminal.
-  if (isSuperAdmin && status !== 'completed') {
-    return BOOKING_STATUSES.filter((s) => s !== status)
-  }
-  return BOOKING_TRANSITIONS[status] || []
+export function availableBookingStatuses(status: string, _isSuperAdmin = false): string[] {
+  if (!(BOOKING_STATUSES as readonly string[]).includes(status)) return []
+  return BOOKING_STATUSES.filter((s) => s !== status)
 }
 
 export function isValidBookingTransition(from: string, to: string, isSuperAdmin = false): boolean {
