@@ -126,7 +126,7 @@ export default function DashboardKPI({ permissions, initialKPIs }: DashboardKPIP
           <div
             key={card.key}
             role="listitem"
-            className="card-light p-5 hover:shadow-light-card-hover transition-all duration-200"
+            className="card-light p-5 hover:shadow-light-card-hover hover:border-[#DC2626]/25 transition-all duration-200"
             aria-label={`${card.label}: ${formatValue(numericValue, card.format)}`}
           >
             <div className="flex items-center justify-between mb-4">

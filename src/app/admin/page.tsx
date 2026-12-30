@@ -62,17 +62,23 @@ export default async function AdminDashboardPage() {
         <p className="page-subtitle">مرحباً {user.name} · {roleDisplayName}</p>
       </div>
 
-      <DashboardKPI permissions={perms} initialKPIs={kpisRes.success ? kpisRes.data : undefined} />
+      <section>
+        <div className="mb-4">
+          <h2 className="text-lg font-black text-[#111214]">مؤشرات الأداء</h2>
+          <p className="text-[#62666D] text-xs mt-1">أهم الأرقام لليوم والشهر الحالي</p>
+        </div>
+        <DashboardKPI permissions={perms} initialKPIs={kpisRes.success ? kpisRes.data : undefined} />
+      </section>
 
-      <div className="mt-6">
+      <div className="mt-8">
         <QuickActions permissions={perms} />
       </div>
 
-      <div className="mt-6">
+      <div className="mt-8">
         <DashboardCharts permissions={perms} initialBundle={initialBundle} />
       </div>
 
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="mt-8">
         <RecentActivity initialData={activityRes.success ? activityRes.data : undefined} />
       </div>
     </div>

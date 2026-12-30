@@ -25,11 +25,15 @@ function timeAgo(ts: string) {
   const diff = now - new Date(ts).getTime()
   const mins = Math.floor(diff / 60000)
   if (mins < 1) return 'الآن'
-  if (mins < 60) return `منذ ${mins} د`
+  if (mins === 1) return 'منذ دقيقة'
+  if (mins < 60) return `منذ ${mins} دقيقة`
   const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `منذ ${hrs} س`
+  if (hrs === 1) return 'منذ ساعة'
+  if (hrs < 24) return `منذ ${hrs} ساعة`
   const days = Math.floor(hrs / 24)
-  return `منذ ${days} ي`
+  if (days === 1) return 'أمس'
+  if (days < 7) return `منذ ${days} أيام`
+  return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })
 }
 
 function ActivitySkeleton() {
@@ -103,14 +107,18 @@ export default function RecentActivity({ initialData }: RecentActivityProps = {}
 
   return (
     <section className={`card-light p-5 ${isPending ? 'opacity-50 pointer-events-none' : ''}`} aria-label="آخر النشاطات">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[#111214] font-black text-sm">آخر النشاطات</h3>
+      <div className="flex items-start justify-between mb-4 gap-3">
+        <div>
+          <h3 className="text-[#111214] font-black text-sm">آخر النشاطات</h3>
+          <p className="text-[#62666D] text-xs mt-1">أحدث العمليات المسجّلة في فرعك</p>
+        </div>
         <button
           onClick={load}
-          className="text-[#62666D] hover:text-[#111214] transition-colors"
+          className="w-8 h-8 rounded-lg border border-[#E7E8EA] text-[#62666D] hover:text-[#111214] hover:bg-[#F7F7F5] transition-colors flex items-center justify-center shrink-0"
           aria-label="تحديث النشاطات"
+          title="تحديث"
         >
-          <FaSync className="text-xs" />
+          <FaSync className={`text-xs ${isPending ? 'animate-spin' : ''}`} />
         </button>
       </div>
 

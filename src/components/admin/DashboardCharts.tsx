@@ -41,13 +41,13 @@ function BarChart({ labels, values, color = '#C4121A', title, height = 160 }: Ba
   const summary = labels.map((l, i) => `${l}: ${values[i].toLocaleString('en-GB')}`).join(', ')
 
   return (
-    <div className="bg-[#F7F7F5] border border-white/[0.06] rounded-2xl p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-white font-black text-sm mb-4">{title}</h3>
+    <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
+      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
       {labels.length === 0 ? (
         <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
       ) : (
         <>
-          <div className="flex items-end gap-1.5" style={{ height }} aria-hidden="true">
+          <div className="flex items-end gap-1.5 overflow-hidden" style={{ height }} aria-hidden="true">
             {values.map((val, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <span className="text-[#62666D] text-[10px] font-bold">{val.toLocaleString('en-GB')}</span>
@@ -57,10 +57,10 @@ function BarChart({ labels, values, color = '#C4121A', title, height = 160 }: Ba
                     height: `${(val / maxVal) * (height - 30)}px`,
                     backgroundColor: color,
                     minHeight: val > 0 ? '4px' : '0px',
-                    opacity: 0.8,
+                    opacity: 0.85,
                   }}
                 />
-                <span className="text-[#62666D] text-[9px] truncate w-full text-center" title={labels[i]}>
+                <span className="text-[#62666D] text-[10px] truncate w-full text-center" title={labels[i]}>
                   {labels[i].length > 6 ? labels[i].slice(0, 5) + '…' : labels[i]}
                 </span>
               </div>
@@ -110,8 +110,8 @@ function PieChart({ labels, values, title }: PieChartProps) {
   const summary = labels.map((l, i) => `${l}: ${values[i]}`).join(', ')
 
   return (
-    <div className="bg-[#F7F7F5] border border-white/[0.06] rounded-2xl p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-white font-black text-sm mb-4">{title}</h3>
+    <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
+      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
       {total === 0 ? (
         <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
       ) : (
@@ -121,7 +121,7 @@ function PieChart({ labels, values, title }: PieChartProps) {
             style={{
               background: gradientParts.length > 0
                 ? `conic-gradient(${gradientParts.join(', ')})`
-                : '#333',
+                : '#E7E8EA',
             }}
             aria-hidden="true"
           />
@@ -130,7 +130,7 @@ function PieChart({ labels, values, title }: PieChartProps) {
               <div key={i} className="flex items-center gap-2 text-xs" role="listitem">
                 <div className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: seg.color }} aria-hidden="true" />
                 <span className="text-[#62666D] flex-1 truncate">{seg.label}</span>
-                <span className="text-white font-bold">{seg.value}</span>
+                <span className="text-[#111214] font-bold">{seg.value}</span>
               </div>
             ))}
           </div>
@@ -157,8 +157,8 @@ function HorizontalBarChart({ labels, values, color = '#3B82F6', title }: Horizo
   const summary = labels.map((l, i) => `${l}: ${values[i].toLocaleString('en-GB')}`).join(', ')
 
   return (
-    <div className="bg-[#F7F7F5] border border-white/[0.06] rounded-2xl p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-white font-black text-sm mb-4">{title}</h3>
+    <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
+      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
       {labels.length === 0 ? (
         <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
       ) : (
@@ -167,9 +167,9 @@ function HorizontalBarChart({ labels, values, color = '#3B82F6', title }: Horizo
             <div key={i} role="listitem">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[#62666D] text-xs truncate max-w-[60%]">{label}</span>
-                <span className="text-white text-xs font-bold">{values[i].toLocaleString('en-GB')}</span>
+                <span className="text-[#111214] text-xs font-bold">{values[i].toLocaleString('en-GB')}</span>
               </div>
-              <div className="w-full h-2 bg-[#F7F7F5] rounded-full overflow-hidden" aria-hidden="true">
+              <div className="w-full h-2 bg-[#F1F2F3] rounded-full overflow-hidden" aria-hidden="true">
                 <div
                   className="h-full rounded-full transition-all duration-700"
                   style={{
@@ -210,8 +210,8 @@ function DualBarChart({ labels, series1, series2, label1, label2, color1 = '#C41
   const summary = labels.map((l, i) => `${l}: ${label1}=${series1[i]}, ${label2}=${series2[i]}`).join('؛ ')
 
   return (
-    <div className="bg-[#F7F7F5] border border-white/[0.06] rounded-2xl p-5" role="figure" aria-label={`${title}: ${summary}`}>
-      <h3 className="text-white font-black text-sm mb-4">{title}</h3>
+    <div className="card-light p-5" role="figure" aria-label={`${title}: ${summary}`}>
+      <h3 className="text-[#111214] font-black text-sm mb-4">{title}</h3>
       <div className="flex items-center gap-4 mb-3" aria-hidden="true">
         <div className="flex items-center gap-1.5">
           <div className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: color1 }} />
@@ -226,7 +226,7 @@ function DualBarChart({ labels, series1, series2, label1, label2, color1 = '#C41
         <div className="flex items-center justify-center h-32 text-[#62666D] text-xs">لا توجد بيانات</div>
       ) : (
         <>
-          <div className="flex items-end gap-2" style={{ height }} aria-hidden="true">
+          <div className="flex items-end gap-2 overflow-hidden" style={{ height }} aria-hidden="true">
             {labels.map((lbl, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <div className="flex gap-0.5 items-end w-full justify-center">
@@ -247,7 +247,7 @@ function DualBarChart({ labels, series1, series2, label1, label2, color1 = '#C41
                     }}
                   />
                 </div>
-                <span className="text-[#62666D] text-[9px] truncate w-full text-center" title={lbl}>
+                <span className="text-[#62666D] text-[10px] truncate w-full text-center" title={lbl}>
                   {lbl.length > 6 ? lbl.slice(0, 5) + '…' : lbl}
                 </span>
               </div>
@@ -281,9 +281,9 @@ function ChartsSkeleton() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" role="status" aria-label="جاري تحميل الرسوم البيانية">
       {[1, 2, 3, 4].map(i => (
-        <div key={i} className="bg-[#F7F7F5] border border-white/[0.06] rounded-2xl p-5 animate-pulse">
-          <div className="w-32 h-4 bg-[#F7F7F5] rounded mb-4" />
-          <div className="h-40 bg-white/[0.03] rounded-xl" />
+        <div key={i} className="card-light p-5 animate-pulse">
+          <div className="w-32 h-4 bg-[#F1F2F3] rounded mb-4" />
+          <div className="h-40 bg-[#F7F7F5] rounded-xl" />
         </div>
       ))}
     </div>
@@ -336,19 +336,22 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
 
   return (
     <div className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-black text-white">الرسوم البيانية</h2>
-        <div className="flex items-center gap-1 bg-[#F7F7F5] rounded-xl p-1" role="radiogroup" aria-label="نطاق التاريخ">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div>
+          <h2 className="text-lg font-black text-[#111214]">الرسوم البيانية</h2>
+          <p className="text-[#62666D] text-xs mt-1">نظرة على أداء العمل خلال الفترة المختارة</p>
+        </div>
+        <div className="flex items-center gap-1 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl p-1" role="radiogroup" aria-label="نطاق التاريخ">
           {DATE_RANGES.map((r, i) => (
             <button
               key={i}
               onClick={() => handleRangeChange(i)}
               role="radio"
               aria-checked={i === rangeIdx}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-red-500 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-[#DC2626]/40 ${
                 i === rangeIdx
-                  ? 'bg-red-600 text-white'
-                  : 'text-[#62666D] hover:text-[#111214]'
+                  ? 'bg-[#DC2626] text-white shadow-sm'
+                  : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
               }`}
             >
               {r.label}
