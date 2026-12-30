@@ -1175,7 +1175,7 @@ return (
  )}
 
 {/* ===== Search ===== */}
-<div className="bg-white border border-[#E7E8EA] rounded-2xl overflow-hidden shadow-sm">
+<div className="bg-white border border-[#E7E8EA] rounded-2xl shadow-sm">
  <PageToolbar
  flush
  count={pagination?.total ?? bookings.length}
@@ -1545,7 +1545,7 @@ return (
 
  {/* ===== Pagination ===== */}
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB] gap-3">
+ <div className="flex items-center justify-between px-5 py-4 border-t border-[#E7E8EA] bg-[#FCFCFB] rounded-b-2xl gap-3">
  <span className="text-xs text-[#62666D] font-semibold">
  <span className="font-black text-[#111214]">{pagination.total}</span> نتيجة · صفحة <span className="font-black text-[#111214]">{pagination.page}</span> من {pagination.totalPages}
  </span>

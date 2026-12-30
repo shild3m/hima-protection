@@ -52,7 +52,7 @@ export default function PageToolbar({
 
   if (flush) {
     return (
-      <div className="px-4 sm:px-5 py-4 border-b border-[#E7E8EA] bg-white">{inner}</div>
+      <div className="px-4 sm:px-5 py-4 border-b border-[#E7E8EA] bg-white rounded-t-2xl">{inner}</div>
     )
   }
 
