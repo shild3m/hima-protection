@@ -422,7 +422,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   dir="ltr"
                   className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
                  autoComplete="off"/>
-                <p className="text-[11px] text-[#9CA3AF] mt-1">حروف إنجليزية صغيرة وشرطة سفلية بدون مسافات</p>
+                <p className="text-[11px] text-[#9CA3AF] mt-1">حروف إنجليزية صغيرة أو أرقام، ويمكن استخدام الشرطة السفلية _، بدون مسافات</p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">الوصف</label>
