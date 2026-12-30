@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic'
 import { requireAuth } from '@/lib/auth'
+import { getRoleDisplayName } from '@/lib/role-display'
 import QuickActions from '@/components/admin/QuickActions'
 import {
   getDashboardKPIs,
@@ -52,11 +53,13 @@ export default async function AdminDashboardPage() {
     inventory: inventoryRes?.success ? inventoryRes.data! : null,
   }
 
+  const roleDisplayName = await getRoleDisplayName(user.role_name)
+
   return (
     <div>
       <div className="mb-8">
         <h1 className="page-title">لوحة التحكم</h1>
-        <p className="page-subtitle">مرحباً {user.name} · {user.role_name}</p>
+        <p className="page-subtitle">مرحباً {user.name} · {roleDisplayName}</p>
       </div>
 
       <DashboardKPI permissions={perms} initialKPIs={kpisRes.success ? kpisRes.data : undefined} />

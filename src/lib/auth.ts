@@ -78,7 +78,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   // The row is fetched by the cookie's `sub`, but it is only ever USED when
   // auth.getUser() confirms the same id below - an unverified cookie can never
   // grant access, it only removes one round trip from the cold path.
-  const staffSelect = 'id, email, user_id, role_id, role, is_active, branch_id, roles(role_permissions(permissions(resource, action)))'
+  const staffSelect = 'id, email, full_name, user_id, role_id, role, is_active, branch_id, roles(role_permissions(permissions(resource, action)))'
   const prefetchedStaff = session?.sub
     ? admin.from('staff').select(staffSelect).eq('user_id', session.sub).maybeSingle()
     : null
@@ -112,7 +112,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       auth_user_id: sessionUser.id,
       email: staff.email,
       staff_id: staff.id,
-      name: staff.email,
+      name: staff.full_name || staff.email,
       role_id: staff.role_id || '',
       role_name: staff.role,
       branch_id: staff.branch_id || null,

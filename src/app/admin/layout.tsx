@@ -1,6 +1,7 @@
 import { requireAuth, getSupabaseAdmin } from '@/lib/auth'
 import { getUnreadCount } from '@/app/actions/notifications'
 import { redirect } from 'next/navigation'
+import { getRoleDisplayName } from '@/lib/role-display'
 import AdminSidebar from '@/components/admin/AdminSidebar'
 import NotificationDropdown from '@/components/admin/NotificationDropdown'
 import GlobalSearch from '@/components/admin/GlobalSearch'
@@ -31,13 +32,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     : null
   const branchName = branchResult?.data?.name || 'كل الفروع'
 
+  // Arabic role name: the stored display name first, else the built-in label.
+  const roleDisplayName = await getRoleDisplayName(user.role_name)
+
   return (
     <AdminProviders serverUser={user}>
       <ForcePasswordChange />
       <div className="min-h-screen bg-[#F7F7F5] flex" dir="rtl">
         <AdminSidebar
           userName={user.name}
-          roleName={user.role_name}
+          email={user.email}
+          roleName={roleDisplayName}
           branchName={branchName}
           permissions={user.permissions}
         />

@@ -64,6 +64,7 @@ const NAV_ITEMS: NavItem[] = [
 
 interface AdminSidebarProps {
   userName: string
+  email: string
   roleName: string
   branchName: string
   permissions: string[]
@@ -73,6 +74,7 @@ interface SidebarContentProps {
   filteredNav: NavItem[]
   pathname: string
   userName: string
+  email: string
   roleName: string
   branchName: string
   pinned: boolean
@@ -88,7 +90,7 @@ function initials(name: string) {
   return (parts[0][0] || '') + (parts[1][0] || '')
 }
 
-function SidebarContent({ filteredNav, pathname, userName, roleName, branchName, pinned, onTogglePin, onNavigate, onSignOut }: SidebarContentProps) {
+function SidebarContent({ filteredNav, pathname, userName, email, roleName, branchName, pinned, onTogglePin, onNavigate, onSignOut }: SidebarContentProps) {
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#141518] to-[#0D0E10]">
       {/* Brand */}
@@ -174,7 +176,8 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, branchName,
               <span className="truncate">{branchName}</span>
             </span>
             <p className="text-white text-xs font-bold truncate">{userName}</p>
-            <p className="text-[#6B6B80] text-[10px] truncate">{roleName}</p>
+            <p className="text-[#A0A0B8] text-[10px] font-semibold truncate">{roleName}</p>
+            <p className="text-[#6B6B80] text-[10px] truncate" dir="ltr">{email}</p>
           </div>
         </div>
         <button
@@ -191,7 +194,7 @@ function SidebarContent({ filteredNav, pathname, userName, roleName, branchName,
   )
 }
 
-export default function AdminSidebar({ userName, roleName, branchName, permissions }: AdminSidebarProps) {
+export default function AdminSidebar({ userName, email, roleName, branchName, permissions }: AdminSidebarProps) {
   const pathname = usePathname()
   const { signOut } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -259,6 +262,7 @@ export default function AdminSidebar({ userName, roleName, branchName, permissio
           filteredNav={filteredNav}
           pathname={pathname}
           userName={userName}
+          email={email}
           roleName={roleName}
           branchName={branchName}
           pinned={pinned}
@@ -283,6 +287,7 @@ export default function AdminSidebar({ userName, roleName, branchName, permissio
               filteredNav={filteredNav}
               pathname={pathname}
               userName={userName}
+              email={email}
               roleName={roleName}
               branchName={branchName}
               pinned
