@@ -112,7 +112,7 @@ export default function DealerLoginPage() {
                 <FaShieldAlt className="text-[10px]" /> دخول الشركاء
               </div>
               <h1 className="text-2xl font-black text-[#111214] mb-2">أهلاً بك</h1>
-              <p className="text-sm text-[#62666D]">سجّل دخولك بالبريد الإلكتروني وكلمة المرور لمتابعة عمولاتك</p>
+              <p className="text-sm text-[#62666D]">سجّل دخولك بالبريد الإلكتروني وكلمة المرور</p>
             </div>
 
             {error && (
