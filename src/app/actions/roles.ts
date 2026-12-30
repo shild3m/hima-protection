@@ -141,6 +141,12 @@ export async function createRole(input: { name: string; display_name: string; de
       .single()
 
     if (error) {
+      if (error.message?.includes('display_name')) {
+        return {
+          success: false as const,
+          error: 'عمود الاسم الظاهر غير موجود بقاعدة البيانات: نفّذ ملف 069_role_display_name.sql من Supabase Dashboard ثم أعد المحاولة',
+        }
+      }
       return {
         success: false as const,
         error: error.code === '23505'
@@ -195,6 +201,12 @@ export async function updateRole(id: string, input: { name: string; display_name
       .single()
 
     if (error) {
+      if (error.message?.includes('display_name')) {
+        return {
+          success: false as const,
+          error: 'عمود الاسم الظاهر غير موجود بقاعدة البيانات: نفّذ ملف 069_role_display_name.sql من Supabase Dashboard ثم أعد المحاولة',
+        }
+      }
       return {
         success: false as const,
         error: error.code === '23505'

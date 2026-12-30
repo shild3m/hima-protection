@@ -28,6 +28,8 @@ import {
   FaReceipt,
   FaThumbtack,
   FaMapMarkerAlt,
+  FaUser,
+  FaEnvelope,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 
@@ -170,14 +172,25 @@ function SidebarContent({ filteredNav, pathname, userName, email, roleName, bran
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#C4121A] to-[#8B0D21] text-white flex items-center justify-center text-[11px] font-black shrink-0 ring-2 ring-white/10">
             {initials(userName)}
           </div>
-          <div className="min-w-0 flex-1">
-            <span className="inline-flex items-center gap-1 max-w-full text-[10px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-2 py-0.5 mb-1">
+          <div className="min-w-0 flex-1 space-y-1">
+            <span className="inline-flex items-center gap-1 max-w-full text-[10px] font-bold text-[#FCA5A5] bg-[#C4121A]/15 border border-[#C4121A]/25 rounded-full px-2 py-0.5">
               <FaMapMarkerAlt className="text-[9px] shrink-0" />
               <span className="truncate">{branchName}</span>
             </span>
-            <p className="text-white text-xs font-bold truncate">{userName}</p>
-            <p className="text-[#A0A0B8] text-[10px] font-semibold truncate">{roleName}</p>
-            <p className="text-[#6B6B80] text-[10px] truncate" dir="ltr">{email}</p>
+            <p className="flex items-center gap-1.5 text-white text-xs font-bold min-w-0">
+              <FaUser className="text-[10px] text-[#A0A0B8] shrink-0" />
+              <span className="truncate">{userName}</span>
+            </p>
+            {roleName && roleName !== userName && (
+              <p className="flex items-center gap-1.5 text-[#A0A0B8] text-[10px] font-semibold min-w-0">
+                <FaUserShield className="text-[10px] text-[#A0A0B8] shrink-0" />
+                <span className="truncate">{roleName}</span>
+              </p>
+            )}
+            <p className="flex items-center gap-1.5 text-[#6B6B80] text-[10px] min-w-0">
+              <FaEnvelope className="text-[10px] shrink-0" />
+              <span dir="ltr" className="truncate">{email}</span>
+            </p>
           </div>
         </div>
         <button

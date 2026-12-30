@@ -12,7 +12,6 @@ import {
   FaSave,
   FaTrash,
   FaSearch,
-  FaEdit,
   FaChevronDown,
 } from 'react-icons/fa'
 import { roleLabel, isBuiltInRole } from '@/lib/role-labels'
@@ -185,52 +184,38 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
     )
   }
 
-  const handleSavePermissions = async () => {
+  const handleSaveAll = async () => {
     if (!selectedRole) return
     setSaving(true)
     setError('')
     setMessage('')
     try {
-      const { setRolePermissions: saveRolePermissions } = await import('@/app/actions/roles')
-      const res = await saveRolePermissions(selectedRole.id, draftIds)
-      if (!res.success) {
-        setError(res.error || 'تعذر حفظ الصلاحيات')
-        return
-      }
-      const keys = draftIds
-        .map((id) => keyById.get(id))
-        .filter((key): key is string => Boolean(key))
-      setRolePermissions((prev) => ({ ...prev, [selectedRole.id]: keys }))
-      setMessage('تم حفظ الصلاحيات بنجاح')
-      closeModal()
-    } catch {
-      setError('حدث خطأ غير متوقع')
-    } finally {
-      setSaving(false)
-    }
-  }
+      const { updateRole, setRolePermissions: saveRolePermissions } = await import('@/app/actions/roles')
 
-  const handleSaveMeta = async () => {
-    if (!selectedRole) return
-    setSaving(true)
-    setError('')
-    setMessage('')
-    try {
-      const { updateRole } = await import('@/app/actions/roles')
-      const res = await updateRole(selectedRole.id, {
+      const metaRes = await updateRole(selectedRole.id, {
         name: editMeta.name,
         display_name: editMeta.display_name,
         description: editMeta.description,
       })
-      if (!res.success) {
-        setError(res.error || 'تعذر تحديث الدور')
+      if (!metaRes.success) {
+        setError(metaRes.error || 'تعذر تحديث الدور')
         return
       }
-      setRoles((prev) =>
-        prev.map((r) => (r.id === selectedRole.id ? { ...r, ...res.data } : r))
-      )
-      setSelectedRole({ ...selectedRole, ...res.data })
-      setMessage('تم تحديث بيانات الدور')
+
+      const permRes = await saveRolePermissions(selectedRole.id, draftIds)
+      if (!permRes.success) {
+        setError(permRes.error || 'تعذر حفظ الصلاحيات')
+        return
+      }
+
+      setRoles((prev) => prev.map((r) => (r.id === selectedRole.id ? { ...r, ...metaRes.data } : r)))
+      setSelectedRole({ ...selectedRole, ...metaRes.data })
+      const keys = draftIds
+        .map((id) => keyById.get(id))
+        .filter((key): key is string => Boolean(key))
+      setRolePermissions((prev) => ({ ...prev, [selectedRole.id]: keys }))
+      setMessage('تم حفظ التغييرات بنجاح')
+      closeModal()
     } catch {
       setError('حدث خطأ غير متوقع')
     } finally {
@@ -579,21 +564,12 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleSavePermissions}
+                  onClick={handleSaveAll}
                   disabled={saving}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white text-sm font-bold px-5 py-2.5 disabled:opacity-50"
                 >
                   {saving ? <FaSpinner className="animate-spin" /> : <FaSave />}
-                  حفظ الصلاحيات
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveMeta}
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#E7E8EA] text-[#374151] hover:bg-[#F9FAFB] text-sm font-bold px-4 py-2.5 disabled:opacity-50"
-                >
-                  <FaEdit />
-                  حفظ بيانات الدور
+                  حفظ التغييرات
                 </button>
               </div>
               {selectedRole.name !== 'super_admin' && (
