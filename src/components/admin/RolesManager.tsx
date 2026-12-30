@@ -417,7 +417,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                 </label>
                 <input
                   value={newRole.name}
-                  onChange={(e) => setNewRole((prev) => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) => setNewRole((prev) => ({ ...prev, name: e.target.value.toLowerCase().replace(/\s+/g, '') }))}
                   placeholder="example_role"
                   dir="ltr"
                   className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
@@ -485,7 +485,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                     <label className="block text-[11px] font-bold text-[#62666D] mb-1">الاسم التقني (إنجليزي صغير)</label>
                     <input
                       value={editMeta.name}
-                      onChange={(e) => setEditMeta((prev) => ({ ...prev, name: e.target.value }))}
+                      onChange={(e) => setEditMeta((prev) => ({ ...prev, name: e.target.value.toLowerCase().replace(/\s+/g, '') }))}
                       dir="ltr"
                       className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#111214] outline-none focus:border-[#DC2626]"
                      autoComplete="off"/>
