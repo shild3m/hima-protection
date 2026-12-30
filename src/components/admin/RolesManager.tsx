@@ -20,6 +20,7 @@ import { roleLabel, isBuiltInRole } from '@/lib/role-labels'
 interface Role {
   id: string
   name: string
+  display_name?: string | null
   description: string | null
   created_at: string
 }
@@ -102,13 +103,13 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
   const [loading, setLoading] = useState(initialRoles === undefined || initialPermissions === undefined)
   const [selectedRole, setSelectedRole] = useState<Role | null>(null)
   const [draftIds, setDraftIds] = useState<string[]>([])
-  const [editMeta, setEditMeta] = useState({ name: '', description: '' })
+  const [editMeta, setEditMeta] = useState({ name: '', display_name: '', description: '' })
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [showCreate, setShowCreate] = useState(false)
-  const [newRole, setNewRole] = useState({ name: '', description: '' })
+  const [newRole, setNewRole] = useState({ name: '', display_name: '', description: '' })
 
   const loadRolePermissionsFor = useCallback(async (roleList: Role[]) => {
     const { getRolePermissions } = await import('@/app/actions/roles')
@@ -162,7 +163,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
 
   const handleViewRole = (role: Role) => {
     setSelectedRole(role)
-    setEditMeta({ name: role.name, description: role.description || '' })
+    setEditMeta({ name: role.name, display_name: role.display_name || '', description: role.description || '' })
     const keys = rolePermissions[role.id] || []
     setDraftIds(
       keys.map((key) => idByKey.get(key)).filter((id): id is string => Boolean(id))
@@ -218,6 +219,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
       const { updateRole } = await import('@/app/actions/roles')
       const res = await updateRole(selectedRole.id, {
         name: editMeta.name,
+        display_name: editMeta.display_name,
         description: editMeta.description,
       })
       if (!res.success) {
@@ -250,7 +252,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
       setRoles((prev) => [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name)))
       setRolePermissions((prev) => ({ ...prev, [res.data.id]: [] }))
       setShowCreate(false)
-      setNewRole({ name: '', description: '' })
+      setNewRole({ name: '', display_name: '', description: '' })
       setMessage('تم إنشاء الدور، أضف له الصلاحيات الآن')
     } catch {
       setError('حدث خطأ غير متوقع')
@@ -261,7 +263,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
 
   const handleDeleteRole = async () => {
     if (!selectedRole) return
-    if (!window.confirm(`حذف دور «${roleLabel(selectedRole.name)}»؟ لا يمكن التراجع.`)) return
+    if (!window.confirm(`حذف دور «${roleLabel(selectedRole.name, selectedRole.display_name)}»؟ لا يمكن التراجع.`)) return
     setSaving(true)
     setError('')
     setMessage('')
@@ -359,7 +361,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-[#111214] font-black text-sm truncate" dir="auto">
-                      {roleLabel(role.name)}
+                      {roleLabel(role.name, role.display_name)}
                     </h3>
                     {role.description && (
                       <p className="text-[#62666D] text-xs truncate">{role.description}</p>
@@ -398,7 +400,20 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">
-                  اسم الدور (إنجليزي صغير)
+                  الاسم الظاهر في النظام <span className="text-[#DC2626]">*</span>
+                </label>
+                <input
+                  value={newRole.display_name}
+                  onChange={(e) => setNewRole((prev) => ({ ...prev, display_name: e.target.value }))}
+                  placeholder="مثال: محاسب"
+                  dir="rtl"
+                  className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
+                 autoComplete="off"/>
+                <p className="text-[11px] text-[#9CA3AF] mt-1">هذا الاسم الذي سيظهر في الأدوار والمستخدمين وكل مكان</p>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#62666D] mb-1.5">
+                  الاسم التقني (إنجليزي صغير) <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   value={newRole.name}
@@ -407,6 +422,7 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
                   dir="ltr"
                   className="w-full rounded-xl border border-[#E7E8EA] px-3 py-2.5 text-sm text-[#111214] outline-none focus:border-[#DC2626]"
                  autoComplete="off"/>
+                <p className="text-[11px] text-[#9CA3AF] mt-1">حروف إنجليزية صغيرة وشرطة سفلية بدون مسافات</p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#62666D] mb-1.5">الوصف</label>
@@ -445,17 +461,36 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-4xl max-h-[88vh] overflow-hidden flex flex-col">
             <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-[#E7E8EA]">
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#62666D] mb-1">اسم الدور</label>
+                  <label className="block text-[11px] font-bold text-[#62666D] mb-1">
+                    الاسم الظاهر في النظام <span className="text-[#DC2626]">*</span>
+                  </label>
                   <input
-                    value={isBuiltInRole(selectedRole.name) ? roleLabel(selectedRole.name) : editMeta.name}
-                    onChange={(e) => setEditMeta((prev) => ({ ...prev, name: e.target.value }))}
-                    disabled={isBuiltInRole(selectedRole.name)}
-                    dir={isBuiltInRole(selectedRole.name) ? 'rtl' : 'ltr'}
-                    className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#111214] outline-none focus:border-[#DC2626] disabled:bg-[#F3F4F6]"
+                    value={editMeta.display_name}
+                    onChange={(e) => setEditMeta((prev) => ({ ...prev, display_name: e.target.value }))}
+                    dir="rtl"
+                    className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#111214] outline-none focus:border-[#DC2626]"
                    autoComplete="off"/>
                 </div>
+                {isBuiltInRole(selectedRole.name) ? (
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#62666D] mb-1">الاسم التقني</label>
+                    <div className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#62666D] bg-[#F3F4F6]">
+                      ثابت (دور نظامي)
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#62666D] mb-1">الاسم التقني (إنجليزي صغير)</label>
+                    <input
+                      value={editMeta.name}
+                      onChange={(e) => setEditMeta((prev) => ({ ...prev, name: e.target.value }))}
+                      dir="ltr"
+                      className="w-full rounded-lg border border-[#E7E8EA] px-3 py-2 text-sm font-bold text-[#111214] outline-none focus:border-[#DC2626]"
+                     autoComplete="off"/>
+                  </div>
+                )}
                 <div>
                   <label className="block text-[11px] font-bold text-[#62666D] mb-1">الوصف</label>
                   <input

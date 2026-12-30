@@ -11,6 +11,11 @@ const RoleSchema = z.object({
     .min(2, 'اسم الدور يجب أن يكون حرفين على الأقل')
     .max(50, 'اسم الدور طويل جداً')
     .regex(/^[a-z0-9_]+$/, 'اسم الدور يجب أن يكون إنجليزي صغير بدون مسافات (مثال: branch_admin)'),
+  display_name: z
+    .string()
+    .trim()
+    .min(2, 'الاسم الظاهر في النظام يجب أن يكون حرفين على الأقل')
+    .max(60, 'الاسم الظاهر طويل جداً'),
   description: z.string().trim().max(200, 'الوصف طويل جداً').optional().nullable(),
 })
 
@@ -31,10 +36,20 @@ export async function getRoles() {
   try {
     await requirePermission('roles', 'manage')
     const admin = getSupabaseAdmin()
-    const { data, error } = await admin
+    let { data, error } = await admin
       .from('roles')
-      .select('id, name, description, created_at')
+      .select('id, name, display_name, description, created_at')
       .order('name')
+    if (error) {
+      // display_name column not added yet (migration 069): keep the page
+      // working with the old shape instead of failing outright.
+      const retry = await admin
+        .from('roles')
+        .select('id, name, description, created_at')
+        .order('name')
+      data = retry.data
+      error = retry.error
+    }
     if (error) return { success: false as const, error: 'تعذر جلب الأدوار' }
     return { success: true as const, data: data || [] }
   } catch {
@@ -91,7 +106,7 @@ export async function getStaffCountByRole() {
   }
 }
 
-export async function createRole(input: { name: string; description?: string | null }) {
+export async function createRole(input: { name: string; display_name: string; description?: string | null }) {
   try {
     const user = await ensureSuperAdmin()
     const parsed = RoleSchema.safeParse(input)
@@ -104,19 +119,27 @@ export async function createRole(input: { name: string; description?: string | n
       .from('roles')
       .insert({
         name: parsed.data.name,
+        display_name: parsed.data.display_name,
         description: parsed.data.description || null,
       })
-      .select('id, name, description, created_at')
+      .select('id, name, display_name, description, created_at')
       .single()
 
-    if (error) return { success: false as const, error: 'تعذر إنشاء الدور (ربما الاسم مستخدم)' }
+    if (error) {
+      return {
+        success: false as const,
+        error: error.code === '23505'
+          ? 'الاسم التقني أو الاسم الظاهر مستخدم لدور آخر'
+          : 'تعذر إنشاء الدور',
+      }
+    }
 
     await logAudit({
       userId: user.auth_user_id,
       action: 'create',
       resourceType: 'roles',
       resourceId: data.id,
-      newValues: { name: data.name, description: data.description },
+      newValues: { name: data.name, display_name: data.display_name, description: data.description },
     })
 
     return { success: true as const, data }
@@ -125,7 +148,7 @@ export async function createRole(input: { name: string; description?: string | n
   }
 }
 
-export async function updateRole(id: string, input: { name: string; description?: string | null }) {
+export async function updateRole(id: string, input: { name: string; display_name: string; description?: string | null }) {
   try {
     const user = await ensureSuperAdmin()
     const parsed = RoleSchema.safeParse(input)
@@ -142,27 +165,35 @@ export async function updateRole(id: string, input: { name: string; description?
 
     if (!current) return { success: false as const, error: 'الدور غير موجود' }
     if (current.name === 'super_admin' && parsed.data.name !== 'super_admin') {
-      return { success: false as const, error: 'لا يمكن تغيير اسم دور super_admin' }
+      return { success: false as const, error: 'لا يمكن تغيير اسم دور مدير النظام' }
     }
 
     const { data, error } = await admin
       .from('roles')
       .update({
         name: parsed.data.name,
+        display_name: parsed.data.display_name,
         description: parsed.data.description || null,
       })
       .eq('id', id)
-      .select('id, name, description, created_at')
+      .select('id, name, display_name, description, created_at')
       .single()
 
-    if (error) return { success: false as const, error: 'تعذر تحديث الدور' }
+    if (error) {
+      return {
+        success: false as const,
+        error: error.code === '23505'
+          ? 'الاسم التقني أو الاسم الظاهر مستخدم لدور آخر'
+          : 'تعذر تحديث الدور',
+      }
+    }
 
     await logAudit({
       userId: user.auth_user_id,
       action: 'update',
       resourceType: 'roles',
       resourceId: id,
-      newValues: { name: data.name, description: data.description },
+      newValues: { name: data.name, display_name: data.display_name, description: data.description },
     })
 
     return { success: true as const, data }
@@ -282,7 +313,7 @@ export async function deleteRole(id: string) {
       .single()
     if (!role) return { success: false as const, error: 'الدور غير موجود' }
     if (role.name === 'super_admin') {
-      return { success: false as const, error: 'لا يمكن حذف دور super_admin' }
+      return { success: false as const, error: 'لا يمكن حذف دور مدير النظام' }
     }
 
     const { count } = await admin

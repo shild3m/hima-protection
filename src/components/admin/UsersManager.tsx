@@ -64,7 +64,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
  const [showForm, setShowForm] = useState(false)
  const [editingStaff, setEditingStaff] = useState<Staff | null>(null)
- const [roles, setRoles] = useState<{ id: string; name: string }[]>([])
+ const [roles, setRoles] = useState<{ id: string; name: string; display_name?: string | null }[]>([])
  const [branches, setBranches] = useState<{ id: string; name: string }[]>(initialBranches ?? [])
  const [formData, setFormData] = useState({ email: '', full_name: '', role_id: '', role: '', branch_id: '', password: '' })
  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
@@ -301,8 +301,9 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    }
  }
 
+ const roleDisplayByName = new Map(roles.map(r => [r.name, r.display_name]))
  const roleBadge = (role: string) => {
- const map: Record<string, string> = {
+  const map: Record<string, string> = {
  super_admin: 'bg-[#FEF2F2] text-[#DC2626]',
  branch_admin: 'bg-[#EEF2FF] text-[#4F46E5]',
  admin: 'bg-[#FFFBEB] text-[#D97706]',
@@ -312,7 +313,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  accountant: 'bg-[#ECFEFF] text-[#0891B2]',
  }
  const cls = map[role] || 'bg-[#F1F2F3] text-[#62666D]'
- return <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}`}>{roleLabel(role)}</span>
+ return <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}`}>{roleLabel(role, roleDisplayByName.get(role))}</span>
  }
 
  return (
@@ -532,7 +533,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  <SelectList
    value={String(formData.role_id)}
    onChange={v => setFormData(p => ({ ...p, role_id: v }))}
-   options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: roleLabel(r.name) }))}
+   options={roles.filter(r => r.name !== 'super_admin').map(r => ({ value: String(r.id), label: roleLabel(r.name, r.display_name) }))}
    placeholder="اختر الدور"
    ariaLabel="الدور"
    portal
