@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FaCalendarCheck, FaCheck, FaCrown } from "react-icons/fa";
+import { FaCalendarCheck, FaCheck, FaCrown, FaShieldAlt, FaTimes } from "react-icons/fa";
 import { getServiceIcon } from "@/lib/service-icons";
 import { getPackageFeatures, isPopularPackage } from "@/lib/package-utils";
 import { formatDuration } from "@/lib/service-utils";
@@ -21,55 +21,78 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
   const price = Number(pkg.base_price) || 0;
   const warranty = pkg.name.match(/ضمان\s*\d+\s*سنوات/)?.[0] || null;
   const [expanded, setExpanded] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const previewCount = 3;
+
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setZoom(false) };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoom]);
+
+  const popularBadge = (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-l from-[#E11D2E] to-[#B91C1C] text-white text-xs font-black px-3.5 py-2 border border-white/30 shadow-lg shadow-[#C4121A]/50">
+      <FaCrown className="text-xs" />
+      الأكثر طلباً
+    </span>
+  );
+
+  const warrantyBadge = warranty ? (
+    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0A0A0B]/85 backdrop-blur-sm border border-white/15 border-r-2 border-r-[#C4121A] px-2 py-0.5 text-xs font-bold text-white/95 shadow-md">
+      <FaShieldAlt className="text-[#C4121A] text-sm" />
+      {warranty}
+    </span>
+  ) : null;
 
   return (
     <div
       className={`card card-hover group flex flex-col overflow-hidden ${
-        popular ? "border-[#C4121A]/50 lg:-translate-y-1 shadow-[0_0_40px_rgba(196,18,26,0.16)]" : ""
+        popular ? "border-[#C4121A]/70 ring-1 ring-[#C4121A]/30 lg:-translate-y-1 shadow-[0_0_40px_rgba(196,18,26,0.18)]" : ""
       } ${className}`}
       style={style}
     >
-      {/* Image at its exact 16:9 aspect (1600x900), no forced cropping */}
-      <div className="relative aspect-video w-full overflow-hidden border-b border-white/[0.06] bg-[#0A0A0B]">
-        {pkg.image_url ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={pkg.image_url}
-              alt={pkg.name}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/80 via-transparent to-[#0A0A0B]/30" />
-          </>
-        ) : (
-          <div
-            className={`w-full h-full flex items-center justify-center ${
-              popular
-                ? "bg-gradient-to-br from-[#C4121A]/25 via-[#C4121A]/10 to-[#111214]"
-                : "bg-gradient-to-br from-white/[0.06] via-white/[0.02] to-[#111214]"
-            }`}
-          >
-            <Icon className={`text-5xl ${popular ? "text-[#C4121A]" : "text-white/25"}`} />
-          </div>
-        )}
-
-        {/* Badges pinned inside the image so nothing gets clipped */}
-        <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
-          {popular ? (
-            <span className="badge-primary text-[11px] px-3 py-1.5 shadow-lg shadow-[#C4121A]/25 inline-flex items-center gap-1.5">
-              <FaCrown className="text-xs" />
-              الأكثر طلباً
-            </span>
+      {/* Framed 16:9 image (1600x900), no forced cropping */}
+      <div className="p-2 sm:p-2.5 bg-[#0A0A0B] border-b border-white/[0.06]">
+        <button
+          type="button"
+          onClick={() => setZoom(true)}
+          disabled={!pkg.image_url}
+          aria-label={`تكبير صورة ${pkg.name}`}
+          className="relative block w-full aspect-video overflow-hidden rounded-xl border border-white/[0.16] bg-[#111214] shadow-inner text-left cursor-zoom-in focus-visible:outline-2 focus-visible:outline-[#C4121A]"
+        >
+          {pkg.image_url ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={pkg.image_url}
+                alt={pkg.name}
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111214]/80 via-transparent to-[#0A0A0B]/25" />
+              {warrantyBadge && (
+                <div className="absolute bottom-2 left-2 sm:bottom-2.5 sm:left-2.5">{warrantyBadge}</div>
+              )}
+            </>
           ) : (
-            <span />
+            <div
+              className={`w-full h-full flex items-center justify-center ${
+                popular
+                  ? "bg-gradient-to-br from-[#C4121A]/25 via-[#C4121A]/10 to-[#111214]"
+                  : "bg-gradient-to-br from-white/[0.06] via-white/[0.02] to-[#111214]"
+              }`}
+            >
+              <Icon className={`text-5xl ${popular ? "text-[#C4121A]" : "text-white/25"}`} />
+            </div>
           )}
-          {warranty && (
-            <span className="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-[#0A0A0B]/70 backdrop-blur-sm border border-white/15 text-white/85">
-              {warranty}
-            </span>
+
+          {/* Popular badge pinned at top of the framed image */}
+          {popular && (
+            <div className="absolute top-2.5 right-2.5 pointer-events-none sm:top-3 sm:right-3">
+              {popularBadge}
+            </div>
           )}
-        </div>
+        </button>
       </div>
 
       {/* Header */}
@@ -144,6 +167,42 @@ export function PackageCard({ pkg, className = "", style }: PackageCardProps) {
           احجز الآن
         </Link>
       </div>
+
+      {/* Full-image lightbox */}
+      {zoom && pkg.image_url && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 backdrop-blur-sm p-2 sm:p-4 animate-[fade-in_.18s_ease]"
+          onClick={() => setZoom(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`صورة ${pkg.name}`}
+        >
+          <button
+            type="button"
+            onClick={() => setZoom(false)}
+            aria-label="إغلاق"
+            className="absolute top-3 left-3 sm:top-4 sm:left-4 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 flex items-center justify-center text-white transition-colors"
+          >
+            <FaTimes className="text-base" />
+          </button>
+          <div
+            className="max-w-4xl w-full flex flex-col items-center gap-3 sm:gap-4"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pkg.image_url}
+              alt={pkg.name}
+              className="block max-h-[78vh] w-auto max-w-full object-contain rounded-2xl border border-white/20 shadow-2xl"
+            />
+            <div className="flex items-center gap-2.5 flex-wrap justify-center text-center">
+              {popular && popularBadge}
+              <h3 className="text-white font-black text-base sm:text-lg">{pkg.name}</h3>
+              {warrantyBadge}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

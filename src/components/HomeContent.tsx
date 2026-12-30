@@ -102,6 +102,7 @@ function useInView(threshold = 0.15) {
 export default function HomePage({ services, packages = [] }: { services: Service[]; packages?: Service[] }) {
   const { whatsapp } = useContact()
   const [openFaq, setOpenFaq] = useState<number | null>(null)
+  const [showAllPackages, setShowAllPackages] = useState(false)
   const hero = useInView(0.1)
   const trustBar = useInView(0.2)
   const servicesSection = useInView(0.1)
@@ -334,17 +335,22 @@ export default function HomePage({ services, packages = [] }: { services: Servic
               <PackageCard
                 key={pkg.id}
                 pkg={pkg}
-                className={`transition-all duration-700 ${i >= 3 ? 'hidden md:flex' : ''} ${packagesSection.isVisible ? 'opacity-100' : 'opacity-0'}`}
+                className={`transition-all duration-700 ${!showAllPackages && i >= 3 ? 'hidden md:flex' : ''} ${packagesSection.isVisible ? 'opacity-100' : 'opacity-0'}`}
                 style={{ transitionDelay: `${i * 100 + 100}ms` }}
               />
             ))}
           </div>
           {packages.length > 3 && (
             <div className="text-center mt-5 md:hidden">
-              <Link href="/services" className="inline-flex items-center gap-2 text-sm font-bold text-[#C4121A] py-2">
-                عرض جميع الباقات ({packages.length})
-                <FaArrowLeft className="text-xs" />
-              </Link>
+              <button
+                type="button"
+                onClick={() => setShowAllPackages(v => !v)}
+                aria-expanded={showAllPackages}
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#C4121A] py-2"
+              >
+                {showAllPackages ? 'عرض أقل' : `عرض جميع الباقات (${packages.length})`}
+                <FaChevronDown className={`text-xs transition-transform duration-300 ${showAllPackages ? 'rotate-180' : ''}`} />
+              </button>
             </div>
           )}
         </div>
