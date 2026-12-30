@@ -32,24 +32,39 @@ async function ensureSuperAdmin() {
   return user
 }
 
+type RoleListRow = {
+  id: string
+  name: string
+  display_name?: string | null
+  description: string | null
+  created_at: string
+}
+
 export async function getRoles() {
   try {
     await requirePermission('roles', 'manage')
     const admin = getSupabaseAdmin()
-    let { data, error } = await admin
+    let data: RoleListRow[] | null = null
+    let error: { message?: string } | null = null
+
+    const first = await admin
       .from('roles')
       .select('id, name, display_name, description, created_at')
       .order('name')
-    if (error) {
+
+    if (first.error) {
       // display_name column not added yet (migration 069): keep the page
       // working with the old shape instead of failing outright.
       const retry = await admin
         .from('roles')
         .select('id, name, description, created_at')
         .order('name')
-      data = retry.data
+      data = (retry.data as RoleListRow[] | null) ?? null
       error = retry.error
+    } else {
+      data = (first.data as RoleListRow[] | null) ?? null
     }
+
     if (error) return { success: false as const, error: 'تعذر جلب الأدوار' }
     return { success: true as const, data: data || [] }
   } catch {
