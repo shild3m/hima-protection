@@ -123,8 +123,13 @@ export function occupancyInterval(
 ): OccupiedInterval {
   const start = appointmentStart(booking).getTime()
   const end = estimatedFinish(booking).getTime()
+  const minutes = booking.duration_minutes && booking.duration_minutes > 0 ? booking.duration_minutes : 60
   if (booking.status === 'in_progress') {
-    return { start: Math.min(start, now), end: Math.max(end, now), bookingId: booking.id, status: booking.status }
+    // A car in service always occupies its place. If it already passed its
+    // estimated finish, assume it still needs at least one service duration
+    // from now, so it never silently disappears from the count.
+    const effectiveEnd = Math.max(end, now + minutes * 60000)
+    return { start: Math.min(start, now), end: effectiveEnd, bookingId: booking.id, status: booking.status }
   }
   const graceEnd = start + graceMinutes * 60000
   if ((booking.status === 'contacted' || booking.status === 'new') && now > graceEnd) {
