@@ -939,9 +939,10 @@ export async function updateBookingStatus(
       updatePayload.warranty_end_date = null
     }
 
-    // Reverting to «جديد», cancelling or completing the booking ends the
-    // appointment, so the agreed date/time (and the workshop marker) is cleared.
-    if (newStatus === 'new' || newStatus === 'cancelled' || newStatus === 'completed') {
+    // Reverting to «جديد» or cancelling the booking ends the appointment, so
+    // the agreed date/time (and the workshop marker) is cleared. A completed
+    // booking keeps its appointment as a historical record of the visit.
+    if (newStatus === 'new' || newStatus === 'cancelled') {
       updatePayload.preferred_date = null
       updatePayload.preferred_time = null
       const currentNotes = (existing as { admin_notes?: string | null }).admin_notes

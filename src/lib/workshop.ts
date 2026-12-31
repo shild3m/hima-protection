@@ -121,6 +121,11 @@ export function occupancyInterval(
   now = Date.now(),
   graceMinutes = DEFAULT_LATE_GRACE_MINUTES,
 ): OccupiedInterval {
+  // Completed and cancelled bookings never occupy a place, even if they still
+  // keep their appointment as a historical record.
+  if (booking.status === 'completed' || booking.status === 'cancelled') {
+    return { start: now, end: now, bookingId: booking.id, status: booking.status }
+  }
   const start = appointmentStart(booking).getTime()
   const end = estimatedFinish(booking).getTime()
   const minutes = booking.duration_minutes && booking.duration_minutes > 0 ? booking.duration_minutes : 60
