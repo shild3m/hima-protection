@@ -22,6 +22,7 @@ import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
 import DatePicker from '@/components/ui/DatePicker'
 import AppointmentModal from '@/components/admin/AppointmentModal'
+import { removeWorkshopMarker } from '@/lib/workshop'
 import {
  FaCalendarAlt,
  FaCalendarCheck,
@@ -512,6 +513,31 @@ const clearServiceFlow = (bookingId?: string) => {
       const result = await updateBookingStatus(bookingId, newStatus, undefined, warrantyInput, paymentInput, pendingVehicle)
       if (result.success) {
         clearServiceFlow(bookingId)
+        if (newStatus === 'new') {
+          const clearAppointmentNotes = (notes: string | null | undefined) => {
+            if (!notes) return null
+            return removeWorkshopMarker(notes).trim() || null
+          }
+          setAppointmentPrompt(null)
+          setBookings((previous) => previous.map((booking) => booking.id === bookingId
+            ? {
+                ...booking,
+                status: 'new',
+                preferred_date: null,
+                preferred_time: null,
+                admin_notes: clearAppointmentNotes(booking.admin_notes),
+              }
+            : booking))
+          setViewingBooking((previous) => previous && previous.id === bookingId
+            ? {
+                ...previous,
+                status: 'new',
+                preferred_date: null,
+                preferred_time: null,
+                admin_notes: clearAppointmentNotes(previous.admin_notes),
+              }
+            : previous)
+        }
         const hasWarranty = !!warrantyInput?.years && !warrantyInput.noWarranty
         const baseMsg = newStatus === 'completed'
           ? (hasWarranty ? 'تم إكمال الحجز وتسجيل الضمان' : 'تم إكمال الحجز بنجاح')
