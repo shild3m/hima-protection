@@ -792,6 +792,8 @@ export async function updateBookingStatus(
     }
 
     const entersService = newStatus === 'in_progress' || newStatus === 'completed'
+    const needsVehicleRegistration = newStatus === 'in_progress'
+      || (newStatus === 'completed' && existing.status !== 'in_progress')
 
     if (newStatus === 'completed' && paymentInput?.method && paymentInput.type === 'deposit') {
       return { success: false as const, error: 'يجب إكمال سداد الفاتورة قبل تحويل الحجز إلى مكتمل' }
@@ -801,7 +803,7 @@ export async function updateBookingStatus(
       return { success: false as const, error: 'دفع المبلغ المتبقي متاح عند التنفيذ أو الإكمال فقط' }
     }
 
-    if (entersService) {
+    if (needsVehicleRegistration) {
       if (vehicleInput) {
         const validationError = validateVehicleCompletionInput(vehicleInput)
         if (validationError) {
@@ -897,7 +899,7 @@ export async function updateBookingStatus(
     // on the vehicle's size. The actual registration/link happens only here,
     // after the user has confirmed the final status.
     const linkedVehicleForTransition =
-      entersService && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
+      needsVehicleRegistration && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
 
     const restoreVehicleLink = async () => {
       if (!linkedVehicleForTransition) return
@@ -924,10 +926,10 @@ export async function updateBookingStatus(
       }
     }
 
-    // Reserve service materials with the final vehicle size before allowing
-    // the booking to enter service. Reservation does not reduce physical
-    // stock; it prevents another booking from consuming the same units.
-    if (newStatus === 'in_progress' || newStatus === 'completed') {
+    // Reserve service materials only before entering service or when completing
+    // a booking that never entered in_progress. A car already in service keeps
+    // its existing reservation and is not checked again at completion.
+    if (newStatus === 'in_progress' || (newStatus === 'completed' && existing.status !== 'in_progress')) {
       const { data: inventoryResult, error: inventoryError } = await supabase.rpc(
         'reserve_booking_materials',
         { p_booking_id: id },

@@ -726,11 +726,13 @@ const clearServiceFlow = (bookingId?: string) => {
       return false
     }
 
-    // Both paths begin with the appointment. A saved appointment is prefilled
-    // for review instead of being silently skipped, including a default date.
+    const isCompletingInProgressBooking = flowBooking.status === 'in_progress' && targetStatus === 'completed'
+
+    // Completing a car already in service goes directly to its invoice. The
+    // appointment belongs to the pre-service steps and is not repeated here.
     const appointmentAlreadyConfirmed = appointmentConfirmedRef.current?.bookingId === bookingId
       && appointmentConfirmedRef.current.targetStatus === targetStatus
-    if (!appointmentAlreadyConfirmed) {
+    if (!isCompletingInProgressBooking && !appointmentAlreadyConfirmed) {
       await openAppointment(bookingId, targetStatus, flowBooking)
       return true
     }
@@ -777,7 +779,7 @@ const clearServiceFlow = (bookingId?: string) => {
 
     // A referral is always shown for confirmation. A normal booking is shown
     // when it has no registered vehicle or the registered serial is missing.
-    if (!pendingVehicle && (isReferral || !hasRegisteredVehicle)) {
+    if (!isCompletingInProgressBooking && !pendingVehicle && (isReferral || !hasRegisteredVehicle)) {
       const ref = flowBooking.referral
       const vehicle = flowBooking.vehicle
       const plateRaw = (ref?.plate_number || vehicle?.plate_number || '').trim()
@@ -797,13 +799,15 @@ const clearServiceFlow = (bookingId?: string) => {
       return true
     }
 
-    // This check is read-only: no vehicle, booking link, or reservation is
-    // written here. Final status confirmation performs the actual transition.
-    const { checkBookingInventory } = await import('@/app/actions/bookings')
-    const check = await checkBookingInventory(bookingId, pendingVehicle)
-    if (!check.success) {
-      setNotification({ type: 'error', message: check.error })
-      return false
+    // Stock is checked before entering service, never again when a car that is
+    // already in service is completed.
+    if (!isCompletingInProgressBooking) {
+      const { checkBookingInventory } = await import('@/app/actions/bookings')
+      const check = await checkBookingInventory(bookingId, pendingVehicle)
+      if (!check.success) {
+        setNotification({ type: 'error', message: check.error })
+        return false
+      }
     }
 
     return openServicePaymentStep(flowBooking, targetStatus)
