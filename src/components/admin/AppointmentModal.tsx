@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FaTimes, FaCalendarAlt, FaClock, FaSpinner, FaExclamationTriangle, FaCheckCircle, FaShieldAlt } from 'react-icons/fa'
 import DatePicker from '@/components/ui/DatePicker'
-import SelectList from '@/components/ui/SelectList'
+import AppointmentDurationSelect from '@/components/admin/AppointmentDurationSelect'
 import { SLOT_TIMES, WORKSHOP_CAPACITY, formatTimeLabel, formatDateTimeLabel } from '@/lib/workshop'
 import {
   getDayAvailability,
@@ -29,15 +29,15 @@ interface AppointmentModalProps {
 }
 
 const DURATION_OPTIONS = [
-  { value: 30, label: 'نصف ساعة' },
-  { value: 60, label: 'ساعة' },
-  { value: 90, label: 'ساعة ونصف' },
-  { value: 120, label: 'ساعتين' },
-  { value: 240, label: '4 ساعات' },
-  { value: 480, label: 'يوم عمل (8 ساعات)' },
-  { value: 1440, label: 'يوم كامل' },
-  { value: 4320, label: '3 أيام' },
-  { value: 7200, label: '5 أيام' },
+  { value: 30, label: 'نصف ساعة', hint: '30 دقيقة' },
+  { value: 60, label: 'ساعة', hint: '60 دقيقة' },
+  { value: 90, label: 'ساعة ونصف', hint: '90 دقيقة' },
+  { value: 120, label: 'ساعتين', hint: '120 دقيقة' },
+  { value: 240, label: '4 ساعات', hint: '240 دقيقة' },
+  { value: 480, label: 'يوم عمل (8 ساعات)', hint: '480 دقيقة' },
+  { value: 1440, label: 'يوم كامل', hint: '24 ساعة' },
+  { value: 4320, label: '3 أيام', hint: '72 ساعة' },
+  { value: 7200, label: '5 أيام', hint: '120 ساعة' },
 ]
 
 function todayIso(): string {
@@ -194,19 +194,23 @@ export default function AppointmentModal({
               onChange={(v) => setDate(v || todayIso())}
               label="تاريخ الحضور"
               required
+              className="[&>button]:min-h-12"
             />
             <div>
               <label className="text-xs font-bold text-[#62666D] mb-1 block">
                 مدة الخدمة المتوقعة <span className="text-[#DC2626]">*</span>
               </label>
-              <SelectList
-                value={String(duration)}
-                onChange={(v) => setDuration(Number(v))}
-                options={DURATION_OPTIONS.map((opt) => ({ value: String(opt.value), label: opt.label }))}
-                ariaLabel="مدة الخدمة المتوقعة"
-                portal
+              <AppointmentDurationSelect
+                value={duration}
+                onChange={setDuration}
+                options={DURATION_OPTIONS}
+                disabled={saving}
               />
-              <p className="text-[11px] text-[#9CA3AF] mt-1">الانتهاء المتوقع: {formatDateTimeLabel(new Date(new Date(`${date}T${time || '09:00'}:00`).getTime() + duration * 60000))}</p>
+              <div className="mt-2 flex min-h-9 items-center gap-1.5 rounded-lg bg-[#F7F7F5] px-2.5 py-2">
+                <FaClock className="text-[11px] text-[#DC2626]/70" />
+                <span className="text-[11px] font-bold text-[#9A9DA3]">الانتهاء المتوقع</span>
+                <span className="mr-auto text-[11px] font-black text-[#4B4F55]">{formatDateTimeLabel(new Date(new Date(`${date}T${time || '09:00'}:00`).getTime() + duration * 60000))}</span>
+              </div>
             </div>
           </div>
 

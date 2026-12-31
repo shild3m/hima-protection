@@ -721,15 +721,15 @@ const clearServiceFlow = (bookingId?: string) => {
 
     // Both paths begin with the appointment. A saved appointment is prefilled
     // for review instead of being silently skipped, including a default date.
-    if (
-      appointmentConfirmedRef.current?.bookingId === bookingId
+    const appointmentAlreadyConfirmed = appointmentConfirmedRef.current?.bookingId === bookingId
       && appointmentConfirmedRef.current.targetStatus === targetStatus
-    ) {
-      appointmentConfirmedRef.current = null
-    } else {
+    if (!appointmentAlreadyConfirmed) {
       await openAppointment(bookingId, targetStatus, flowBooking)
       return true
     }
+    // Keep the confirmation for the whole flow. Vehicle submission or the
+    // center-capacity confirmation re-enters this function and must not reopen
+    // the appointment. It is cleared only after success or cancellation.
 
     if (targetStatus === 'in_progress') {
       if (capacityConfirmedRef.current === bookingId) {
@@ -1799,18 +1799,7 @@ return (
   <p className="text-[#62666D] text-xs">لا يوجد موعد محدد لهذا الحجز بعد</p>
   )}
 </div>
-{viewingBooking.status === 'new' && !viewingBooking.created_by_name && viewingBooking.preferred_date && (
-  <div className="flex justify-between text-[16px]">
-  <span className="text-[#4B4F55] font-bold">تاريخ الزيارة المفضل:</span>
-  <span className="text-[#111214] font-bold"><DateDisplay date={viewingBooking.preferred_date} /></span>
-  </div>
-  )}
- {viewingBooking.preferred_time && (
- <div className="flex justify-between text-[16px]">
- <span className="text-[#4B4F55] font-bold">الوقت المفضل:</span>
- <span className="text-[#111214] font-bold" dir="ltr">{viewingBooking.preferred_time}</span>
- </div>
- )}
+
 <div className="flex justify-between text-[16px]">
   <span className="text-[#4B4F55] font-bold">المصدر:</span>
   <span className="text-[#111214] font-bold flex items-center gap-1.5">
