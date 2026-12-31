@@ -188,7 +188,7 @@ export async function getBookings(
         .select(`
           *,
           customer:${customerRel}(id, full_name, phone),
-          vehicle:${vehicleRel}(id, make, model, year, plate_number),
+          vehicle:${vehicleRel}(id, make, model, year, plate_number, vin, size),
           service:services(id, name, base_price),
           booking_items:booking_items(id, service_id, quantity, unit_price, total, service:services(name)),
           invoices(id, invoice_number, status, total, paid_amount, created_at),
@@ -383,7 +383,7 @@ export async function getBooking(id: string) {
       .select(`
         *,
         customer:customers(id, full_name, phone, email),
-        vehicle:vehicles(id, make, model, year, color, plate_number, vin),
+        vehicle:vehicles(id, make, model, year, color, plate_number, vin, size),
         service:services(id, name, base_price, duration_minutes),
         booking_items(*, service:services(id, name, base_price))
       `)
@@ -428,11 +428,15 @@ export async function getBooking(id: string) {
       changed_by_name: h.changed_by ? staffNames[h.changed_by] || null : null,
     }))
 
-    const { data: linkedInvoices } = await supabase
+    const { data: linkedInvoices, error: linkedInvoicesError } = await supabase
       .from('invoices')
       .select('id, invoice_number, status, total, paid_amount, created_at')
       .eq('booking_id', id)
       .order('created_at', { ascending: false })
+
+    if (linkedInvoicesError) {
+      return { success: false as const, error: 'تعذر تحميل فاتورة الحجز' }
+    }
 
     const linkedInvoice = pickLiveInvoice(linkedInvoices as Array<{
       id: string
@@ -673,6 +677,20 @@ export type VehicleCompletionInput = {
   plate_number?: string | null
 }
 
+function validateVehicleCompletionInput(input: VehicleCompletionInput): string | null {
+  const serial = (input.vin || '').trim()
+  const make = (input.make || '').trim()
+  const model = (input.model || '').trim()
+  if (!serial || !make || !model) {
+    return 'أكمل بيانات السيارة: الرقم التسلسلي والشركة الصانعة ونوع السيارة مطلوبة'
+  }
+  if (!/^[0-9]+$/.test(serial)) return 'الرقم التسلسلي يقبل أرقاماً فقط'
+  if (!isArabicText(make) || !isArabicText(model) || !isArabicTextOrNull(input.color)) {
+    return ARABIC_ONLY_ERROR
+  }
+  return null
+}
+
 const getAdminClient = () => createAdminClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -707,7 +725,7 @@ export async function updateBookingStatus(
   newStatus: string,
   notes?: string,
   warrantyInput?: { years?: number; noWarranty?: boolean },
-  paymentInput?: { method: string; type: 'full' | 'deposit'; amount?: number },
+  paymentInput?: { method: string; type: 'full' | 'deposit' | 'remaining'; amount?: number; invoiceId?: string },
   vehicleInput?: VehicleCompletionInput,
 ): Promise<UpdateBookingStatusResult> {
   const user = await requireAuth()
@@ -728,7 +746,7 @@ export async function updateBookingStatus(
 
     let existingQuery = supabase
       .from('bookings')
-      .select('id, status, customer_id, vehicle_id, warranty_start_date, warranty_end_date, admin_notes')
+      .select('id, status, customer_id, vehicle_id, warranty_start_date, warranty_end_date, admin_notes, vehicle:vehicles(id, vin, make, model)')
       .eq('id', id)
     const branchId = bookingBranchId(user)
     if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
@@ -773,65 +791,66 @@ export async function updateBookingStatus(
       try { await supabase.rpc('release_booking_materials', { p_booking_id: id }) } catch { /* best effort */ }
     }
 
-    if (newStatus === 'in_progress') {
+    const entersService = newStatus === 'in_progress' || newStatus === 'completed'
+
+    if (paymentInput?.type === 'remaining' && !entersService) {
+      return { success: false as const, error: 'دفع المبلغ المتبقي متاح عند التنفيذ أو الإكمال فقط' }
+    }
+
+    if (entersService) {
       if (vehicleInput) {
+        const validationError = validateVehicleCompletionInput(vehicleInput)
+        if (validationError) {
+          await releaseOwnReservation()
+          return { success: false as const, error: validationError }
+        }
+
         const serial = (vehicleInput.vin || '').trim()
         const make = (vehicleInput.make || '').trim()
         const model = (vehicleInput.model || '').trim()
-
-        if (!serial || !make || !model) {
-          await releaseOwnReservation()
-          return {
-            success: false as const,
-            error: 'أكمل بيانات السيارة: الرقم التسلسلي والشركة الصانعة ونوع السيارة مطلوبة',
-          }
+        const vehiclePatch = {
+          make,
+          model,
+          size: vehicleInput.size || 'medium',
+          year: vehicleInput.year ?? null,
+          color: vehicleInput.color?.trim() || null,
+          plate_number: vehicleInput.plate_number?.trim() || null,
+          updated_at: new Date().toISOString(),
         }
-
-        // Digits only — same rule as the vehicle forms.
-        if (!/^[0-9]+$/.test(serial)) {
-          await releaseOwnReservation()
-          return { success: false as const, error: 'الرقم التسلسلي يقبل أرقاماً فقط' }
-        }
-
-        // Manufacturer, model and colour: Arabic letters and spaces only.
-        if (!isArabicText(make) || !isArabicText(model) || !isArabicTextOrNull(vehicleInput.color)) {
-          await releaseOwnReservation()
-          return { success: false as const, error: ARABIC_ONLY_ERROR }
-        }
-
         const match = await findBySerial(serial)
         const admin = getAdmin()
 
         if (match) {
-          // Known serial => same car, even with a brand-new plate.
+          // A confirmed referral may correct or complete the existing car's data.
           targetVehicleId = match.id
-          const newPlate = vehicleInput.plate_number?.trim() || null
-          if (newPlate && match.plate_number && newPlate !== match.plate_number) {
-            const { data: full } = await admin
-              .from('vehicles')
-              .select('previous_plates')
-              .eq('id', match.id)
-              .maybeSingle()
-            const history = Array.isArray(full?.previous_plates)
-              ? [...(full.previous_plates as string[])]
-              : []
-            if (!history.includes(match.plate_number)) history.push(match.plate_number)
-            await admin
-              .from('vehicles')
-              .update({ plate_number: newPlate, previous_plates: history, updated_at: new Date().toISOString() })
-              .eq('id', match.id)
+          const { error: updateError } = await admin
+            .from('vehicles')
+            .update({ ...vehiclePatch, vin: serial })
+            .eq('id', match.id)
+          if (updateError) {
+            await releaseOwnReservation()
+            return { success: false as const, error: 'تعذر تحديث بيانات السيارة' }
           }
+        } else if (existing.vehicle_id) {
+          // Keep the linked vehicle and fill its missing/corrected serial.
+          const { error: updateError } = await admin
+            .from('vehicles')
+            .update({ ...vehiclePatch, vin: serial })
+            .eq('id', existing.vehicle_id)
+          if (updateError) {
+            await releaseOwnReservation()
+            return {
+              success: false as const,
+              error: updateError.code === '23505' ? 'هذا الرقم التسلسلي مسجّل لسيارة أخرى' : 'تعذر تحديث بيانات السيارة',
+            }
+          }
+          targetVehicleId = existing.vehicle_id
         } else {
           const { data: created, error: createError } = await admin
             .from('vehicles')
             .insert({
               customer_id: existing.customer_id,
-              make,
-              model,
-              size: vehicleInput.size || 'medium',
-              year: vehicleInput.year ?? null,
-              color: vehicleInput.color?.trim() || null,
-              plate_number: vehicleInput.plate_number?.trim() || null,
+              ...vehiclePatch,
               vin: serial,
               status: 'tentative',
               is_active: true,
@@ -841,31 +860,40 @@ export async function updateBookingStatus(
 
           if (createError || !created) {
             console.error('Register vehicle for booking error:', createError)
-            if (createError?.code === '23505') {
-              await releaseOwnReservation()
-              return { success: false as const, error: 'هذا الرقم التسلسلي مسجّل لسيارة أخرى' }
-            }
             await releaseOwnReservation()
-            return { success: false as const, error: 'تعذر تسجيل السيارة' }
+            return {
+              success: false as const,
+              error: createError?.code === '23505' ? 'هذا الرقم التسلسلي مسجّل لسيارة أخرى' : 'تعذر تسجيل السيارة',
+            }
           }
 
           registeredVehicleId = created.id
           targetVehicleId = created.id
         }
-      } else if (!targetVehicleId) {
-        await releaseOwnReservation()
-        return {
-          success: false as const,
-          error: 'أكمل بيانات السيارة أولًا (الرقم التسلسلي إلزامي) قبل بدء التنفيذ',
+      } else {
+        const existingVehicle = Array.isArray((existing as any).vehicle)
+          ? (existing as any).vehicle[0]
+          : (existing as any).vehicle
+        if (
+          !targetVehicleId
+          || !String(existingVehicle?.vin || '').trim()
+          || !String(existingVehicle?.make || '').trim()
+          || !String(existingVehicle?.model || '').trim()
+        ) {
+          await releaseOwnReservation()
+          return {
+            success: false as const,
+            error: 'أكمل بيانات السيارة أولًا (الرقم التسلسلي إلزامي) قبل متابعة الحجز',
+          }
         }
       }
     }
 
     // Link the vehicle before reserving materials: required quantities depend
-    // on the vehicle's size, and a booking created from the browser has no
-    // vehicle yet when the completion popup is submitted.
+    // on the vehicle's size. The actual registration/link happens only here,
+    // after the user has confirmed the final status.
     const linkedVehicleForTransition =
-      newStatus === 'in_progress' && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
+      entersService && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
 
     const restoreVehicleLink = async () => {
       if (!linkedVehicleForTransition) return
@@ -921,9 +949,13 @@ export async function updateBookingStatus(
     // already saved in `vehicles`, so the next «متابعة» does not ask for it
     // again, and nothing about the stock changes.
 
-    if (newStatus === 'completed' && warrantyInput) {
+    if (entersService && warrantyInput) {
       if (warrantyInput.years && warrantyInput.years >= 1 && warrantyInput.years <= 10) {
-        const start = todayIso()
+        const keepSavedStart = (existing.status === 'in_progress' || existing.status === 'completed')
+          && !!existing.warranty_start_date
+        const start = keepSavedStart && existing.warranty_start_date
+          ? String(existing.warranty_start_date)
+          : todayIso()
         updatePayload.warranty_start_date = start
         updatePayload.warranty_end_date = addYears(start, warrantyInput.years)
       } else if (warrantyInput.noWarranty) {
@@ -932,9 +964,9 @@ export async function updateBookingStatus(
       }
     }
 
-    // Leaving `completed` reopens the job: a warranty for a service that is
-    // no longer finished must not stay on the booking.
-    if (existing.status === 'completed' && newStatus !== 'completed') {
+    // Leaving service/completion reopens or cancels the job. A warranty must
+    // not survive on a booking that is no longer in service or completed.
+    if (!entersService && (existing.status === 'in_progress' || existing.status === 'completed')) {
       updatePayload.warranty_start_date = null
       updatePayload.warranty_end_date = null
     }
@@ -951,6 +983,61 @@ export async function updateBookingStatus(
       }
     }
 
+    // Only release the reservation on rollback when this transition created it.
+    // A booking that was already in service keeps its valid reservation if the
+    // update fails (for example, a shortage while completing).
+    const rollbackReservation = reservedForTransition
+      && existing.status !== 'in_progress'
+      && existing.status !== 'completed'
+
+    // A remaining balance is recorded before the status changes, so the
+    // completion trigger never consumes materials against an unpaid invoice.
+    let recordedRemainingPayment: {
+      invoiceId: string
+      paymentId: string
+      previousStatus: string
+      previousPaid: number
+    } | null = null
+    const rollbackRecordedRemainingPayment = async () => {
+      if (!recordedRemainingPayment) return
+      try {
+        const admin = getAdmin()
+        await admin.from('payments').delete().eq('id', recordedRemainingPayment.paymentId)
+        await admin
+          .from('invoices')
+          .update({
+            status: recordedRemainingPayment.previousStatus,
+            paid_amount: recordedRemainingPayment.previousPaid,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', recordedRemainingPayment.invoiceId)
+      } catch { /* best effort compensation */ }
+    }
+
+    if (paymentInput?.method && paymentInput.type === 'remaining') {
+      const { recordRemainingPayment } = await import('@/app/actions/invoice-draft')
+      const remainingResult = await recordRemainingPayment(
+        paymentInput.invoiceId || '',
+        paymentInput.method as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
+      )
+      if (!remainingResult.success) {
+        await restoreVehicleLink()
+        if (registeredVehicleId) {
+          try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
+        }
+        if (rollbackReservation) {
+          try { await supabase.rpc('release_booking_materials', { p_booking_id: id }) } catch { /* best effort */ }
+        }
+        return { success: false as const, error: remainingResult.error || 'تعذر تسجيل المبلغ المتبقي' }
+      }
+      recordedRemainingPayment = {
+        invoiceId: paymentInput.invoiceId || '',
+        paymentId: remainingResult.data.payment_id,
+        previousStatus: remainingResult.data.previous_status,
+        previousPaid: remainingResult.data.previous_paid,
+      }
+    }
+
     const { data, error } = await supabase
       .from('bookings')
       .update(updatePayload)
@@ -959,15 +1046,9 @@ export async function updateBookingStatus(
       .select()
       .single()
 
-    // Only release the reservation on rollback when this transition created it.
-    // A booking that was already in service keeps its valid reservation if the
-    // update fails (for example, a shortage while completing).
-    const rollbackReservation = reservedForTransition
-      && existing.status !== 'in_progress'
-      && existing.status !== 'completed'
-
     if (error) {
       console.error('Update booking status error:', error)
+      await rollbackRecordedRemainingPayment()
       await restoreVehicleLink()
       if (registeredVehicleId) {
         try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
@@ -995,6 +1076,7 @@ export async function updateBookingStatus(
     }
 
     if (!data) {
+      await rollbackRecordedRemainingPayment()
       await restoreVehicleLink()
       if (registeredVehicleId) {
         try { await getAdmin().from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
@@ -1012,14 +1094,16 @@ export async function updateBookingStatus(
     if (newStatus === 'in_progress' || newStatus === 'completed') {
       try {
         const { ensureDraftInvoiceForBooking, createInvoiceWithPayment } = await import('@/app/actions/invoice-draft')
-        const invoiceResult = paymentInput?.method
-          ? await createInvoiceWithPayment(
-              id,
-              paymentInput.method as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
-              paymentInput.type,
-              paymentInput.amount,
-            )
-          : await ensureDraftInvoiceForBooking(id)
+        const invoiceResult = recordedRemainingPayment
+          ? { success: true as const }
+          : paymentInput?.method
+            ? await createInvoiceWithPayment(
+                id,
+                paymentInput.method as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
+                paymentInput.type as 'full' | 'deposit',
+                paymentInput.amount,
+              )
+            : await ensureDraftInvoiceForBooking(id)
 
         if (!invoiceResult.success) {
           invoiceWarning = invoiceResult.error || 'تعذر إنشاء الفاتورة التلقائية'
@@ -1028,7 +1112,7 @@ export async function updateBookingStatus(
             const revertPayload: Record<string, unknown> = { status: existing.status }
             // Restore the registration exactly as it was before this attempt.
             revertPayload.vehicle_id = existing.vehicle_id ?? null
-            if (newStatus === 'completed') {
+            if (entersService) {
               revertPayload.warranty_start_date = existing.warranty_start_date ?? null
               revertPayload.warranty_end_date = existing.warranty_end_date ?? null
             }
@@ -1632,13 +1716,9 @@ export type CheckInventoryResult =
   | { success: false; error: string; inventoryShortage?: true }
 
 /**
- * Stock check that runs the moment the admin presses «متابعة» in the vehicle
- * completion popup — before the payment tab is opened.
- *
- * The vehicle is linked first because the required quantities depend on its
- * size. The reservation created by the check is released immediately after a
- * successful check, so a booking that has not entered service yet never holds
- * stock; the real transition reserves again.
+ * Read-only stock check before payment/warranty. It never creates a vehicle,
+ * links one to the booking, or leaves a reservation behind. The pending form
+ * supplies the vehicle size until the user confirms the final status.
  */
 export async function checkBookingInventory(
   id: string,
@@ -1653,124 +1733,131 @@ export async function checkBookingInventory(
   if (!rl.ok) return { success: false, error: rl.error || 'محاولات كثيرة، حاول لاحقًا' }
 
   try {
-    const supabase = await createClient()
-
-    const { data: existing } = await supabase
+    const admin = getAdminClient()
+    let bookingQuery = admin
       .from('bookings')
-      .select('id, status, customer_id, vehicle_id')
+      .select('id, status, vehicle_id, branch_id, service_id, booking_items(service_id, quantity), vehicle:vehicles(id, vin, make, model, size)')
       .eq('id', id)
-      .maybeSingle()
+    const userBranchId = bookingBranchId(user)
+    if (userBranchId) bookingQuery = bookingQuery.eq('branch_id', userBranchId)
+    const { data: bookingData } = await bookingQuery.maybeSingle()
+    const existing = bookingData as any
 
     if (!existing) {
       return { success: false, error: 'الحجز غير موجود' }
     }
 
-    const admin = getAdminClient()
-    const previousVehicleId = (existing.vehicle_id as string | null) || null
-    let targetVehicleId = previousVehicleId
-    let registeredVehicleId: string | null = null
-
-    // ── Resolve the vehicle (same rules as the real transition) ───────
     if (vehicleInput) {
-      const serial = (vehicleInput.vin || '').trim()
-      const make = (vehicleInput.make || '').trim()
-      const model = (vehicleInput.model || '').trim()
-
-      if (!serial || !make || !model) {
-        return { success: false, error: 'أكمل بيانات السيارة: الرقم التسلسلي والشركة الصانعة ونوع السيارة مطلوبة' }
+      const validationError = validateVehicleCompletionInput(vehicleInput)
+      if (validationError) return { success: false, error: validationError }
+    } else {
+      const linkedVehicle = Array.isArray(existing.vehicle) ? existing.vehicle[0] : existing.vehicle
+      if (
+        !existing.vehicle_id
+        || !String(linkedVehicle?.vin || '').trim()
+        || !String(linkedVehicle?.make || '').trim()
+        || !String(linkedVehicle?.model || '').trim()
+      ) {
+        return { success: false, error: 'أكمل بيانات السيارة أولًا (الرقم التسلسلي إلزامي) قبل متابعة الحجز' }
       }
-      if (!/^[0-9]+$/.test(serial)) {
-        return { success: false, error: 'الرقم التسلسلي يقبل أرقاماً فقط' }
+    }
+
+    const linkedVehicle = Array.isArray(existing.vehicle) ? existing.vehicle[0] : existing.vehicle
+    const vehicleSize = vehicleInput?.size || linkedVehicle?.size || 'medium'
+    const requestedServices: { serviceId: string; quantity: number }[] = []
+    if (existing.service_id) requestedServices.push({ serviceId: existing.service_id, quantity: 1 })
+    for (const item of existing.booking_items || []) {
+      if (item?.service_id) {
+        requestedServices.push({ serviceId: item.service_id, quantity: Number(item.quantity) || 1 })
       }
+    }
 
-      // Manufacturer, model and colour: Arabic letters and spaces only.
-      if (!isArabicText(make) || !isArabicText(model) || !isArabicTextOrNull(vehicleInput.color)) {
-        return { success: false, error: ARABIC_ONLY_ERROR }
-      }
+    const serviceIds = [...new Set(requestedServices.map(item => item.serviceId))]
+    if (serviceIds.length === 0) return { success: true }
 
-      const match = await findVehicleBySerial(serial)
+    const { data: serviceMaterials, error: materialsError } = await admin
+      .from('service_materials')
+      .select('service_id, material_id, expected_quantity, qty_small, qty_medium, qty_large')
+      .in('service_id', serviceIds)
+    if (materialsError) return { success: false, error: 'تعذر التحقق من المخزون' }
 
-      if (match) {
-        targetVehicleId = match.id
-      } else {
-        const { data: created, error: createError } = await admin
-          .from('vehicles')
-          .insert({
-            customer_id: existing.customer_id,
-            make,
-            model,
-            size: vehicleInput.size || 'medium',
-            year: vehicleInput.year ?? null,
-            color: vehicleInput.color?.trim() || null,
-            plate_number: vehicleInput.plate_number?.trim() || null,
-            vin: serial,
-            status: 'tentative',
-            is_active: true,
-          })
-          .select('id')
-          .single()
-
-        if (createError || !created) {
-          if (createError?.code === '23505') {
-            return { success: false, error: 'هذا الرقم التسلسلي مسجّل لسيارة أخرى' }
-          }
-          return { success: false, error: 'تعذر تسجيل السيارة' }
+    const requiredByMaterial = new Map<string, number>()
+    for (const service of requestedServices) {
+      for (const material of serviceMaterials || []) {
+        if (material.service_id !== service.serviceId) continue
+        const sizeQuantity = vehicleSize === 'small'
+          ? (material.qty_small ?? material.expected_quantity)
+          : vehicleSize === 'large'
+            ? (material.qty_large ?? material.expected_quantity)
+            : (material.qty_medium ?? material.expected_quantity)
+        const required = service.quantity * (Number(sizeQuantity) || 0)
+        if (required > 0) {
+          requiredByMaterial.set(material.material_id, (requiredByMaterial.get(material.material_id) || 0) + required)
         }
-
-        registeredVehicleId = created.id
-        targetVehicleId = created.id
-      }
-    } else if (!targetVehicleId) {
-      return { success: false, error: 'أكمل بيانات السيارة أولًا (الرقم التسلسلي إلزامي) قبل بدء التنفيذ' }
-    }
-
-    const rollback = async () => {
-      if (targetVehicleId !== previousVehicleId) {
-        try {
-          await supabase.from('bookings').update({ vehicle_id: previousVehicleId }).eq('id', id)
-        } catch { /* best effort */ }
-      }
-      if (registeredVehicleId) {
-        try { await admin.from('vehicles').delete().eq('id', registeredVehicleId) } catch { /* best effort */ }
       }
     }
 
-    // Required quantities read the size from the linked vehicle.
-    if (targetVehicleId !== previousVehicleId) {
-      const { error: linkError } = await supabase
-        .from('bookings')
-        .update({ vehicle_id: targetVehicleId })
-        .eq('id', id)
-        .eq('status', existing.status)
+    const materialIds = [...requiredByMaterial.keys()]
+    if (materialIds.length === 0) return { success: true }
 
-      if (linkError) {
-        await rollback()
-        return { success: false, error: 'تعذر ربط السيارة بالحجز' }
+    const branchId = (existing.branch_id as string | null) || null
+    const [{ data: materials }, { data: branchStocks }, { data: reservations }, { data: transactions }] = await Promise.all([
+      admin.from('materials').select('id, name, unit, is_active, current_stock').in('id', materialIds),
+      branchId
+        ? admin.from('material_stocks').select('material_id, current_stock').eq('branch_id', branchId).in('material_id', materialIds)
+        : Promise.resolve({ data: [] as { material_id: string; current_stock: number }[] }),
+      admin.from('inventory_reservations').select('material_id, quantity, booking_id, booking:bookings(branch_id)').eq('status', 'reserved').in('material_id', materialIds).neq('booking_id', id),
+      admin.from('inventory_transactions').select('material_id, quantity, type').eq('booking_id', id).in('material_id', materialIds).in('type', ['usage', 'return']),
+    ])
+
+    const branchStockMap = new Map<string, number>()
+    for (const row of branchStocks || []) branchStockMap.set(row.material_id, Number(row.current_stock) || 0)
+
+    const otherReservedMap = new Map<string, number>()
+    for (const row of (reservations || []) as any[]) {
+      const reservationBooking = Array.isArray(row.booking) ? row.booking[0] : row.booking
+      if ((reservationBooking?.branch_id || null) !== branchId) continue
+      otherReservedMap.set(row.material_id, (otherReservedMap.get(row.material_id) || 0) + (Number(row.quantity) || 0))
+    }
+
+    const consumedMap = new Map<string, number>()
+    for (const row of transactions || []) {
+      consumedMap.set(row.material_id, (consumedMap.get(row.material_id) || 0) + (Number(row.quantity) || 0))
+    }
+
+    const materialMap = new Map<string, any>()
+    for (const material of materials || []) materialMap.set(material.id, material)
+
+    const shortages: { name?: string; required?: number; available?: number; unit?: string }[] = []
+    for (const [materialId, required] of requiredByMaterial) {
+      const material = materialMap.get(materialId)
+      const netConsumed = -(consumedMap.get(materialId) || 0)
+      const needed = required - Math.max(netConsumed, 0)
+      if (needed <= 0) continue
+      const stock = branchId
+        ? (branchStockMap.get(materialId) || 0)
+        : (Number(material?.current_stock) || 0)
+      const available = Math.max(0, stock - (otherReservedMap.get(materialId) || 0))
+      if (!material || material.is_active === false || available < needed) {
+        shortages.push({
+          name: material?.name || 'مادة غير موجودة',
+          unit: material?.unit || '',
+          required: needed,
+          available,
+        })
       }
     }
 
-    const { data: inventoryResult, error: inventoryError } = await supabase.rpc(
-      'reserve_booking_materials',
-      { p_booking_id: id },
-    )
-
-    if (inventoryError || !inventoryResult?.success) {
-      await rollback()
+    if (shortages.length > 0) {
       return {
         success: false,
-        error: formatInventoryShortage(inventoryResult, inventoryError),
+        error: formatInventoryShortage({ error: 'المخزون غير كافٍ للمواد المطلوبة', shortages }),
         inventoryShortage: true,
       }
     }
 
-    // Check only — hand the reservation straight back so a booking that has
-    // not entered service yet does not hold stock.
-    try { await supabase.rpc('release_booking_materials', { p_booking_id: id }) } catch { /* best effort */ }
-
-    // Success: keep the vehicle link so the size stays known for the payment
-    // step that follows, and for any later retry.
     return { success: true }
   } catch {
-    return { success: false, error: 'حدث خطأ غير متوقع' }
+    return { success: false, error: 'تعذر التحقق من المخزون' }
   }
 }

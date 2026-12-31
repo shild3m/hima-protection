@@ -101,6 +101,83 @@ export function isValidBookingTransition(from: string, to: string, isSuperAdmin 
 
 export type PaymentType = 'full' | 'deposit'
 
+/** Statuses that enter service or finish the booking and share one guided flow. */
+export type ServiceTargetStatus = 'in_progress' | 'completed'
+
+export type ServicePaymentInput = {
+  method: string
+  type: PaymentType | 'remaining'
+  amount?: number
+  invoiceId?: string
+}
+
+export type ServicePaymentDecision =
+  | { type: 'warranty'; paymentMode: 'none' | 'already_paid' | 'free' }
+  | { type: 'new_payment'; requireFull: boolean }
+  | { type: 'remaining_payment'; invoiceId: string; total: number; paid: number; remaining: number }
+
+/**
+ * Payment comes after the appointment and vehicle steps, and before the
+ * warranty prompt. A live unpaid invoice always asks for its remaining balance;
+ * an already-paid invoice never asks for the money a second time.
+ */
+export function decideServicePaymentStep(input: {
+  targetStatus: ServiceTargetStatus
+  linkedInvoice: InvoiceLike | null | undefined
+  bookingTotal: number
+}): ServicePaymentDecision {
+  const live = input.linkedInvoice && isLiveInvoiceStatus(input.linkedInvoice.status)
+    ? input.linkedInvoice
+    : null
+
+  if (live) {
+    const total = Number(live.total) || 0
+    const paid = Number(live.paid_amount) || 0
+    const remaining = Math.max(0, total - paid)
+    if (remaining <= 0) return { type: 'warranty', paymentMode: 'already_paid' }
+    const invoiceId = (live as InvoiceLike & { id?: string }).id || ''
+    return { type: 'remaining_payment', invoiceId, total, paid, remaining }
+  }
+
+  if ((Number(input.bookingTotal) || 0) <= 0) {
+    return { type: 'warranty', paymentMode: 'free' }
+  }
+
+  return { type: 'new_payment', requireFull: input.targetStatus === 'completed' }
+}
+
+export function bookingHasRegisteredVehicle(input: {
+  vehicleId: string | null | undefined
+  vin: string | null | undefined
+  make: string | null | undefined
+  model: string | null | undefined
+}): boolean {
+  return !!input.vehicleId
+    && !!String(input.vin || '').trim()
+    && !!String(input.make || '').trim()
+    && !!String(input.model || '').trim()
+}
+
+export function bookingNeedsReferralConfirmation(input: {
+  referralId: string | null | undefined
+  source: string | null | undefined
+  referral: unknown
+}): boolean {
+  return !!input.referralId || input.source === 'referral' || !!input.referral
+}
+
+export function defaultWarrantySelection(input: {
+  warrantyStart: string | null | undefined
+  warrantyEnd: string | null | undefined
+  years: number
+}): { noWarranty: boolean; years: number } {
+  const hasSavedWarranty = !!input.warrantyStart && !!input.warrantyEnd
+  return {
+    noWarranty: !hasSavedWarranty,
+    years: hasSavedWarranty ? Math.min(10, Math.max(1, input.years || 1)) : 1,
+  }
+}
+
 export type PaymentComputation =
   | { ok: true; amount: number; status: 'paid' | 'partially_paid' }
   | { ok: false; error: string }

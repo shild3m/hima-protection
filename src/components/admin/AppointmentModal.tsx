@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FaTimes, FaCalendarAlt, FaClock, FaSpinner, FaExclamationTriangle, FaCheckCircle, FaShieldAlt } from 'react-icons/fa'
 import DatePicker from '@/components/ui/DatePicker'
+import SelectList from '@/components/ui/SelectList'
 import { SLOT_TIMES, WORKSHOP_CAPACITY, formatTimeLabel, formatDateTimeLabel } from '@/lib/workshop'
 import {
   getDayAvailability,
@@ -116,7 +117,7 @@ export default function AppointmentModal({
       const res = await saveAppointment({ bookingId, date, time, durationMinutes: duration, force })
       if (res.success) {
         if (onSaved) await onSaved()
-        onClose()
+        else onClose()
         return
       }
       if (res.needsConfirm) {
@@ -198,15 +199,13 @@ export default function AppointmentModal({
               <label className="text-xs font-bold text-[#62666D] mb-1 block">
                 مدة الخدمة المتوقعة <span className="text-[#DC2626]">*</span>
               </label>
-              <select
-                value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
-                className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3 py-2.5 text-sm font-bold text-[#111214] focus:outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-red-500/10 transition-all"
-              >
-                {DURATION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
+              <SelectList
+                value={String(duration)}
+                onChange={(v) => setDuration(Number(v))}
+                options={DURATION_OPTIONS.map((opt) => ({ value: String(opt.value), label: opt.label }))}
+                ariaLabel="مدة الخدمة المتوقعة"
+                portal
+              />
               <p className="text-[11px] text-[#9CA3AF] mt-1">الانتهاء المتوقع: {formatDateTimeLabel(new Date(new Date(`${date}T${time || '09:00'}:00`).getTime() + duration * 60000))}</p>
             </div>
           </div>

@@ -2,7 +2,16 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/AuthProvider'
-import { decideBookingFlow, availableBookingStatuses } from '@/lib/booking-flow'
+import {
+  availableBookingStatuses,
+  bookingHasRegisteredVehicle,
+  bookingNeedsReferralConfirmation,
+  decideServicePaymentStep,
+  defaultWarrantySelection,
+  isLiveInvoiceStatus,
+  type ServicePaymentInput,
+  type ServiceTargetStatus,
+} from '@/lib/booking-flow'
 import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 import type { VehicleCompletionInput } from '@/app/actions/bookings'
 import SaudiPlate from '@/components/ui/SaudiPlate'
@@ -77,7 +86,7 @@ status: string
     plate_number?: string | null
   } | null
  customer?: { id: string; full_name: string; phone: string }
- vehicle?: { id: string; make: string; model: string; year: number | null; plate_number: string | null }
+ vehicle?: { id: string; make: string; model: string; year: number | null; plate_number: string | null; vin: string | null; size?: 'small' | 'medium' | 'large' | null }
  service?: { id: string; name: string; base_price: number }
  service_name_snapshot?: string | null
  service_date?: string | null
@@ -89,7 +98,7 @@ status: string
 
 interface BookingDetail extends Booking {
  customer?: { id: string; full_name: string; phone: string; email: string | null }
- vehicle?: { id: string; make: string; model: string; year: number | null; color: string | null; plate_number: string | null; vin: string | null }
+ vehicle?: { id: string; make: string; model: string; year: number | null; color: string | null; plate_number: string | null; vin: string | null; size?: 'small' | 'medium' | 'large' | null }
  service?: { id: string; name: string; base_price: number; duration_minutes: number | null }
  status_history?: { id: string; old_status: string | null; new_status: string; changed_by: string | null; changed_by_name: string | null; notes: string | null; created_at: string }[]
  booking_items?: { id: string; service_id: string; quantity: number; unit_price: number; total: number; service?: { id: string; name: string; base_price: number }; service_name_snapshot?: string | null }[]
@@ -239,34 +248,42 @@ export default function BookingsManager({ initialBookings, initialPagination, in
  const [viewingBooking, setViewingBooking] = useState<BookingDetail | null>(null)
  const [loadingDetail, setLoadingDetail] = useState(false)
 const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
- const [completePrompt, setCompletePrompt] = useState<{ bookingId: string } | null>(null)
+ const [completePrompt, setCompletePrompt] = useState<{
+   bookingId: string
+   targetStatus: ServiceTargetStatus
+   notice?: string
+   hasSavedWarranty?: boolean
+ } | null>(null)
  const [capacityConfirm, setCapacityConfirm] = useState<{ bookingId: string; occupiedNow: number; capacity: number; branchName: string } | null>(null)
  const capacityConfirmedRef = useRef<string | null>(null)
  const [appointmentPrompt, setAppointmentPrompt] = useState<{
    bookingId: string
-   mode: 'contacted' | 'edit' | 'in_progress'
+   mode: 'contacted' | 'edit' | ServiceTargetStatus
    customerName: string
    serviceName: string
    initialDate: string | null
    initialTime: string | null
    durationMinutes: number
  } | null>(null)
- const appointmentConfirmedRef = useRef<string | null>(null)
- // Car data is completed when a booking enters service — that is the exact
- // moment a vehicle gets registered (serial number = identity).
- const [vehiclePrompt, setVehiclePrompt] = useState<{ bookingId: string } | null>(null)
+ const appointmentConfirmedRef = useRef<{ bookingId: string; targetStatus: ServiceTargetStatus } | null>(null)
+ const serviceFlowBookingRef = useRef<{ bookingId: string; booking: BookingDetail } | null>(null)
+ const pendingPaymentRef = useRef<{ bookingId: string; input?: ServicePaymentInput } | null>(null)
+ // Car data is completed when a booking enters service/completes, but it is
+ // written only after the user confirms the final status.
+ const [vehiclePrompt, setVehiclePrompt] = useState<{
+   bookingId: string
+   targetStatus: ServiceTargetStatus
+   isReferral: boolean
+   referral: Booking['referral']
+ } | null>(null)
  const [vehicleForm, setVehicleForm] = useState({ vin: '', make: '', model: '', size: 'medium', year: '', color: '', plateLetters: '', plateDigits: '' })
  const [vehicleFormErrors, setVehicleFormErrors] = useState<Record<string, string>>({})
  const [vehicleSubmitting, setVehicleSubmitting] = useState(false)
  const pendingVehicleRef = useRef<{ bookingId: string; input: VehicleCompletionInput } | null>(null)
- const pendingVehicleStatusRef = useRef<'in_progress' | 'completed'>('in_progress')
  const [completeWarrantyYears, setCompleteWarrantyYears] = useState(1)
- const [completeNoWarranty, setCompleteNoWarranty] = useState(false)
+ const [completeNoWarranty, setCompleteNoWarranty] = useState(true)
  const [completeSubmitting, setCompleteSubmitting] = useState(false)
   const [completeYearsOpen, setCompleteYearsOpen] = useState(false)
-  const [newProgressPaidAmount, setNewProgressPaidAmount] = useState('')
-  const [newProgressSubmitting, setNewProgressSubmitting] = useState(false)
-  const [invoiceSubmitting, setInvoiceSubmitting] = useState(false)
   const [serviceMenuOpen, setServiceMenuOpen] = useState(false)
   const [expandedBookingItems, setExpandedBookingItems] = useState<Set<string>>(new Set())
  const [serviceSearch, setServiceSearch] = useState('')
@@ -280,16 +297,25 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
-  const [paymentPrompt, setPaymentPrompt] = useState<{ bookingId: string; serviceName: string; basePrice: number } | null>(null)
+  const [paymentPrompt, setPaymentPrompt] = useState<{
+    bookingId: string
+    targetStatus: ServiceTargetStatus
+    serviceName: string
+    basePrice: number
+  } | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<string>('cash')
   const [paymentType, setPaymentType] = useState<'full' | 'deposit'>('full')
   const [depositAmount, setDepositAmount] = useState('')
   const [paymentSubmitting, setPaymentSubmitting] = useState(false)
-  const [unpaidPrompt, setUnpaidPrompt] = useState<{ bookingId: string; invoiceId: string; total: number; paid: number; remaining: number } | null>(null)
   const [unpaidMethod, setUnpaidMethod] = useState<string>('cash')
-  const [unpaidSubmitting, setUnpaidSubmitting] = useState(false)
-  const [completeAfterPayment, setCompleteAfterPayment] = useState(false)
- const [invoiceStatusPrompt, setInvoiceStatusPrompt] = useState<{ bookingId: string; invoiceId: string; total: number; paid: number; remaining: number; mode: 'new_to_progress' | 'in_progress' | 'completed'; step: 1 | 2 | 3 } | null>(null)
+ const [invoiceStatusPrompt, setInvoiceStatusPrompt] = useState<{
+    bookingId: string
+    targetStatus: ServiceTargetStatus
+    invoiceId: string
+    total: number
+    paid: number
+    remaining: number
+  } | null>(null)
  const [warrantyStart, setWarrantyStart] = useState('')
  const [warrantyEnd, setWarrantyEnd] = useState('')
  const [warrantyYears, setWarrantyYears] = useState(1)
@@ -457,40 +483,59 @@ useEffect(() => {
  }
  }
 
-const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyInput?: { years?: number; noWarranty?: boolean }, paymentInput?: { method: string; type: 'full' | 'deposit'; amount?: number }): Promise<boolean> => {  setUpdatingStatus(bookingId)
-  try {
-  const { updateBookingStatus } = await import('@/app/actions/bookings')
-  const pendingVehicle = pendingVehicleRef.current?.bookingId === bookingId ? pendingVehicleRef.current.input : undefined
-  const result = await updateBookingStatus(bookingId, newStatus, undefined, warrantyInput, paymentInput, pendingVehicle)
-  if (result.success) {
-  pendingVehicleRef.current = null
-  const baseMsg = newStatus === 'completed' ? 'تم إكمال الحجز وتسجيل الضمان' : 'تم تحديث حالة الحجز بنجاح'
-  const msg = result.invoiceWarning ? `${baseMsg} ⚠️ ${result.invoiceWarning}` : baseMsg
-  setNotification({ type: result.invoiceWarning ? 'error' : 'success', message: msg })
-  fetchBookings()
-  fetchStats()
-  if (viewingBooking?.id === bookingId) {
-  handleViewBooking({ id: bookingId } as Booking)
+const clearServiceFlow = (bookingId?: string) => {
+    if (!bookingId || pendingVehicleRef.current?.bookingId === bookingId) pendingVehicleRef.current = null
+    if (!bookingId || pendingPaymentRef.current?.bookingId === bookingId) pendingPaymentRef.current = null
+    if (!bookingId || appointmentConfirmedRef.current?.bookingId === bookingId) appointmentConfirmedRef.current = null
+    if (!bookingId || capacityConfirmedRef.current === bookingId) capacityConfirmedRef.current = null
+    if (!bookingId || serviceFlowBookingRef.current?.bookingId === bookingId) serviceFlowBookingRef.current = null
   }
-  return true
-   } else {
-   setNotification({
-     type: 'error',
-     message: result.error || 'حدث خطأ غير متوقع',   })
-  return false
-  }
-  } catch {
-  setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-  return false
-  } finally {
-  setUpdatingStatus(null)
-  }
+
+  const applyStatusUpdate = async (
+    bookingId: string,
+    newStatus: string,
+    warrantyInput?: { years?: number; noWarranty?: boolean },
+    paymentInput?: ServicePaymentInput,
+  ): Promise<boolean> => {
+    setUpdatingStatus(bookingId)
+    try {
+      const { updateBookingStatus } = await import('@/app/actions/bookings')
+      const pendingVehicle = pendingVehicleRef.current?.bookingId === bookingId ? pendingVehicleRef.current.input : undefined
+      const result = await updateBookingStatus(bookingId, newStatus, undefined, warrantyInput, paymentInput, pendingVehicle)
+      if (result.success) {
+        clearServiceFlow(bookingId)
+        const hasWarranty = !!warrantyInput?.years && !warrantyInput.noWarranty
+        const baseMsg = newStatus === 'completed'
+          ? (hasWarranty ? 'تم إكمال الحجز وتسجيل الضمان' : 'تم إكمال الحجز بنجاح')
+          : 'تم تحديث حالة الحجز بنجاح'
+        const msg = result.invoiceWarning ? `${baseMsg} ⚠️ ${result.invoiceWarning}` : baseMsg
+        setNotification({ type: result.invoiceWarning ? 'error' : 'success', message: msg })
+        fetchBookings()
+        fetchStats()
+        if (viewingBooking?.id === bookingId) handleViewBooking({ id: bookingId } as Booking)
+        return true
+      }
+      setNotification({ type: 'error', message: result.error || 'حدث خطأ غير متوقع' })
+      return false
+    } catch {
+      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+      return false
+    } finally {
+      setUpdatingStatus(null)
+    }
   }
 
   /** Open the workshop appointment picker with the booking's current data. */
-  const openAppointment = async (bookingId: string, mode: 'contacted' | 'edit' | 'in_progress') => {
+  const openAppointment = async (
+    bookingId: string,
+    mode: 'contacted' | 'edit' | ServiceTargetStatus,
+    sourceOverride?: Booking | BookingDetail,
+  ) => {
     const listBooking = bookings.find((b) => b.id === bookingId)
     const detailBooking = viewingBooking && viewingBooking.id === bookingId ? viewingBooking : null
+    const flowBooking = serviceFlowBookingRef.current?.bookingId === bookingId
+      ? serviceFlowBookingRef.current.booking
+      : null
     let info: {
       appointmentDate: string | null
       appointmentTime: string | null
@@ -501,9 +546,18 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
       const res = await getBookingWorkshopInfo(bookingId)
       if (res.success && res.data) info = res.data
     } catch {
-      // fall back to whatever the list already has
+      // fall back to the booking data already loaded
     }
-    const source = detailBooking || listBooking
+    let source: Booking | BookingDetail | null = sourceOverride || flowBooking || detailBooking || listBooking || null
+    if (!source) {
+      try {
+        const { getBooking } = await import('@/app/actions/bookings')
+        const res = await getBooking(bookingId)
+        if (res.success && res.data) source = res.data
+      } catch {
+        // the generic fallback below is safe when no detail can be loaded
+      }
+    }
     setAppointmentPrompt({
       bookingId,
       mode,
@@ -515,148 +569,237 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     })
   }
 
-  const handleStatusUpdate = async (bookingId: string, newStatus: string): Promise<boolean> => {
-  const booking = bookings.find(b => b.id === bookingId)
-
-  // Entering service: the agreed appointment must exist first, so jumping from
-  // «جديد» straight to «قيد التنفيذ» still asks for the appointment instead of
-  // skipping the «تم التواصل» data. After saving it, the rest of the normal
-  // flow (vehicle, inventory, payment) continues untouched.
-  if (newStatus === 'in_progress') {
-    if (appointmentConfirmedRef.current === bookingId) {
-      appointmentConfirmedRef.current = null
-    } else {
-      const notes = (booking as { admin_notes?: string | null } | undefined)?.admin_notes
-      const hasAppointment = !!booking?.preferred_date || !!(notes && notes.includes('[موعد '))
-      if (!hasAppointment) {
-        await openAppointment(bookingId, 'in_progress')
-        return true
-      }
+  const openWarrantyPrompt = (targetStatus: ServiceTargetStatus, notice?: string) => {
+    const booking = serviceFlowBookingRef.current?.booking
+    if (!booking) {
+      setNotification({ type: 'error', message: 'تعذر تحميل بيانات الحجز' })
+      return
     }
-  }
-
-  // Entering service while the center is full → ask the manager first (same
-  // idea as the appointment override: allowed, but explicitly confirmed).
-  if (newStatus === 'in_progress') {
-    if (capacityConfirmedRef.current === bookingId) {
-      capacityConfirmedRef.current = null
-    } else {
-      try {
-        const { getCenterLoadForBooking } = await import('@/app/actions/workshop')
-        const load = await getCenterLoadForBooking(bookingId)
-        if (load.success && load.data && load.data.occupiedNow >= load.data.capacity) {
-          setCapacityConfirm({
-            bookingId,
-            occupiedNow: load.data.occupiedNow,
-            capacity: load.data.capacity,
-            branchName: load.data.branchName,
-          })
-          return true
-        }
-      } catch {
-        // never block the flow because of a failed load check
-      }
-    }
-  }
-
-  // No car registered yet → confirm/complete partner vehicle data first,
-  // then continue the same flow for in_progress or completed.
-  const hasVehicle = !!booking?.vehicle_id || !!(booking as BookingDetail | undefined)?.vehicle?.id
-  if (
-    (newStatus === 'in_progress' || (newStatus === 'completed' && !!booking?.referral)) &&
-    booking &&
-    !hasVehicle &&
-    pendingVehicleRef.current?.bookingId !== bookingId
-  ) {
-    // Referral vehicle intake (VIN + size + car details) prefills the form so
-    // the admin can confirm or edit it; the serial check on submit links an
-    // existing car or registers exactly one vehicle.
-    const ref = booking.referral
-    const refPlate = (ref?.plate_number || '').trim()
-    const refPlateParts = refPlate ? refPlate.split(/\s+/) : []
-    setVehicleForm({
-      vin: ref?.vin || '',
-      make: ref?.car_make || '',
-      model: ref?.car_model || '',
-      size: ref?.size || 'medium',
-      year: ref?.car_year ? String(ref.car_year) : '',
-      color: ref?.car_color || '',
-      plateLetters: refPlateParts[0] || '',
-      plateDigits: (refPlateParts.slice(1).join('') || '').replace(/[^0-9]/g, '').slice(0, 4),
+    const savedYears = booking.warranty_start_date && booking.warranty_end_date
+      ? yearsFromDates(booking.warranty_start_date, booking.warranty_end_date)
+      : 1
+    const selection = defaultWarrantySelection({
+      warrantyStart: booking.warranty_start_date,
+      warrantyEnd: booking.warranty_end_date,
+      years: savedYears,
     })
-    setVehicleFormErrors({})
-    pendingVehicleStatusRef.current = newStatus as 'in_progress' | 'completed'
-    setVehiclePrompt({ bookingId })
+    setCompleteWarrantyYears(selection.years)
+    setCompleteNoWarranty(selection.noWarranty)
+    setCompleteYearsOpen(false)
+    setCompleteSubmitting(false)
+    setPaymentPrompt(null)
+    setInvoiceStatusPrompt(null)
+    setCompletePrompt({
+      bookingId: booking.id,
+      targetStatus,
+      notice,
+      hasSavedWarranty: !selection.noWarranty,
+    })
+  }
+
+  const openServicePaymentStep = async (booking: BookingDetail, targetStatus: ServiceTargetStatus): Promise<boolean> => {
+    let linkedInvoice = booking.linked_invoice
+    let suggestedPaymentMethod: string | null = null
+
+    // Re-read the invoice before every payment/warranty decision. A failed read
+    // stops the flow; it never silently skips a remaining balance.
+    if (linkedInvoice && isLiveInvoiceStatus(linkedInvoice.status)) {
+      try {
+        const { getInvoicePaidStatus } = await import('@/app/actions/invoice-draft')
+        const result = await getInvoicePaidStatus(linkedInvoice.id)
+        if (!result.success || !result.data) {
+          setNotification({ type: 'error', message: 'تعذر التحقق من حالة الفاتورة، حاول مرة أخرى' })
+          return false
+        }
+        suggestedPaymentMethod = result.data.payment_method || null
+        linkedInvoice = isLiveInvoiceStatus(result.data.status)
+          ? {
+              ...linkedInvoice,
+              status: result.data.status,
+              total: result.data.total,
+              paid_amount: result.data.paid_amount,
+            }
+          : null
+      } catch {
+        setNotification({ type: 'error', message: 'تعذر التحقق من حالة الفاتورة، حاول مرة أخرى' })
+        return false
+      }
+    }
+
+    const currentBooking = { ...booking, linked_invoice: linkedInvoice }
+    serviceFlowBookingRef.current = { bookingId: booking.id, booking: currentBooking }
+    pendingPaymentRef.current = null
+    setPaymentPrompt(null)
+    setInvoiceStatusPrompt(null)
+    setCompletePrompt(null)
+
+    const decision = decideServicePaymentStep({
+      targetStatus,
+      linkedInvoice,
+      bookingTotal: bookingGrandTotal(currentBooking),
+    })
+
+    if (decision.type === 'warranty') {
+      pendingPaymentRef.current = { bookingId: booking.id }
+      openWarrantyPrompt(
+        targetStatus,
+        decision.paymentMode === 'already_paid'
+          ? 'الفاتورة مدفوعة بالكامل، ولا يوجد مبلغ متبقٍ.'
+          : decision.paymentMode === 'free'
+            ? 'لا يوجد مبلغ مستحق لهذا الحجز.'
+            : undefined,
+      )
+      return true
+    }
+
+    if (decision.type === 'remaining_payment') {
+      if (!decision.invoiceId) {
+        setNotification({ type: 'error', message: 'تعذر تحديد الفاتورة المطلوبة' })
+        return false
+      }
+      setUnpaidMethod(suggestedPaymentMethod || 'cash')
+      setInvoiceStatusPrompt({
+        bookingId: booking.id,
+        targetStatus,
+        invoiceId: decision.invoiceId,
+        total: decision.total,
+        paid: decision.paid,
+        remaining: decision.remaining,
+      })
+      return true
+    }
+
+    setPaymentMethod('cash')
+    setPaymentType('full')
+    setDepositAmount('')
+    setPaymentPrompt({
+      bookingId: booking.id,
+      targetStatus,
+      serviceName: bookingServiceLabel(currentBooking),
+      basePrice: bookingGrandTotal(currentBooking),
+    })
     return true
   }
 
-  const linkedInvoice = (booking as BookingDetail)?.linked_invoice
+  const closeVehiclePrompt = () => {
+    if (!vehiclePrompt || vehicleSubmitting) return
+    clearServiceFlow(vehiclePrompt.bookingId)
+    setVehiclePrompt(null)
+  }
 
-  // Stock is verified before any payment/warranty tab opens: pressing
-  // «متابعة» must never reach the payment tab while materials are short.
-  if (newStatus === 'in_progress' || newStatus === 'completed') {
+  const closeCapacityPrompt = () => {
+    if (!capacityConfirm) return
+    clearServiceFlow(capacityConfirm.bookingId)
+    setCapacityConfirm(null)
+  }
+
+  const handleStatusUpdate = async (bookingId: string, newStatus: string): Promise<boolean> => {
+    // New/contacted/cancelled keep their simple, existing behaviour.
+    if (newStatus !== 'in_progress' && newStatus !== 'completed') {
+      if (newStatus === 'contacted') {
+        await openAppointment(bookingId, 'contacted')
+        return true
+      }
+      return applyStatusUpdate(bookingId, newStatus)
+    }
+
+    const targetStatus = newStatus as ServiceTargetStatus
+    let flowBooking: BookingDetail
+    try {
+      const { getBooking } = await import('@/app/actions/bookings')
+      const result = await getBooking(bookingId)
+      if (!result.success || !result.data) {
+        setNotification({ type: 'error', message: 'تعذر تحميل بيانات الحجز، حاول مرة أخرى' })
+        return false
+      }
+      flowBooking = result.data as BookingDetail
+      serviceFlowBookingRef.current = { bookingId, booking: flowBooking }
+    } catch {
+      setNotification({ type: 'error', message: 'تعذر تحميل بيانات الحجز، حاول مرة أخرى' })
+      return false
+    }
+
+    // Both paths begin with the appointment. A saved appointment is prefilled
+    // for review instead of being silently skipped, including a default date.
+    if (
+      appointmentConfirmedRef.current?.bookingId === bookingId
+      && appointmentConfirmedRef.current.targetStatus === targetStatus
+    ) {
+      appointmentConfirmedRef.current = null
+    } else {
+      await openAppointment(bookingId, targetStatus, flowBooking)
+      return true
+    }
+
+    if (targetStatus === 'in_progress') {
+      if (capacityConfirmedRef.current === bookingId) {
+        capacityConfirmedRef.current = null
+      } else {
+        try {
+          const { getCenterLoadForBooking } = await import('@/app/actions/workshop')
+          const load = await getCenterLoadForBooking(bookingId)
+          if (load.success && load.data && load.data.occupiedNow >= load.data.capacity) {
+            setCapacityConfirm({
+              bookingId,
+              occupiedNow: load.data.occupiedNow,
+              capacity: load.data.capacity,
+              branchName: load.data.branchName,
+            })
+            return true
+          }
+        } catch {
+          // never block the flow because of a failed load check
+        }
+      }
+    }
+
     const pendingVehicle = pendingVehicleRef.current?.bookingId === bookingId
       ? pendingVehicleRef.current.input
       : undefined
+    const isReferral = bookingNeedsReferralConfirmation({
+      referralId: flowBooking.referral_id,
+      source: flowBooking.source,
+      referral: flowBooking.referral,
+    })
+    const hasRegisteredVehicle = bookingHasRegisteredVehicle({
+      vehicleId: flowBooking.vehicle_id,
+      vin: flowBooking.vehicle?.vin,
+      make: flowBooking.vehicle?.make,
+      model: flowBooking.vehicle?.model,
+    })
+
+    // A referral is always shown for confirmation. A normal booking is shown
+    // when it has no registered vehicle or the registered serial is missing.
+    if (!pendingVehicle && (isReferral || !hasRegisteredVehicle)) {
+      const ref = flowBooking.referral
+      const vehicle = flowBooking.vehicle
+      const plateRaw = (ref?.plate_number || vehicle?.plate_number || '').trim()
+      const plateParts = plateRaw ? plateRaw.split(/\s+/) : []
+      setVehicleForm({
+        vin: ref?.vin || vehicle?.vin || '',
+        make: ref?.car_make || vehicle?.make || '',
+        model: ref?.car_model || vehicle?.model || '',
+        size: ref?.size || vehicle?.size || 'medium',
+        year: ref?.car_year ? String(ref.car_year) : vehicle?.year ? String(vehicle.year) : '',
+        color: ref?.car_color || vehicle?.color || '',
+        plateLetters: plateParts[0] || '',
+        plateDigits: (plateParts.slice(1).join('') || '').replace(/[^0-9]/g, '').slice(0, 4),
+      })
+      setVehicleFormErrors({})
+      setVehiclePrompt({ bookingId, targetStatus, isReferral, referral: flowBooking.referral || null })
+      return true
+    }
+
+    // This check is read-only: no vehicle, booking link, or reservation is
+    // written here. Final status confirmation performs the actual transition.
     const { checkBookingInventory } = await import('@/app/actions/bookings')
     const check = await checkBookingInventory(bookingId, pendingVehicle)
     if (!check.success) {
       setNotification({ type: 'error', message: check.error })
       return false
     }
-  }
 
-  const decision = decideBookingFlow({ targetStatus: newStatus, linkedInvoice })
-
-  if (decision.type === 'apply_status') {
-    // Moving to «تم التواصل» is the moment the appointment is agreed with the
-    // customer, so the workshop time picker opens first.
-    if (newStatus === 'contacted') {
-      await openAppointment(bookingId, 'contacted')
-      return true
-    }
-    return applyStatusUpdate(bookingId, newStatus)
-  }
-
-  if (decision.type === 'complete_prompt') {
-    setCompleteWarrantyYears(1)
-    setCompleteNoWarranty(false)
-    setCompletePrompt({ bookingId })
-    return true
-  }
-
-  if (decision.type === 'payment_prompt') {
-    const serviceName = bookingServiceLabel(booking)
-    const basePrice = bookingGrandTotal(booking)
-    setCompleteAfterPayment(decision.completeAfterPayment)
-    setPaymentType('full')
-    setDepositAmount('')
-    setPaymentPrompt({ bookingId, serviceName, basePrice })
-    return true
-  }
-
-  // invoice_prompt — the invoice is live (draft/issued/partially_paid/paid).
-  if (!linkedInvoice) {
-    // Defensive: the live-invoice check above guarantees one exists.
-    const serviceName = bookingServiceLabel(booking)
-    const basePrice = bookingGrandTotal(booking)
-    setCompleteAfterPayment(decision.mode === 'completed')
-    setPaymentType('full')
-    setDepositAmount('')
-    setPaymentPrompt({ bookingId, serviceName, basePrice })
-    return true
-  }
-
-  setInvoiceStatusPrompt({
-    bookingId,
-    invoiceId: linkedInvoice.id,
-    total: linkedInvoice.total,
-    paid: linkedInvoice.paid_amount,
-    remaining: linkedInvoice.total - linkedInvoice.paid_amount,
-    mode: decision.mode,
-    step: 1,
-  })
-  return true
+    return openServicePaymentStep(flowBooking, targetStatus)
   }
 
   const submitVehiclePrompt = () => {
@@ -686,7 +829,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
       return
     }
 
-    const bookingId = vehiclePrompt.bookingId
+    const { bookingId, targetStatus } = vehiclePrompt
     if (vehicleSubmitting) return
     pendingVehicleRef.current = {
       bookingId,
@@ -705,7 +848,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     setVehicleSubmitting(true)
     void (async () => {
       try {
-        const ok = await handleStatusUpdate(bookingId, pendingVehicleStatusRef.current)
+        const ok = await handleStatusUpdate(bookingId, targetStatus)
         if (ok) setVehiclePrompt(null)
       } finally {
         setVehicleSubmitting(false)
@@ -713,277 +856,80 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
     })()
   }
 
-  const handleCompleteWithCheck = async (bookingId: string, invoiceId: string) => {
-    try {
-      const { getInvoicePaidStatus } = await import('@/app/actions/invoice-draft')
-      const result = await getInvoicePaidStatus(invoiceId)
-      if (result.success && !result.data!.is_fully_paid) {
-        if (result.data!.payment_method) setUnpaidMethod(result.data!.payment_method)
-        setUnpaidPrompt({
-          bookingId,
-          invoiceId,
-          total: result.data!.total,
-          paid: result.data!.paid_amount,
-          remaining: result.data!.remaining,
-        })
-        return
-      }
-    } catch {}
-    setCompleteWarrantyYears(1)
-    setCompleteNoWarranty(false)
-    setCompletePrompt({ bookingId })
-  }
-
-  const handleInvoiceStatusComplete = async () => {
+  const confirmInvoiceRemainingPayment = () => {
     if (!invoiceStatusPrompt) return
-    setInvoiceSubmitting(true)
-    if (invoiceStatusPrompt.mode === 'in_progress') {
-      if (invoiceStatusPrompt.remaining <= 0) {
-        setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 3 } : null)
-      } else {
-        try {
-          const { getInvoicePaidStatus } = await import('@/app/actions/invoice-draft')
-          const result = await getInvoicePaidStatus(invoiceStatusPrompt.invoiceId)
-          if (result.success && result.data.payment_method) setUnpaidMethod(result.data.payment_method)
-        } catch {}
-        setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
-      }
-    } else {
-      handleCompleteWithCheck(invoiceStatusPrompt.bookingId, invoiceStatusPrompt.invoiceId)
-      setInvoiceStatusPrompt(null)
+    const prompt = invoiceStatusPrompt
+    pendingPaymentRef.current = {
+      bookingId: prompt.bookingId,
+      input: {
+        method: unpaidMethod,
+        type: 'remaining',
+        invoiceId: prompt.invoiceId,
+      },
     }
-    setInvoiceSubmitting(false)
-  }
-
-  const handleInvoiceStatusChange = () => {
-    if (!invoiceStatusPrompt) return
-    const booking = bookings.find(b => b.id === invoiceStatusPrompt.bookingId)
-    const serviceName = booking?.service?.name || booking?.service_name_snapshot || 'خدمة'
-    setCompleteAfterPayment(false)
-    setPaymentType('full')
-    setDepositAmount('')
-    setPaymentPrompt({ bookingId: invoiceStatusPrompt.bookingId, serviceName, basePrice: invoiceStatusPrompt.total })
     setInvoiceStatusPrompt(null)
-  }
-
-  const handleInvoiceStatusFullPayment = async () => {
-    if (!invoiceStatusPrompt) return
-    try {
-      const { recordRemainingPayment } = await import('@/app/actions/invoice-draft')
-      const result = await recordRemainingPayment(invoiceStatusPrompt.invoiceId, unpaidMethod as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara')
-      if (result.success) {
-        setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
-      } else {
-        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
-      }
-    } catch {
-      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-    }
-  }
-
-  const handleInvoiceStatusDeposit = async () => {
-    if (!invoiceStatusPrompt) return
-    try {
-      const { recordRemainingPayment } = await import('@/app/actions/invoice-draft')
-      const result = await recordRemainingPayment(invoiceStatusPrompt.invoiceId, unpaidMethod as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara')
-      if (result.success) {
-        setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
-      } else {
-        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
-      }
-    } catch {
-      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-    }
-  }
-
-  const handleInvoiceStatusPayRemaining = async () => {
-    if (!invoiceStatusPrompt) return
-    setInvoiceSubmitting(true)
-    try {
-      const { getInvoicePaidStatus } = await import('@/app/actions/invoice-draft')
-      const result = await getInvoicePaidStatus(invoiceStatusPrompt.invoiceId)
-      if (result.success && result.data.payment_method) setUnpaidMethod(result.data.payment_method)
-    } catch {}
-    setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
-    setInvoiceSubmitting(false)
-  }
-
-  const handleInvoiceStatusConfirmPayment = async () => {
-    if (!invoiceStatusPrompt) return
-    setInvoiceSubmitting(true)
-    setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 3 } : null)
-    setInvoiceSubmitting(false)
-  }
-
-  const handleInvoiceStatusEnd = () => {
-    setInvoiceStatusPrompt(null)
-  }
-
-  const handleNewToProgressSave = async () => {
-    if (!invoiceStatusPrompt) return
-    setNewProgressSubmitting(true)
-    const ok = await applyStatusUpdate(invoiceStatusPrompt.bookingId, 'in_progress')
-    setNewProgressSubmitting(false)
-    if (ok) setInvoiceStatusPrompt(null)
-  }
-
-  const handleNewToProgressEdit = () => {
-    if (!invoiceStatusPrompt) return
-    setNewProgressPaidAmount(String(invoiceStatusPrompt.paid))
-    setPaymentMethod('cash')
-    setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 2 } : null)
-  }
-
-  const handleNewToProgressConfirmEdit = async () => {
-    if (!invoiceStatusPrompt) return
-    const amount = Number(newProgressPaidAmount)
-    if (!amount || amount <= 0) {
-      setNotification({ type: 'error', message: 'أدخل مبلغ صحيح' })
-      return
-    }
-    setNewProgressSubmitting(true)
-    try {
-      const isFull = amount >= invoiceStatusPrompt.total
-      const ok = await applyStatusUpdate(
-        invoiceStatusPrompt.bookingId,
-        'in_progress',
-        undefined,
-        {
-          method: paymentMethod,
-          type: isFull ? 'full' : 'deposit',
-          amount: isFull ? undefined : amount,
-        },
-      )
-      if (!ok) return
-      setNewProgressPaidAmount('')
-      setInvoiceStatusPrompt(null)
-    } catch {
-      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-    } finally {
-      setNewProgressSubmitting(false)
-    }
-  }
-
-  const handleInvoiceStatusConfirmWarranty = async () => {
-    if (!invoiceStatusPrompt) return
-    setInvoiceSubmitting(true)
-    if (invoiceStatusPrompt.remaining > 0) {
-      try {
-        const { recordRemainingPayment } = await import('@/app/actions/invoice-draft')
-        const result = await recordRemainingPayment(invoiceStatusPrompt.invoiceId, unpaidMethod as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara')
-        if (!result.success) {
-          setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
-          setInvoiceSubmitting(false)
-          return
-        }
-      } catch {
-        setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-        setInvoiceSubmitting(false)
-        return
-      }
-    }
-    const ok = await applyStatusUpdate(
-      invoiceStatusPrompt.bookingId,
-      'completed',
-      completeNoWarranty ? { noWarranty: true } : { years: completeWarrantyYears }
+    openWarrantyPrompt(
+      prompt.targetStatus,
+      'بعد تأكيد الضمان سيُسجّل المبلغ المتبقي وتُثبّت حالة الحجز.',
     )
-    if (ok) setInvoiceStatusPrompt(null)
-    setInvoiceSubmitting(false)
   }
 
-  const confirmPayment = async () => {
+  const confirmPayment = () => {
     if (!paymentPrompt) return
     setPaymentSubmitting(true)
-    const shouldComplete = completeAfterPayment
-    const booking = bookings.find(b => b.id === paymentPrompt.bookingId)
-    const paymentInput = {
-      method: paymentMethod,
-      type: (shouldComplete ? 'full' : paymentType) as 'full' | 'deposit',
-      amount: !shouldComplete && paymentType === 'deposit' ? Number(depositAmount) : undefined,
-    }
-
-    // Already in service: there is no status transition left, so record the
-    // invoice/payment directly. Asking the server for an
-    // in_progress → in_progress change is rejected by the transition rules.
-    if (booking?.status === 'in_progress') {
-      try {
-        const { createInvoiceWithPayment } = await import('@/app/actions/invoice-draft')
-        const result = await createInvoiceWithPayment(
-          paymentPrompt.bookingId,
-          paymentInput.method as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
-          paymentInput.type,
-          paymentInput.amount,
-        )
-        if (!result.success) {
-          setNotification({ type: 'error', message: result.error || 'تعذر إنشاء الفاتورة' })
-          setPaymentSubmitting(false)
-          return
-        }
-      } catch {
-        setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-        setPaymentSubmitting(false)
-        return
-      }
+    const requireFull = paymentPrompt.targetStatus === 'completed'
+    if (!requireFull && paymentType === 'deposit' && (!depositAmount || Number(depositAmount) <= 0)) {
+      setNotification({ type: 'error', message: 'أدخل مبلغاً صحيحاً' })
       setPaymentSubmitting(false)
-      setPaymentPrompt(null)
-      setPaymentMethod('cash')
-      setPaymentType('full')
-      setDepositAmount('')
-      fetchBookings()
-      if (shouldComplete) {
-        setCompleteAfterPayment(false)
-        setCompleteWarrantyYears(1)
-        setCompleteNoWarranty(false)
-        setCompletePrompt({ bookingId: paymentPrompt.bookingId })
-      }
       return
     }
-
-    const ok = await applyStatusUpdate(paymentPrompt.bookingId, 'in_progress', undefined, paymentInput)
-    setPaymentSubmitting(false)
-    if (!ok) return
+    const paymentInput: ServicePaymentInput = {
+      method: paymentMethod,
+      type: requireFull ? 'full' : paymentType,
+      amount: !requireFull && paymentType === 'deposit' ? Number(depositAmount) : undefined,
+    }
+    pendingPaymentRef.current = { bookingId: paymentPrompt.bookingId, input: paymentInput }
+    const targetStatus = paymentPrompt.targetStatus
     setPaymentPrompt(null)
     setPaymentMethod('cash')
     setPaymentType('full')
     setDepositAmount('')
-    if (shouldComplete) {
-      setCompleteAfterPayment(false)
-      setCompleteWarrantyYears(1)
-      setCompleteNoWarranty(false)
-      setCompletePrompt({ bookingId: paymentPrompt.bookingId })
-    }
-  }
-
-  const confirmUnpaid = async () => {
-    if (!unpaidPrompt) return
-    setUnpaidSubmitting(true)
-    try {
-      const { recordRemainingPayment } = await import('@/app/actions/invoice-draft')
-      const result = await recordRemainingPayment(unpaidPrompt.invoiceId, unpaidMethod as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara')
-      if (result.success) {
-        setCompleteWarrantyYears(1)
-        setCompleteNoWarranty(false)
-        setCompletePrompt({ bookingId: unpaidPrompt.bookingId })
-        setUnpaidPrompt(null)
-      } else {
-        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
-      }
-    } catch {
-      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
-    }
-    setUnpaidSubmitting(false)
+    setPaymentSubmitting(false)
+    openWarrantyPrompt(targetStatus, 'بعد تأكيد الضمان سيُسجّل الدفع وتُثبّت حالة الحجز.')
   }
 
   const confirmComplete = async () => {
-  if (!completePrompt) return
-  setCompleteSubmitting(true)
-  const ok = await applyStatusUpdate(
-  completePrompt.bookingId,
-  'completed',
-  completeNoWarranty ? { noWarranty: true } : { years: completeWarrantyYears }
-  )
-  setCompleteSubmitting(false)
-  if (ok) setCompletePrompt(null)
+    if (!completePrompt) return
+    setCompleteSubmitting(true)
+    const pendingPayment = pendingPaymentRef.current?.bookingId === completePrompt.bookingId
+      ? pendingPaymentRef.current.input
+      : undefined
+    const ok = await applyStatusUpdate(
+      completePrompt.bookingId,
+      completePrompt.targetStatus,
+      completeNoWarranty ? { noWarranty: true } : { years: completeWarrantyYears },
+      pendingPayment,
+    )
+    setCompleteSubmitting(false)
+    if (ok) setCompletePrompt(null)
+  }
+
+  const closeWarrantyPrompt = () => {
+    if (!completePrompt || completeSubmitting) return
+    clearServiceFlow(completePrompt.bookingId)
+    setCompletePrompt(null)
+  }
+
+  const closePaymentPrompt = () => {
+    if (!paymentPrompt || paymentSubmitting) return
+    clearServiceFlow(paymentPrompt.bookingId)
+    setPaymentPrompt(null)
+  }
+
+  const closeInvoiceRemainingPrompt = () => {
+    if (!invoiceStatusPrompt) return
+    clearServiceFlow(invoiceStatusPrompt.bookingId)
+    setInvoiceStatusPrompt(null)
   }
 
  const handleSaveWarranty = async () => {
@@ -1190,7 +1136,7 @@ const statusIcon = (status: string) => {
 const anyPopupOpen = Boolean(
   viewingBooking || showCreateForm || deleteTarget || bulkDeleteOpen ||
   invoiceView.data || vehiclePrompt || completePrompt || paymentPrompt ||
-  unpaidPrompt || invoiceStatusPrompt || appointmentPrompt || capacityConfirm,
+  invoiceStatusPrompt || appointmentPrompt || capacityConfirm,
 )
 
 // Errors shown while a popup is open must not linger on the page afterwards.
@@ -2398,7 +2344,7 @@ return (
   )}
 
   {vehiclePrompt && (() => {
-   const promptReferral = bookings.find(b => b.id === vehiclePrompt.bookingId)?.referral
+   const promptReferral = vehiclePrompt.referral
    const plateLetterMap: Record<string,string> = {A:'ا',B:'ب',J:'ح',D:'د',R:'ر',S:'س',X:'ص',T:'ط',E:'ع',G:'ق',K:'ك',L:'ل',M:'م',N:'ن',H:'هـ',U:'و',V:'ى'}
    const normalizeLetters = (raw: string) => Array.from((raw || '').replace(/[ً-ٰٟ]/g, '')).map(ch => {
      if (/[A-Za-z]/.test(ch)) return plateLetterMap[ch.toUpperCase()] || ''
@@ -2408,7 +2354,7 @@ return (
    const normalizeDigits = (raw: string) => (raw || '').replace(/[^0-9]/g, '').slice(0, 4)
    const platePreview = ((vehicleForm.plateLetters || '').trim() + ' ' + (vehicleForm.plateDigits || '').trim()).trim()
    return (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn" onClick={closeVehiclePrompt}>
     <div className="bg-white border border-[#E7E8EA] rounded-3xl w-full max-w-2xl shadow-2xl max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
       <div className="px-6 py-5 border-b border-[#F1F2F3] flex items-start justify-between gap-4 bg-gradient-to-l from-[#FCFCFB] to-white rounded-t-3xl">
         <div className="flex items-start gap-3">
@@ -2416,13 +2362,13 @@ return (
             <FaCar className="text-base" />
           </span>
           <div>
-            <h3 className="text-base font-black text-[#111214]">{promptReferral ? 'تأكيد بيانات سيارة الشريك' : 'أكمل بيانات السيارة'}</h3>
+            <h3 className="text-base font-black text-[#111214]">{vehiclePrompt.isReferral ? 'تأكيد بيانات سيارة الشريك' : 'أكمل بيانات السيارة'}</h3>
             <p className="text-[11px] text-[#9A9DA3] mt-1 leading-relaxed">
-              {promptReferral ? 'راجع بيانات الشريك وأكّدها قبل تحويل الحالة. يمكنك تعديل أي حقل عند الحاجة.' : 'أكمل بيانات السيارة للمتابعة.'}
+              {vehiclePrompt.isReferral ? 'راجع بيانات الشريك وأكّدها قبل المتابعة. يمكنك تعديل أي حقل عند الحاجة.' : 'أكمل بيانات السيارة للمتابعة.'}
             </p>
           </div>
         </div>
-        <button onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }} aria-label="إغلاق" className="text-[#62666D] hover:text-[#111214] p-2 rounded-xl hover:bg-[#F7F7F5] transition-all shrink-0">
+        <button onClick={closeVehiclePrompt} aria-label="إغلاق" className="text-[#62666D] hover:text-[#111214] p-2 rounded-xl hover:bg-[#F7F7F5] transition-all shrink-0">
           <FaTimes className="text-sm" />
         </button>
       </div>
@@ -2474,7 +2420,7 @@ return (
 
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-[#111214]">بيانات السيارة للتسجيل</span>
+            <span className="text-xs font-black text-[#111214]">بيانات السيارة</span>
             <span className="flex-1 h-px bg-[#F1F2F3]" />
           </div>
 
@@ -2599,10 +2545,10 @@ return (
               جاري التحقق...
             </>
           ) : (
-            promptReferral ? 'تأكيد ومتابعة' : 'متابعة'
+            vehiclePrompt.isReferral ? 'تأكيد ومتابعة' : 'متابعة'
           )}
         </button>
-        <button onClick={() => { if (!vehicleSubmitting) setVehiclePrompt(null) }} disabled={vehicleSubmitting} className="px-5 py-2.5 bg-white hover:bg-[#F7F7F5] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+        <button onClick={closeVehiclePrompt} disabled={vehicleSubmitting} className="px-5 py-2.5 bg-white hover:bg-[#F7F7F5] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
           إلغاء
         </button>
       </div>
@@ -2623,39 +2569,43 @@ return (
       confirmLabel={
         appointmentPrompt.mode === 'contacted' ? 'حفظ الموعد وتحديث الحالة'
         : appointmentPrompt.mode === 'in_progress' ? 'حفظ الموعد ومتابعة التنفيذ'
+        : appointmentPrompt.mode === 'completed' ? 'حفظ الموعد ومتابعة الإكمال'
         : 'حفظ الموعد'
       }
       onSaved={async () => {
-        if (appointmentPrompt.mode === 'contacted') {
-          await applyStatusUpdate(appointmentPrompt.bookingId, 'contacted')
-        } else if (appointmentPrompt.mode === 'in_progress') {
-          // Appointment saved → continue the normal in_progress flow.
-          const id = appointmentPrompt.bookingId
-          appointmentConfirmedRef.current = id
-          setAppointmentPrompt(null)
-          await handleStatusUpdate(id, 'in_progress')
+        const prompt = appointmentPrompt
+        setAppointmentPrompt(null)
+        if (prompt.mode === 'contacted') {
+          await applyStatusUpdate(prompt.bookingId, 'contacted')
+        } else if (prompt.mode === 'in_progress' || prompt.mode === 'completed') {
+          appointmentConfirmedRef.current = { bookingId: prompt.bookingId, targetStatus: prompt.mode }
+          await handleStatusUpdate(prompt.bookingId, prompt.mode)
           return
         } else {
           setNotification({ type: 'success', message: 'تم حفظ موعد الحضور' })
         }
         fetchBookings()
         fetchStats()
-        if (viewingBooking?.id === appointmentPrompt.bookingId) {
-          handleViewBooking({ id: appointmentPrompt.bookingId } as Booking)
+        if (viewingBooking?.id === prompt.bookingId) {
+          handleViewBooking({ id: prompt.bookingId } as Booking)
         }
       }}
       secondaryLabel={appointmentPrompt.mode === 'contacted' ? 'تحديث الحالة بدون موعد' : undefined}
       onSecondary={appointmentPrompt.mode === 'contacted' ? async () => {
-        await applyStatusUpdate(appointmentPrompt.bookingId, 'contacted')
+        const id = appointmentPrompt.bookingId
         setAppointmentPrompt(null)
+        await applyStatusUpdate(id, 'contacted')
       } : undefined}
-      onClose={() => setAppointmentPrompt(null)}
+      onClose={() => {
+        clearServiceFlow(appointmentPrompt.bookingId)
+        setAppointmentPrompt(null)
+      }}
     />
   )}
 
   {/* Center-full confirmation before a car enters service */}
   {capacityConfirm && (
-    <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setCapacityConfirm(null)}>
+    <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={closeCapacityPrompt}>
       <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="تأكيد إدخال سيارة والمركز ممتلئ">
         <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center gap-3">
           <span className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center text-[#DC2626] shrink-0">
@@ -2676,7 +2626,7 @@ return (
         <div className="px-5 py-4 bg-[#FBFBFA] border-t border-[#F1F2F3] flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            onClick={() => setCapacityConfirm(null)}
+            onClick={closeCapacityPrompt}
             className="px-4 py-2.5 rounded-xl border border-[#E7E8EA] bg-white text-[#62666D] hover:bg-[#F7F7F5] text-sm font-bold transition-colors"
           >
             إلغاء
@@ -2699,19 +2649,26 @@ return (
   )}
 
 {completePrompt && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!completeSubmitting) setCompletePrompt(null) }}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={closeWarrantyPrompt}>
   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
   <FaCheckCircle className="text-[#059669] text-sm" />
-  إكمال الحجز
+  {completePrompt.targetStatus === 'completed' ? 'إكمال الحجز' : 'بدء التنفيذ'}
   </h3>
-  <button onClick={() => { if (!completeSubmitting) setCompletePrompt(null) }} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
+  <button onClick={closeWarrantyPrompt} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
   <FaTimes className="text-sm" />
   </button>
   </div>
   <div className="px-5 py-5 space-y-4">
-  <p className="text-sm text-[#4B4F55] font-semibold">تم تنفيذ الخدمة. اختر مدة الضمان (يبدأ من تاريخ الإكمال):</p>
+  {completePrompt.notice && (
+    <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2.5 text-xs font-bold text-[#047857] leading-relaxed">
+      {completePrompt.notice}
+    </div>
+  )}
+  <p className="text-sm text-[#4B4F55] font-semibold">
+    اختر الضمان قبل تثبيت حالة الحجز: <b>{completePrompt.targetStatus === 'completed' ? 'مكتمل' : 'قيد التنفيذ'}</b>
+  </p>
   <div className="space-y-2.5">
   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
   <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
@@ -2748,15 +2705,17 @@ return (
   )}
   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
   <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
-  لا يوجد ضمان
+  بدون ضمان
   </label>
   </div>
   </div>
   <div className="px-6 pb-6 pt-2 flex gap-3">
   <button onClick={confirmComplete} disabled={completeSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-  {completeSubmitting ? <><FaSpinner className="animate-spin" /> جاري الإكمال...</> : 'تأكيد الإكمال'}
+  {completeSubmitting
+    ? <><FaSpinner className="animate-spin" /> جاري التأكيد...</>
+    : completePrompt.targetStatus === 'completed' ? 'تأكيد الإكمال' : 'تأكيد وبدء التنفيذ'}
   </button>
-  <button onClick={() => { if (!completeSubmitting) setCompletePrompt(null) }} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
+  <button onClick={closeWarrantyPrompt} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
   إلغاء
   </button>
   </div>
@@ -2765,14 +2724,14 @@ return (
   )}
 
   {paymentPrompt && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!paymentSubmitting) setPaymentPrompt(null) }}>
+  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={closePaymentPrompt}>
   <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
   <FaFileInvoiceDollar className="text-[#2563EB] text-sm" />
   تفاصيل الدفع
   </h3>
-  <button onClick={() => { if (!paymentSubmitting) setPaymentPrompt(null) }} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
+  <button onClick={closePaymentPrompt} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
   <FaTimes className="text-sm" />
   </button>
   </div>
@@ -2801,7 +2760,7 @@ return (
    </div>
   <div className="space-y-2">
   <label className="text-xs font-bold text-[#62666D]">المبلغ</label>
- {completeAfterPayment ? (
+ {paymentPrompt.targetStatus === 'completed' ? (
  <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-3 text-center">
  <p className="text-sm font-bold text-[#92400E]">هل أنت متأكد من استلام المبلغ؟</p>
  <p className="text-xs font-bold text-[#B45309] mt-1">سيتم تسجيل المبلغ كامل</p>
@@ -2824,10 +2783,10 @@ return (
  </div>
  </div>
  <div className="px-6 pb-6 pt-2 flex gap-3">
- <button onClick={confirmPayment} disabled={paymentSubmitting || (!completeAfterPayment && paymentType === 'deposit' && (!depositAmount || Number(depositAmount) <= 0))} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 delay-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
- {paymentSubmitting ? <><FaSpinner className="animate-spin" /> جاري التأكيد...</> : completeAfterPayment ? 'تأكيد استلام المبلغ' : 'تأكيد'}
+ <button onClick={confirmPayment} disabled={paymentSubmitting || (paymentPrompt.targetStatus !== 'completed' && paymentType === 'deposit' && (!depositAmount || Number(depositAmount) <= 0))} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 delay-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+ {paymentSubmitting ? <><FaSpinner className="animate-spin" /> جاري التأكيد...</> : 'تأكيد الاستلام والمتابعة للضمان'}
  </button>
-  <button onClick={() => { if (!paymentSubmitting) setPaymentPrompt(null) }} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
+  <button onClick={closePaymentPrompt} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
   إلغاء
   </button>
   </div>
@@ -2835,193 +2794,36 @@ return (
   </div>
   )}
 
-  {unpaidPrompt && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!unpaidSubmitting) setUnpaidPrompt(null) }}>
-  <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
-  <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
-  <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
-  <FaExclamationTriangle className="text-[#D97706] text-sm" />
-  المبلغ المتبقي غير مكتمل
-  </h3>
-  <button onClick={() => { if (!unpaidSubmitting) setUnpaidPrompt(null) }} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
-  <FaTimes className="text-sm" />
-  </button>
-  </div>
-  <div className="px-5 py-5 space-y-4">
-  <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 space-y-2">
-  <div className="flex justify-between text-sm">
-  <span className="text-[#62666D] font-bold">الإجمالي:</span>
-  <span className="font-black text-[#111214]">{unpaidPrompt.total.toLocaleString()} ر.س</span>
-  </div>
-  <div className="flex justify-between text-sm">
-  <span className="text-[#62666D] font-bold">المدفوع:</span>
-  <span className="font-black text-[#059669]">{unpaidPrompt.paid.toLocaleString()} ر.س</span>
-  </div>
-  <div className="border-t border-[#FDE68A] pt-2 flex justify-between text-sm">
-  <span className="text-[#D97706] font-bold">المتبقي:</span>
-  <span className="font-black text-[#D97706]">{unpaidPrompt.remaining.toLocaleString()} ر.س</span>
-  </div>
-  </div>
-  <div className="space-y-2">
-  <label className="text-xs font-bold text-[#62666D]">طريقة استلام المبلغ المتبقي</label>
-  <SelectList
-    value={String(unpaidMethod)}
-    onChange={v => setUnpaidMethod(v)}
-    options={[
-      { value: 'cash', label: 'نقدي' },
-      { value: 'card', label: 'بطاقة ائتمانية' },
-      { value: 'bank_transfer', label: 'تحويل بنكي' },
-      { value: 'online', label: 'دفع إلكتروني' },
-      { value: 'tabby', label: 'تابي' },
-      { value: 'tamara', label: 'تمارا' },
-    ]}
-    ariaLabel="طريقة استلام المبلغ المتبقي"
-    portal
-  />
-   </div>
-   </div>
-   <div className="px-6 pb-6 pt-2 flex gap-3">
-  <button onClick={confirmUnpaid} disabled={unpaidSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-  {unpaidSubmitting ? <><FaSpinner className="animate-spin" /> جاري التأكيد...</> : 'تأكيد استلام المبلغ المتبقي'}
-  </button>
-  <button onClick={() => { if (!unpaidSubmitting) setUnpaidPrompt(null) }} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
-  إلغاء
-  </button>
-  </div>
-   </div>
-   </div>
-    )}
-
    {invoiceStatusPrompt && (
-   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (invoiceStatusPrompt.step >= 2) return; setInvoiceStatusPrompt(null) }}>
+   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={closeInvoiceRemainingPrompt}>
    <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
-
-   {invoiceStatusPrompt.step === 1 && (
-   <>
-   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3]">
-   <h3 className="text-base font-bold text-[#111214]">حالة الفاتورة الحالية</h3>
-   </div>
-   <div className="px-5 py-5 space-y-3">
-   <div className="bg-[#F7F7F5] rounded-xl p-4 space-y-2">
-   <div className="flex justify-between text-sm">
-   <span className="text-[#62666D] font-bold">الإجمالي:</span>
-   <span className="font-black text-[#111214]">{invoiceStatusPrompt.total.toLocaleString()} ر.س</span>
-   </div>
-   <div className="flex justify-between text-sm">
-   <span className="text-[#62666D] font-bold">المدفوع:</span>
-   <span className="font-black text-[#059669]">{invoiceStatusPrompt.paid.toLocaleString()} ر.س</span>
-   </div>
-   <div className="border-t border-[#E7E8EA] pt-2 flex justify-between text-sm">
-   <span className="text-[#D97706] font-bold">المتبقي:</span>
-   <span className="font-black text-[#D97706]">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</span>
-   </div>
-   </div>
-   </div>
-   {invoiceStatusPrompt.mode === 'new_to_progress' ? (
-   <div className="px-5 pb-5 pt-2 flex gap-2">
-   <button onClick={handleNewToProgressSave} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {newProgressSubmitting ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ'}
-   </button>
-   <button onClick={handleNewToProgressEdit} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-amber-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   تعديل الفاتورة
-   </button>
-   <button onClick={handleInvoiceStatusEnd} disabled={newProgressSubmitting} className="px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
-   إلغاء
-   </button>
-   </div>
-   ) : invoiceStatusPrompt.mode === 'in_progress' ? (
-   <div className="px-5 pb-5 pt-2 flex gap-3">
-   <button onClick={handleInvoiceStatusComplete} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري...</> : (invoiceStatusPrompt.remaining > 0 ? 'دفع المتبقي والإكمال' : 'إكمال')}
-   </button>
-   <button onClick={handleInvoiceStatusChange} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
-   تعديل الدفع
-   </button>
-   </div>
-   ) : (
-   <div className="px-5 pb-5 pt-2 flex gap-3">
-   <button onClick={handleInvoiceStatusPayRemaining} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري...</> : 'دفع المتبقي والإكمال'}
-   </button>
-   <button onClick={handleInvoiceStatusEnd} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
-   إلغاء
-   </button>
-   </div>
-   )}
-   </>
-   )}
-
-   {invoiceStatusPrompt.step === 2 && invoiceStatusPrompt.mode === 'new_to_progress' && (
-   <>
-   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3]">
-   <h3 className="text-base font-bold text-[#111214]">تعديل الفاتورة</h3>
-   </div>
-   <div className="px-5 py-5 space-y-4">
-   <div className="bg-[#F7F7F5] rounded-xl p-4 space-y-2">
-   <div className="flex justify-between text-sm">
-   <span className="text-[#62666D] font-bold">الإجمالي:</span>
-   <span className="font-black text-[#111214]">{invoiceStatusPrompt.total.toLocaleString()} ر.س</span>
-   </div>
-   <div className="flex justify-between text-sm">
-   <span className="text-[#62666D] font-bold">المدفوع:</span>
-   <span className="font-black text-[#059669]">{invoiceStatusPrompt.paid.toLocaleString()} ر.س</span>
-   </div>
-   <div className="border-t border-[#E7E8EA] pt-2 flex justify-between text-sm">
-   <span className="text-[#D97706] font-bold">المتبقي:</span>
-   <span className="font-black text-[#D97706]">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</span>
-   </div>
-   </div>
-   <div className="space-y-1.5">
-   <label className="text-xs font-bold text-[#62666D]">المبلغ المدفوع</label>
-   <input
-   type="number"
-   value={newProgressPaidAmount}
-   onChange={e => setNewProgressPaidAmount(e.target.value)}
-   placeholder="0"
-   className="w-full bg-white border border-[#E7E8EA] rounded-xl px-4 py-3 text-sm font-bold text-[#111214] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
-    autoComplete="off"/>
-   </div>
-   <div className="space-y-1.5">
-   <label className="text-xs font-bold text-[#62666D]">طريقة الدفع</label>
-   <SelectList
-     value={String(paymentMethod)}
-     onChange={v => setPaymentMethod(v)}
-     options={[
-       { value: 'cash', label: 'نقدي' },
-       { value: 'card', label: 'بطاقة ائتمانية' },
-       { value: 'bank_transfer', label: 'تحويل بنكي' },
-       { value: 'online', label: 'دفع إلكتروني' },
-       { value: 'tabby', label: 'تابي' },
-       { value: 'tamara', label: 'تمارا' },
-     ]}
-     ariaLabel="طريقة الدفع"
-     portal
-   />
-   </div>
-   </div>
-   <div className="px-5 pb-5 pt-2 flex gap-3">
-   <button onClick={handleNewToProgressConfirmEdit} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {newProgressSubmitting ? <><FaSpinner className="animate-spin" /> جاري التعديل...</> : 'تأكيد التعديل'}
-   </button>
-   <button onClick={() => setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 1 } : null)} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
-   رجوع
-   </button>
-   </div>
-   </>
-   )}
-
-   {invoiceStatusPrompt.step === 2 && invoiceStatusPrompt.mode !== 'new_to_progress' && (
-   <>
-   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3]">
-   <h3 className="text-base font-bold text-[#B45309] flex items-center gap-2">
+   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
+   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
    <FaExclamationTriangle className="text-[#D97706] text-sm" />
-   تأكيد استلام الدفع
+   تأكيد استلام المبلغ المتبقي
    </h3>
+   <button onClick={closeInvoiceRemainingPrompt} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
+   <FaTimes className="text-sm" />
+   </button>
    </div>
    <div className="px-5 py-5 space-y-4">
-   <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 text-center">
-   <p className="text-sm font-bold text-[#92400E]">هل أنت متأكد من استلام المبلغ المتبقي؟</p>
-   <p className="text-lg font-black text-[#B45309] mt-2">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</p>
+   <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 space-y-2">
+   <div className="flex justify-between text-sm">
+   <span className="text-[#62666D] font-bold">الإجمالي:</span>
+   <span className="font-black text-[#111214]">{invoiceStatusPrompt.total.toLocaleString()} ر.س</span>
+   </div>
+   <div className="flex justify-between text-sm">
+   <span className="text-[#62666D] font-bold">المدفوع:</span>
+   <span className="font-black text-[#059669]">{invoiceStatusPrompt.paid.toLocaleString()} ر.س</span>
+   </div>
+   <div className="border-t border-[#FDE68A] pt-2 flex justify-between text-sm">
+   <span className="text-[#D97706] font-bold">المتبقي:</span>
+   <span className="font-black text-[#D97706]">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</span>
+   </div>
+   </div>
+   <div className="bg-[#F7F7F5] rounded-xl p-3 text-center">
+   <p className="text-sm font-bold text-[#4B4F55]">هل أنت متأكد من استلام المبلغ المتبقي؟</p>
+   <p className="text-xs text-[#62666D] mt-1">سيظهر اختيار الضمان بعد التأكيد، ثم تُسجّل الدفعة مع تثبيت الحالة.</p>
    </div>
    <div className="space-y-2">
    <label className="text-xs font-bold text-[#62666D]">طريقة استلام المبلغ المتبقي</label>
@@ -3041,84 +2843,14 @@ return (
    />
    </div>
    </div>
-   <div className="px-5 pb-5 pt-2 flex gap-3">
-   <button onClick={handleInvoiceStatusConfirmPayment} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري...</> : 'تأكيد استلام الدفعة والإكمال'}
-   </button>
-   <button onClick={() => setInvoiceStatusPrompt(null)} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
-   إلغاء
-   </button>
-   </div>
-   </>
-   )}
-
-   {invoiceStatusPrompt.step === 3 && (
-   <>
-   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
-   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
-   <FaCheckCircle className="text-[#059669] text-sm" />
-   إكمال الحجز
-   </h3>
-   <button onClick={() => setInvoiceStatusPrompt(null)} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
-   <FaTimes className="text-sm" />
-   </button>
-   </div>
-   <div className="px-5 py-5 space-y-4">
-   <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl p-3 text-center">
-   <span className="text-[#059669] text-sm font-bold">تم استلام المبلغ المتبقي بنجاح</span>
-   </div>
-   <p className="text-sm text-[#4B4F55] font-semibold">اختر مدة الضمان (يبدأ من تاريخ الإكمال):</p>
-   <div className="space-y-2.5">
-   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
-   <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
-   يوجد ضمان
-   </label>
-   {!completeNoWarranty && (
-   <div className="flex items-center gap-3 ps-7">
-   <span className="text-xs font-bold text-[#62666D]">المدة:</span>
-   <div className="flex-1 relative" data-complete-years-menu>
-   <button
-   type="button"
-   onClick={() => setCompleteYearsOpen(v => !v)}
-   className="w-full flex items-center justify-between gap-2 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2 text-sm font-bold text-[#111214] hover:border-[#059669] transition-all"
-   >
-   <span>{completeWarrantyYears === 1 ? 'سنة واحدة' : completeWarrantyYears === 2 ? 'سنتان' : `${completeWarrantyYears} سنوات`}</span>
-   <FaChevronDown className={`text-[#9CA1A6] text-[10px] transition-transform duration-200 ${completeYearsOpen ? 'rotate-180' : ''}`} />
-   </button>
-   {completeYearsOpen && (
-   <div className="absolute top-full left-0 right-0 z-30 mt-1.5 bg-white border border-[#E7E8EA] rounded-xl shadow-xl shadow-black/10 py-1 max-h-48 overflow-y-auto">
-   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(y => (
-   <button
-   key={y}
-   type="button"
-   onClick={() => { setCompleteWarrantyYears(y); setCompleteYearsOpen(false) }}
-   className={`w-full text-right px-3 py-2 text-sm font-bold transition-colors ${completeWarrantyYears === y ? 'text-[#059669] bg-[#ECFDF5]' : 'text-[#111214] hover:bg-[#F7F7F5]'}`}
-   >
-   {y === 1 ? 'سنة واحدة' : y === 2 ? 'سنتان' : `${y} سنوات`}
-   </button>
-   ))}
-   </div>
-   )}
-   </div>
-   </div>
-   )}
-   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
-   <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4"  autoComplete="off"/>
-   لا يوجد ضمان
-   </label>
-   </div>
-   </div>
    <div className="px-6 pb-6 pt-2 flex gap-3">
-   <button onClick={handleInvoiceStatusConfirmWarranty} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري الإكمال...</> : 'تأكيد الإكمال'}
+   <button onClick={confirmInvoiceRemainingPayment} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   تأكيد المتبقي والمتابعة للضمان
    </button>
-   <button onClick={() => setInvoiceStatusPrompt(null)} disabled={invoiceSubmitting} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
+   <button onClick={closeInvoiceRemainingPrompt} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
    إلغاء
    </button>
    </div>
-   </>
-   )}
-
    </div>
    </div>
    )}

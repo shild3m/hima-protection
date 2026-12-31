@@ -425,5 +425,14 @@ export async function recordRemainingPayment(
     newValues: { amount: remaining, payment_method: paymentMethod, new_status: 'paid' },
   })
 
-  return { success: true as const, data: { paid_amount: invoice.total, status: 'paid' } }
+  return {
+    success: true as const,
+    data: {
+      paid_amount: invoice.total,
+      status: 'paid',
+      payment_id: inserted.id,
+      previous_status: invoice.status,
+      previous_paid: invoice.paid_amount,
+    },
+  }
 }
