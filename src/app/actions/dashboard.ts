@@ -61,6 +61,11 @@ export interface RevenueChartData {
   values: number[]
   fullLabels?: string[]
   granularity?: 'day' | 'week' | 'month'
+  daily?: {
+    label: string
+    fullLabel: string
+    value: number
+  }[]
 }
 
 export interface BookingsChartData {
@@ -531,7 +536,13 @@ export async function getRevenueChartData(
       }
     }
 
-    return { success: true, data: { labels, values, fullLabels, granularity } }
+    const dailyDetails = entries.map((entry) => ({
+      label: arabicDay.format(entry.date),
+      fullLabel: arabicFullDay.format(entry.date),
+      value: entry.total,
+    }))
+
+    return { success: true, data: { labels, values, fullLabels, granularity, daily: dailyDetails } }
   } catch (e) {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }

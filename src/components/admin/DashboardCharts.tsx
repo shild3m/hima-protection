@@ -79,10 +79,14 @@ interface RevenueChartProps {
 }
 
 function RevenueAreaChart({ data }: RevenueChartProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [activeDayIndex, setActiveDayIndex] = useState<number | null>(null)
+  useEffect(() => { setActiveDayIndex(null) }, [data])
   const labels = data.labels || []
   const values = (data.values || []).map((value) => Number(value) || 0)
   const fullLabels = data.fullLabels || labels
+  const dailyDetails = data.daily && data.daily.length > 0
+    ? data.daily
+    : labels.map((label, index) => ({ label, fullLabel: fullLabels[index], value: values[index] || 0 }))
   const hasData = labels.length > 0
   const total = values.reduce((sum, value) => sum + value, 0)
   const average = values.length > 0 ? total / values.length : 0
@@ -117,6 +121,22 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
   }))
   const labelStep = Math.max(1, Math.ceil(labels.length / 6))
   const granularityLabel = data.granularity === 'month' ? 'شهري' : data.granularity === 'week' ? 'أسبوعي' : 'يومي'
+  const activeDay = activeDayIndex !== null ? dailyDetails[activeDayIndex] : null
+  const activePointIndex = activeDayIndex === null || points.length === 0
+    ? null
+    : Math.min(points.length - 1, Math.round((activeDayIndex / Math.max(1, dailyDetails.length - 1)) * (points.length - 1)))
+  const activeX = activeDayIndex === null
+    ? null
+    : padding.left + (activeDayIndex / Math.max(1, dailyDetails.length - 1)) * chartWidth
+
+  const updateHoveredDay = (clientX: number, element: HTMLDivElement) => {
+    if (dailyDetails.length === 0) return
+    const rect = element.getBoundingClientRect()
+    const relativeX = ((clientX - rect.left) / rect.width) * width
+    const ratio = (relativeX - padding.left) / chartWidth
+    const nextIndex = Math.max(0, Math.min(dailyDetails.length - 1, Math.round(ratio * (dailyDetails.length - 1))))
+    setActiveDayIndex(nextIndex)
+  }
 
   return (
     <div className="card-light p-5 sm:p-6 lg:col-span-2 relative overflow-hidden">
@@ -162,11 +182,23 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
         <EmptyChart />
       ) : (
         <>
-          <div className="relative" onMouseLeave={() => setActiveIndex(null)}>
-            {activeIndex !== null && (
-              <div className="absolute top-0 left-0 z-10 rounded-xl bg-[#111214] text-white px-3 py-2 shadow-xl pointer-events-none">
-                <p className="text-[10px] font-bold text-white/70">{fullLabels[activeIndex]}</p>
-                <p className="text-sm font-black mt-0.5">{formatMoney(values[activeIndex])}</p>
+          <div
+            className="relative cursor-crosshair"
+            onMouseMove={(event) => updateHoveredDay(event.clientX, event.currentTarget)}
+            onMouseLeave={() => setActiveDayIndex(null)}
+            onTouchMove={(event) => {
+              const touch = event.touches[0]
+              if (touch) updateHoveredDay(touch.clientX, event.currentTarget)
+            }}
+          >
+            {activeDay && activeX !== null && (
+              <div
+                className="absolute top-0 z-10 rounded-xl bg-[#111214] text-white px-3 py-2 shadow-xl pointer-events-none"
+                style={{ left: `${Math.min(68, Math.max(0, (activeX / width) * 100 - 12))}%` }}
+              >
+                <p className="text-[10px] font-bold text-white/70">الإيرادات اليومية</p>
+                <p className="text-[10px] font-bold text-white/70 mt-0.5">{activeDay.fullLabel}</p>
+                <p className="text-sm font-black mt-1">{formatMoney(activeDay.value)}</p>
               </div>
             )}
             <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible" role="img" aria-label="رسم الإيرادات خلال الفترة المختارة">
@@ -189,14 +221,14 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
               <path d={areaPath} fill="url(#revenueAreaGradient)" />
               <path d={linePath} fill="none" stroke="#C4121A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
 
-              {activeIndex !== null && points[activeIndex] && (
+              {activeX !== null && (
                 <line
-                  x1={points[activeIndex].x}
-                  x2={points[activeIndex].x}
+                  x1={activeX}
+                  x2={activeX}
                   y1={padding.top}
                   y2={bottom}
                   stroke="#C4121A"
-                  strokeOpacity="0.25"
+                  strokeOpacity="0.35"
                   strokeDasharray="4 4"
                 />
               )}
@@ -206,18 +238,10 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
                   <circle
                     cx={point.x}
                     cy={point.y}
-                    r={activeIndex === index ? 6 : index === bestIndex ? 5 : 3.5}
-                    fill={activeIndex === index || index === bestIndex ? '#C4121A' : '#FFFFFF'}
+                    r={activePointIndex === index ? 6 : index === bestIndex ? 5 : 3.5}
+                    fill={activePointIndex === index || index === bestIndex ? '#C4121A' : '#FFFFFF'}
                     stroke="#C4121A"
                     strokeWidth="2.5"
-                  />
-                  <rect
-                    x={point.x - chartWidth / Math.max(1, labels.length) / 2}
-                    y={padding.top}
-                    width={chartWidth / Math.max(1, labels.length)}
-                    height={chartHeight}
-                    fill="transparent"
-                    onMouseEnter={() => setActiveIndex(index)}
                   />
                   {index % labelStep === 0 && (
                     <text x={point.x} y={height - 10} textAnchor="middle" fontSize="10" fontWeight="700" fill="#9CA3AF">
@@ -229,13 +253,24 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
             </svg>
           </div>
           <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-[#F1F2F3]">
-            <p className="text-[11px] text-[#9CA3AF]">
-              أعلى فترة: <b className="text-[#4B4F55]">{bestIndex >= 0 ? fullLabels[bestIndex] : 'غير محددة'}</b>
-            </p>
-            <span className="text-[11px] font-bold text-[#059669] inline-flex items-center gap-1">
-              <FaArrowUp className="text-[10px]" />
-              {formatMoney(bestValue)}
-            </span>
+            {activeDay ? (
+              <>
+                <p className="text-[11px] text-[#9CA3AF]">
+                  إيرادات <b className="text-[#4B4F55]">{activeDay.fullLabel}</b>
+                </p>
+                <span className="text-[11px] font-black text-[#DC2626]">{formatMoney(activeDay.value)}</span>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] text-[#9CA3AF]">
+                  أعلى فترة: <b className="text-[#4B4F55]">{bestIndex >= 0 ? fullLabels[bestIndex] : 'غير محددة'}</b>
+                </p>
+                <span className="text-[11px] font-bold text-[#059669] inline-flex items-center gap-1">
+                  <FaArrowUp className="text-[10px]" />
+                  {formatMoney(bestValue)}
+                </span>
+              </>
+            )}
           </div>
         </>
       )}
