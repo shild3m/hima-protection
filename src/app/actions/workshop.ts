@@ -526,6 +526,60 @@ export async function getBookingWorkshopInfo(bookingId: string): Promise<{
 }
 
 // ============================================================
+// Center load for one booking's branch (used before a car enters service)
+// ============================================================
+export async function getCenterLoadForBooking(bookingId: string): Promise<{
+  success: boolean
+  data?: { occupiedNow: number; inProgressNow: number; capacity: number; branchName: string }
+  error?: string
+}> {
+  try {
+    const user = await requireUser('bookings:read')
+    if (!user) return { success: false, error: 'غير مصرح' }
+
+    const admin = getSupabaseAdmin()
+    const { data: booking } = await admin
+      .from('bookings')
+      .select('id, branch_id')
+      .eq('id', bookingId)
+      .maybeSingle()
+    if (!booking) return { success: false, error: 'الحجز غير موجود' }
+
+    const branchId = (booking as { branch_id: string | null }).branch_id
+    const scoped = branchScope(user)
+    // A branch user may only read their own branch's load.
+    if (scoped && branchId && scoped !== branchId) {
+      return { success: false, error: 'غير مصرح' }
+    }
+
+    const graceMinutes = await getLateGraceMinutes()
+    const capacity = await getWorkshopCapacity()
+    const rows = await fetchWorkshopRows(admin, branchId)
+    const now = Date.now()
+    const intervals = toIntervals(rows, bookingId, graceMinutes)
+    const occupiedNow = intervals.filter((i) => i.start <= now && now < i.end).length
+
+    let branchName = 'الفرع'
+    if (branchId) {
+      const { data: branchRow } = await admin.from('branches').select('name').eq('id', branchId).maybeSingle()
+      branchName = (branchRow as { name?: string } | null)?.name || branchName
+    }
+
+    return {
+      success: true,
+      data: {
+        occupiedNow,
+        inProgressNow: inProgressNow(intervals, now),
+        capacity,
+        branchName,
+      },
+    }
+  } catch {
+    return { success: false, error: 'حدث خطأ غير متوقع' }
+  }
+}
+
+// ============================================================
 // Workshop settings (editable from الإعدادات → إعدادات المركز)
 // ============================================================
 export async function getWorkshopSettings(): Promise<{

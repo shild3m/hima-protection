@@ -240,6 +240,8 @@ export default function BookingsManager({ initialBookings, initialPagination, in
  const [loadingDetail, setLoadingDetail] = useState(false)
 const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [completePrompt, setCompletePrompt] = useState<{ bookingId: string } | null>(null)
+ const [capacityConfirm, setCapacityConfirm] = useState<{ bookingId: string; occupiedNow: number; capacity: number; branchName: string } | null>(null)
+ const capacityConfirmedRef = useRef<string | null>(null)
  const [appointmentPrompt, setAppointmentPrompt] = useState<{
    bookingId: string
    mode: 'contacted' | 'edit'
@@ -514,6 +516,30 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
 
   const handleStatusUpdate = async (bookingId: string, newStatus: string): Promise<boolean> => {
   const booking = bookings.find(b => b.id === bookingId)
+
+  // Entering service while the center is full → ask the manager first (same
+  // idea as the appointment override: allowed, but explicitly confirmed).
+  if (newStatus === 'in_progress') {
+    if (capacityConfirmedRef.current === bookingId) {
+      capacityConfirmedRef.current = null
+    } else {
+      try {
+        const { getCenterLoadForBooking } = await import('@/app/actions/workshop')
+        const load = await getCenterLoadForBooking(bookingId)
+        if (load.success && load.data && load.data.occupiedNow >= load.data.capacity) {
+          setCapacityConfirm({
+            bookingId,
+            occupiedNow: load.data.occupiedNow,
+            capacity: load.data.capacity,
+            branchName: load.data.branchName,
+          })
+          return true
+        }
+      } catch {
+        // never block the flow because of a failed load check
+      }
+    }
+  }
 
   // No car registered yet → confirm/complete partner vehicle data first,
   // then continue the same flow for in_progress or completed.
@@ -1146,7 +1172,7 @@ const statusIcon = (status: string) => {
 const anyPopupOpen = Boolean(
   viewingBooking || showCreateForm || deleteTarget || bulkDeleteOpen ||
   invoiceView.data || vehiclePrompt || completePrompt || paymentPrompt ||
-  unpaidPrompt || invoiceStatusPrompt || appointmentPrompt,
+  unpaidPrompt || invoiceStatusPrompt || appointmentPrompt || capacityConfirm,
 )
 
 // Errors shown while a popup is open must not linger on the page afterwards.
@@ -2596,6 +2622,51 @@ return (
       } : undefined}
       onClose={() => setAppointmentPrompt(null)}
     />
+  )}
+
+  {/* Center-full confirmation before a car enters service */}
+  {capacityConfirm && (
+    <div className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => setCapacityConfirm(null)}>
+      <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="تأكيد إدخال سيارة والمركز ممتلئ">
+        <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FECACA] flex items-center justify-center text-[#DC2626] shrink-0">
+            <FaExclamationTriangle />
+          </span>
+          <div>
+            <h3 className="text-[#111214] font-black text-base leading-tight">المركز ممتلئ</h3>
+            <p className="text-[#62666D] text-xs mt-0.5">{capacityConfirm.branchName}</p>
+          </div>
+        </div>
+        <div className="px-5 py-4">
+          <p className="text-[#111214] text-sm leading-relaxed">
+            المركز ممتلئ حالياً <b className="text-[#DC2626]">({capacityConfirm.occupiedNow} / {capacityConfirm.capacity})</b> —
+            هل أنت متأكد من إدخال سيارة إضافية؟
+          </p>
+          <p className="text-[#62666D] text-xs mt-2">سيظهر العدد باللوحة كتجاوز للطاقة.</p>
+        </div>
+        <div className="px-5 py-4 bg-[#FBFBFA] border-t border-[#F1F2F3] flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setCapacityConfirm(null)}
+            className="px-4 py-2.5 rounded-xl border border-[#E7E8EA] bg-white text-[#62666D] hover:bg-[#F7F7F5] text-sm font-bold transition-colors"
+          >
+            إلغاء
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const id = capacityConfirm.bookingId
+              capacityConfirmedRef.current = id
+              setCapacityConfirm(null)
+              handleStatusUpdate(id, 'in_progress')
+            }}
+            className="px-4 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-bold transition-colors"
+          >
+            موافق، أدخلها
+          </button>
+        </div>
+      </div>
+    </div>
   )}
 
 {completePrompt && (
