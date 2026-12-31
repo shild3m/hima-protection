@@ -7,7 +7,7 @@ export default async function AdminAuditLogsPage() {
   const user = await requireAuth()
 
   const canRead = user.permissions.includes('audit_logs:read')
-  const logsResult = canRead ? await getAuditLogs(undefined, 1) : null
+  const logsResult = canRead ? await getAuditLogs(undefined, 1, 8) : null
 
   return (
     <AdminPageGuard resource="audit_logs" action="read">

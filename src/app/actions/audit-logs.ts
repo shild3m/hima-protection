@@ -26,7 +26,7 @@ export async function getAuditLogs(
     const branchId = branchScope(user)
     let query = admin
       .from('audit_logs')
-      .select('id, user_id, action, resource_type, resource_id, ip_address, old_values, new_values, created_at', { count: 'exact' })
+      .select('id, user_id, branch_id, action, resource_type, resource_id, ip_address, old_values, new_values, created_at', { count: 'exact' })
     if (branchId) query = query.eq('branch_id', branchId)
 
     if (kind && kind !== 'other') {
@@ -57,7 +57,7 @@ export async function getAuditLogs(
     const rows = data || []
     const userIds = Array.from(new Set(rows.map((r) => r.user_id).filter(Boolean)))
 
-    let nameById: Record<string, string> = {}
+    const nameById: Record<string, string> = {}
     if (userIds.length > 0) {
       const [byStaffId, byAuthId] = await Promise.all([
         admin
@@ -94,7 +94,7 @@ export async function getAuditLogs(
       collectMaterialIds(row.new_values)
     }
 
-    let materialNames: Record<string, string> = {}
+    const materialNames: Record<string, string> = {}
     if (materialIds.size > 0) {
       const { data: materialRows } = await admin
         .from('materials')
@@ -103,11 +103,75 @@ export async function getAuditLogs(
       for (const material of materialRows || []) materialNames[material.id] = material.name
     }
 
-    const enriched = rows.map((r) => ({
-      ...r,
-      user_name: nameById[r.user_id] || null,
-      material_names: materialNames,
-    }))
+    const branchIds = new Set<string>()
+    const branchIdsByRow = rows.map((row) => {
+      const ids = new Set<string>()
+      const addBranchId = (value: unknown) => {
+        if (typeof value === 'string' && value.trim()) ids.add(value.trim())
+      }
+      addBranchId(row.branch_id)
+      const collectBranchIds = (value: unknown) => {
+        if (!value || typeof value !== 'object') return
+        if (Array.isArray(value)) {
+          value.forEach(collectBranchIds)
+          return
+        }
+        for (const [key, nested] of Object.entries(value)) {
+          if (key === 'branch_id') addBranchId(nested)
+          collectBranchIds(nested)
+        }
+      }
+      collectBranchIds(row.old_values)
+      collectBranchIds(row.new_values)
+      ids.forEach((id) => branchIds.add(id))
+      return ids
+    })
+
+    const branchNames: Record<string, string> = {}
+    const permittedBranchIds = branchId
+      ? Array.from(branchIds).filter((id) => id === branchId)
+      : Array.from(branchIds)
+    if (permittedBranchIds.length > 0) {
+      let branchQuery = admin
+        .from('branches')
+        .select('id, name')
+        .in('id', permittedBranchIds)
+      if (branchId) branchQuery = branchQuery.eq('id', branchId)
+      const { data: branchRows, error: branchError } = await branchQuery
+      if (branchError) console.error('Get audit log branches error:', branchError)
+      for (const branch of branchRows || []) {
+        if (typeof branch.name === 'string' && branch.name.trim()) {
+          branchNames[branch.id] = branch.name.trim()
+        }
+      }
+    }
+
+    const branchIdFromValues = (values: Record<string, unknown> | null) => {
+      const value = values?.branch_id
+      return typeof value === 'string' && value.trim() ? value.trim() : null
+    }
+    const enriched = rows.map((r, index) => {
+      const rowBranchId = typeof r.branch_id === 'string' && r.branch_id.trim() ? r.branch_id.trim() : null
+      const resolvedBranchId = rowBranchId
+        ?? branchIdFromValues(r.new_values)
+        ?? branchIdFromValues(r.old_values)
+        ?? r.branch_id
+      const branchNamesForRow: Record<string, string> = {}
+      for (const id of branchIdsByRow[index]) {
+        if (branchNames[id]) branchNamesForRow[id] = branchNames[id]
+      }
+      if (typeof resolvedBranchId === 'string' && branchNames[resolvedBranchId]) {
+        branchNamesForRow[resolvedBranchId] = branchNames[resolvedBranchId]
+      }
+      return {
+        ...r,
+        user_name: nameById[r.user_id] || null,
+        material_names: materialNames,
+        branch_id: resolvedBranchId,
+        branch_name: typeof resolvedBranchId === 'string' ? branchNames[resolvedBranchId] || null : null,
+        branch_names: branchNamesForRow,
+      }
+    })
 
     return {
       success: true,

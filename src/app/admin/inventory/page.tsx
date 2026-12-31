@@ -24,6 +24,7 @@ export default async function AdminInventoryPage() {
         initialMaterials={materialsResult?.success ? materialsResult.data : undefined}
         initialAvailability={availabilityResult?.success ? availabilityResult.data : undefined}
         initialLatestMovements={latestResult?.success ? latestResult.data : undefined}
+        initialBranches={availabilityResult?.success && 'branches' in availabilityResult ? availabilityResult.branches : undefined}
       />
     </AdminPageGuard>
   )

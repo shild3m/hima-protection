@@ -35,17 +35,44 @@ function validatePageSize(value: unknown): number {
 
 const AdjustmentSchema = z.object({
   material_id: z.string().uuid('معرف المادة غير صحيح'),
+  branch_id: z.string().uuid('الفرع غير صحيح').optional().nullable(),
   quantity: z.number().positive('الكمية يجب أن تكون أكبر من صفر'),
   direction: z.enum(['in', 'out'], { message: 'الاتجاه يجب أن يكون صادر أو وارد' }),
   deduct_reason: z.enum(['internal_expense', 'inventory_correction']).optional().nullable(),
   notes: z.string().max(1000).optional().nullable(),
 })
 
+async function resolveStockActionBranch(
+  user: Awaited<ReturnType<typeof requireAuth>>,
+  requestedBranchId?: string | null,
+): Promise<
+  | { success: true; branchId: string | null; branchName: string | null; isSuperAdmin: boolean }
+  | { success: false; error: string }
+> {
+  const isSuperAdmin = user.role_name === 'super_admin'
+  if (!isSuperAdmin) {
+    return { success: true, branchId: branchScope(user), branchName: null, isSuperAdmin: false }
+  }
+  if (!requestedBranchId) return { success: false, error: 'اختر الفرع أولاً' }
+
+  const admin = getSupabaseAdmin()
+  const { data: branch } = await admin
+    .from('branches')
+    .select('id, name')
+    .eq('id', requestedBranchId)
+    .eq('is_active', true)
+    .maybeSingle()
+  if (!branch) return { success: false, error: 'الفرع غير موجود أو غير مفعّل' }
+
+  return { success: true, branchId: branch.id, branchName: branch.name, isSuperAdmin: true }
+}
+
 export async function getStockMovements(
   materialId?: string,
   type?: string,
   page?: number,
   pageSize?: number,
+  selectedBranchId?: string,
 ) {
   const user = await requireAuth()
   if (!user.permissions.includes('inventory:read')) {
@@ -56,7 +83,11 @@ export async function getStockMovements(
   const size = validatePageSize(pageSize)
   const from = (currentPage - 1) * size
   const to = from + size - 1
-  const branchId = branchScope(user)
+  const ownBranchId = branchScope(user)
+  const requestedBranchId = user.role_name === 'super_admin' && selectedBranchId && z.string().uuid().safeParse(selectedBranchId).success
+    ? selectedBranchId
+    : null
+  const branchId = ownBranchId || requestedBranchId
 
   try {
     const supabase = await createClient()
@@ -96,17 +127,34 @@ export async function getStockMovements(
       return { success: false as const, error: 'تعذر عرض حركات المخزون، يرجى المحاولة مرة أخرى' }
     }
 
-    // The embedded material carries the shared total; show the branch balance.
-    if (branchId && data && data.length) {
-      const ids = Array.from(new Set(data.map((r: { material_id?: string }) => r.material_id).filter(Boolean)))
+    type MovementRow = {
+      material_id: string
+      branch_id: string | null
+      branch_name: string | null
+      material?: { current_stock: number } | null
+      [key: string]: unknown
+    }
+    const rows = (data || []) as unknown as MovementRow[]
+    const branchIds = Array.from(new Set(rows.map(row => row.branch_id).filter((id): id is string => Boolean(id))))
+    const branchNames = new Map<string, string>()
+    if (branchIds.length) {
+      const admin = getSupabaseAdmin()
+      const { data: branches } = await admin.from('branches').select('id, name').in('id', branchIds)
+      for (const branch of branches || []) branchNames.set(branch.id, branch.name)
+    }
+    for (const row of rows) row.branch_name = row.branch_id ? branchNames.get(row.branch_id) || null : null
+
+    // The embedded material carries the shared total; show the selected branch balance.
+    if (branchId && rows.length) {
+      const ids = Array.from(new Set(rows.map(row => row.material_id).filter(Boolean)))
       if (ids.length) {
         const { data: stocks } = await supabase
           .from('material_stocks')
           .select('material_id, current_stock')
           .eq('branch_id', branchId)
-          .in('material_id', ids as string[])
+          .in('material_id', ids)
         const map = new Map((stocks || []).map(s => [s.material_id, s.current_stock]))
-        for (const row of data as { material_id: string; material?: { current_stock: number } | null }[]) {
+        for (const row of rows) {
           if (row.material && map.has(row.material_id)) row.material.current_stock = map.get(row.material_id)!
         }
       }
@@ -114,7 +162,7 @@ export async function getStockMovements(
 
     return {
       success: true as const,
-      data: data || [],
+      data: rows,
       pagination: {
         page: currentPage,
         pageSize: size,
@@ -137,7 +185,7 @@ export async function getLatestStockMovements() {
     const supabase = await createClient()
     let query = supabase
       .from('inventory_transactions')
-      .select('id, material_id, quantity, type, notes, created_at')
+      .select('id, material_id, branch_id, quantity, type, notes, created_at')
       .order('created_at', { ascending: false })
       .limit(1000)
 
@@ -151,18 +199,32 @@ export async function getLatestStockMovements() {
       return { success: false as const, error: 'تعذر عرض حركات المخزون، يرجى المحاولة مرة أخرى' }
     }
 
-    // PostgREST has no DISTINCT ON, so keep the first (newest) row per material
-    // from a bounded recent window. The per-material history stays authoritative.
-    const latest: Record<string, {
+    type LatestRow = {
       id: string
       material_id: string
+      branch_id: string | null
       quantity: number
       type: string
       notes: string | null
       created_at: string
-    }> = {}
-    for (const row of data || []) {
-      if (!latest[row.material_id]) latest[row.material_id] = row
+    }
+    const rows = (data || []) as LatestRow[]
+    const branchIds = Array.from(new Set(rows.map(row => row.branch_id).filter((id): id is string => Boolean(id))))
+    const branchNames = new Map<string, string>()
+    if (branchIds.length) {
+      const admin = getSupabaseAdmin()
+      const { data: branches } = await admin.from('branches').select('id, name').in('id', branchIds)
+      for (const branch of branches || []) branchNames.set(branch.id, branch.name)
+    }
+
+    // Keep both the material key (for a branch-scoped user) and a material+branch
+    // key, so every branch card can show its own latest movement.
+    const latest: Record<string, LatestRow & { branch_name: string | null }> = {}
+    for (const row of rows) {
+      const enriched = { ...row, branch_name: row.branch_id ? branchNames.get(row.branch_id) || null : null }
+      if (!latest[row.material_id]) latest[row.material_id] = enriched
+      const branchKey = `${row.material_id}|${row.branch_id || 'none'}`
+      if (!latest[branchKey]) latest[branchKey] = enriched
     }
 
     return { success: true as const, data: latest }
@@ -179,26 +241,35 @@ export async function adjustStock(input: z.infer<typeof AdjustmentSchema>) {
 
   try {
     const validated = AdjustmentSchema.parse(input)
+    const branchResult = await resolveStockActionBranch(user, validated.branch_id)
+    if (!branchResult.success) return { success: false as const, error: branchResult.error }
+    const targetBranchId = branchResult.branchId
     const supabase = await createClient()
 
-    const idempotencyKey = `adj_${validated.material_id}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+    const idempotencyKey = `adj_${validated.material_id}_${targetBranchId || 'own'}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
     let adjustmentNotes = validated.notes || null
     if (validated.direction === 'out') {
       const prefix = validated.deduct_reason === 'internal_expense' ? '[مصروف داخلي]' : '[تصحيح مخزون]'
       adjustmentNotes = validated.notes ? `${prefix} ${validated.notes}` : prefix
     }
 
-    const { data: result, error: rpcError } = await supabase.rpc('record_stock_adjustment', {
+    const rpcInput = {
       p_material_id: validated.material_id,
       p_quantity: validated.quantity,
       p_direction: validated.direction,
       p_notes: adjustmentNotes,
       p_idempotency_key: idempotencyKey,
-    })
+    }
+    const { data: result, error: rpcError } = branchResult.isSuperAdmin
+      ? await supabase.rpc('record_stock_adjustment_branch', { ...rpcInput, p_branch_id: targetBranchId! })
+      : await supabase.rpc('record_stock_adjustment', rpcInput)
 
     if (rpcError) {
       console.error('Adjust stock RPC error:', rpcError)
       const msg = rpcError.message || ''
+      if (msg.toLowerCase().includes('could not find the function')) {
+        return { success: false as const, error: 'ميزة اختيار الفرع تحتاج تحديث قاعدة البيانات' }
+      }
       if (msg.toLowerCase().includes('insufficient stock')) {
         const m = msg.match(/available:\s*([0-9.]+)\s*of\s*(.+)/i)
         if (m) {
@@ -374,7 +445,13 @@ export async function getInventoryAvailability() {
       return { success: false as const, error: 'تعذر عرض توفر المخزون' }
     }
 
-    return { success: true as const, data: data || [] }
+    const { data: ownBranch } = await admin
+      .from('branches')
+      .select('id, name')
+      .eq('id', branchId)
+      .maybeSingle()
+
+    return { success: true as const, data: data || [], branches: ownBranch ? [ownBranch] : [] }
   } catch {
     return { success: false as const, error: 'حدث خطأ غير متوقع' }
   }
@@ -382,6 +459,7 @@ export async function getInventoryAvailability() {
 
 const WasteSchema = z.object({
   material_id: z.string().uuid('معرف المادة غير صحيح'),
+  branch_id: z.string().uuid('الفرع غير صحيح').optional().nullable(),
   quantity: z.number().positive('الكمية يجب أن تكون أكبر من صفر'),
   notes: z.string().min(1, 'سبب الهدر مطلوب').max(1000),
 })
@@ -395,21 +473,29 @@ export async function recordWaste(input: z.infer<typeof WasteSchema>) {
 
   try {
     const validated = WasteSchema.parse(input)
+    const branchResult = await resolveStockActionBranch(user, validated.branch_id)
+    if (!branchResult.success) return { success: false as const, error: branchResult.error }
+    const targetBranchId = branchResult.branchId
     const supabase = await createClient()
 
-    const idempotencyKey = `waste_${validated.material_id}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
-
-    const { data: result, error: rpcError } = await supabase.rpc('record_stock_adjustment', {
+    const idempotencyKey = `waste_${validated.material_id}_${targetBranchId || 'own'}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+    const rpcInput = {
       p_material_id: validated.material_id,
       p_quantity: validated.quantity,
       p_direction: 'out',
       p_notes: `[مواد تالفة] ${validated.notes}`,
       p_idempotency_key: idempotencyKey,
-    })
+    }
+    const { data: result, error: rpcError } = branchResult.isSuperAdmin
+      ? await supabase.rpc('record_stock_adjustment_branch', { ...rpcInput, p_branch_id: targetBranchId! })
+      : await supabase.rpc('record_stock_adjustment', rpcInput)
 
     if (rpcError) {
       console.error('Record waste RPC error:', rpcError)
       let msg = rpcError.message || ''
+      if (msg.toLowerCase().includes('could not find the function')) {
+        return { success: false as const, error: 'ميزة اختيار الفرع تحتاج تحديث قاعدة البيانات' }
+      }
       if (msg.toLowerCase().includes('insufficient stock')) {
         const m = msg.match(/available:\s*([0-9.]+)\s*of\s*(.+)/i)
         if (m) msg = `المخزون غير كافي، المتاح ${m[1]} من ${m[2].trim()}`

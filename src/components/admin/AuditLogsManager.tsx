@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import PageHeader from '@/components/admin/PageHeader'
-import PageToolbar from '@/components/admin/PageToolbar'
 import SelectList from '@/components/ui/SelectList'
 import { ROLE_LABELS } from '@/lib/role-labels'
 import { getIconLabel } from '@/lib/service-icons'
@@ -18,14 +17,20 @@ import {
   FaClock,
   FaHashtag,
   FaListAlt,
+  FaBuilding,
 } from 'react-icons/fa'
 
 type AuditKind = 'create' | 'update' | 'delete' | 'status' | 'financial' | 'auth' | 'other'
+
+const AUDIT_PAGE_SIZE = 8
 
 interface AuditLog {
   id: string
   user_id: string
   user_name: string | null
+  branch_id: string | null
+  branch_name: string | null
+  branch_names: Record<string, string>
   action: string
   resource_type: string
   resource_id: string | null
@@ -298,6 +303,19 @@ function resourceLabel(type: string): string {
   return RESOURCE_LABELS[type] || 'عنصر مسجّل'
 }
 
+function branchIdValue(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function branchLabel(log: AuditLog): string {
+  if (typeof log.branch_name === 'string' && log.branch_name.trim()) return log.branch_name
+  const branchId = branchIdValue(log.branch_id)
+    ?? branchIdValue(log.new_values?.branch_id)
+    ?? branchIdValue(log.old_values?.branch_id)
+  if (branchId) return log.branch_names?.[branchId] || 'الفرع غير متاح'
+  return log.branch_id === null ? 'بدون فرع' : 'الفرع غير محدد'
+}
+
 const RESOURCE_EVENT_NAMES: Record<string, string> = {
   audit_logs: 'سجل التدقيق',
   bookings: 'الحجز',
@@ -448,7 +466,17 @@ function formatDateTime(value: string): string {
   }
 }
 
-function formatValue(v: unknown, key?: string, materialNames?: Record<string, string>): string {
+function formatValue(
+  v: unknown,
+  key?: string,
+  materialNames?: Record<string, string>,
+  branchNames?: Record<string, string>,
+): string {
+  if (key === 'branch_id') {
+    if (v === null) return 'بدون فرع'
+    const branchId = branchIdValue(v)
+    return branchId ? branchNames?.[branchId] || 'الفرع غير متاح' : 'الفرع غير محدد'
+  }
   if (v === null || v === undefined || v === '') return 'فارغ'
   if (typeof v === 'boolean') return v ? 'نعم' : 'لا'
   if (typeof v === 'string') {
@@ -477,10 +505,10 @@ function formatValue(v: unknown, key?: string, materialNames?: Record<string, st
     return v
   }
   if (typeof v === 'number') return String(v)
-  if (Array.isArray(v)) return v.length === 0 ? 'فارغ' : v.map((item) => formatValue(item, key, materialNames)).join('، ')
+  if (Array.isArray(v)) return v.length === 0 ? 'فارغ' : v.map((item) => formatValue(item, key, materialNames, branchNames)).join('، ')
   if (typeof v === 'object') {
     return Object.entries(v as Record<string, unknown>)
-      .map(([nestedKey, nestedValue]) => `${detailFieldLabel(nestedKey, nestedValue)}: ${formatValue(nestedValue, nestedKey, materialNames)}`)
+      .map(([nestedKey, nestedValue]) => `${detailFieldLabel(nestedKey, nestedValue)}: ${formatValue(nestedValue, nestedKey, materialNames, branchNames)}`)
       .join('، ')
   }
   return String(v)
@@ -504,13 +532,14 @@ function diffEntries(
   oldV: Record<string, unknown> | null,
   newV: Record<string, unknown> | null,
   materialNames?: Record<string, string>,
+  branchNames?: Record<string, string>,
 ) {
   const keys = Array.from(new Set([...(oldV ? Object.keys(oldV) : []), ...(newV ? Object.keys(newV) : [])]))
   const rows: { key: string; label: string; before: string; after: string; changed: boolean }[] = []
   for (const key of keys) {
     if (key === 'id' || key === 'created_at' || key === 'updated_at' || key === 'icon_key') continue
-    const before = oldV && key in oldV ? formatValue(oldV[key], key, materialNames) : ''
-    const after = newV && key in newV ? formatValue(newV[key], key, materialNames) : ''
+    const before = oldV && key in oldV ? formatValue(oldV[key], key, materialNames, branchNames) : ''
+    const after = newV && key in newV ? formatValue(newV[key], key, materialNames, branchNames) : ''
     const changed = JSON.stringify(oldV?.[key]) !== JSON.stringify(newV?.[key])
     rows.push({ key, label: detailFieldLabel(key, newV?.[key] ?? oldV?.[key]), before, after, changed })
   }
@@ -523,21 +552,21 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
   initialTotal?: number
 } = {}) {
   const skipInitialFetch = useRef(initialLogs !== undefined)
-  const [logs, setLogs] = useState<AuditLog[]>(initialLogs ?? [])
+  const [logs, setLogs] = useState<AuditLog[]>(initialLogs ? initialLogs.slice(0, AUDIT_PAGE_SIZE) : [])
   const [loading, setLoading] = useState(initialLogs === undefined)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [kind, setKind] = useState<AuditKind | ''>('')
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(initialTotal ?? 0)
-  const [pageSize] = useState(20)
+  const [pageSize] = useState(AUDIT_PAGE_SIZE)
   const [detail, setDetail] = useState<AuditLog | null>(null)
 
   const loadLogs = useCallback(async (p: number) => {
     setLoading(true)
     try {
       const { getAuditLogs } = await import('@/app/actions/audit-logs')
-      // When searching, fetch a larger window so Arabic label/name filtering works.
+      // When searching, fetch a larger window so Arabic labels and branch names can be filtered.
       const useClientSearch = debouncedSearch.trim().length > 0
       const result = await getAuditLogs(undefined, useClientSearch ? 1 : p, useClientSearch ? 200 : pageSize, kind)
       if (result.success) {
@@ -575,6 +604,9 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
         resourceLabel(log.resource_type),
         log.resource_type,
         log.user_name || '',
+        log.branch_name || '',
+        branchLabel(log),
+        ...Object.values(log.branch_names || {}),
         log.resource_id || '',
         log.ip_address || '',
       ].join(' ').toLowerCase()
@@ -636,140 +668,139 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
             })
           }
         })
-        return result
+        const branchRows = diffEntries(
+          detail.old_values,
+          detail.new_values,
+          detail.material_names,
+          detail.branch_names,
+        ).filter((row) => row.key === 'branch_id')
+        return [...result, ...branchRows]
       }
     }
-    return diffEntries(detail.old_values, detail.new_values, detail.material_names)
+    return diffEntries(detail.old_values, detail.new_values, detail.material_names, detail.branch_names)
   }, [detail])
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="w-full max-w-[720px] mx-auto space-y-2.5">
       <PageHeader
-        breadcrumb="الرئيسية › سجل التدقيق"
         title="سجل التدقيق"
-        description="سجل العمليات التي تمت على النظام مع اسم المستخدم والتفاصيل"
-        icon={<FaClipboardCheck className="text-white text-lg" />} />
+        description="العمليات المسجلة في كل الفروع"
+        icon={<FaClipboardCheck className="text-white text-lg" />}
+        compact />
 
-      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-2xl overflow-hidden">
-        <PageToolbar
-          flush
-          count={shownCount}
-          countLabel="سجل"
-          onClear={() => { setSearch(''); setKind(''); setPage(1) }}
-        >
-          <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="relative sm:col-span-2">
-              <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
-              <input
-                type="text"
-                placeholder="ابحث باسم الإجراء أو المستخدم أو العنصر..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-white border border-[#E7E8EA] shadow-sm rounded-xl py-2.5 pr-10 pl-4 text-[#111214] text-sm placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
-               autoComplete="off"/>
+      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl overflow-hidden">
+        <div className="px-3 sm:px-4 py-3 border-b border-[#E7E8EA]">
+          <div className="flex flex-col md:flex-row md:items-center gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_176px] gap-2 flex-1 min-w-0">
+              <div className="relative min-w-0">
+                <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-xs" />
+                <input
+                  type="text"
+                  placeholder="ابحث باسم الفرع أو الإجراء أو المستخدم..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full h-10 bg-white border border-[#E7E8EA] shadow-sm rounded-lg pr-9 pl-3 text-[#111214] text-xs placeholder-slate-500 focus:outline-none focus:border-[#DC2626]"
+                  autoComplete="off"/>
+              </div>
+              <SelectList
+                value={kind}
+                onChange={(v) => { setKind(v as AuditKind | ''); setPage(1) }}
+                options={[
+                  { value: '', label: 'كل العمليات' },
+                  { value: 'create', label: 'إضافة' },
+                  { value: 'update', label: 'تعديل' },
+                  { value: 'delete', label: 'حذف' },
+                  { value: 'status', label: 'تغيير حالة' },
+                  { value: 'financial', label: 'مالي (فواتير / دفعات)' },
+                  { value: 'auth', label: 'كلمات المرور والصلاحيات' },
+                  { value: 'other', label: 'عمليات أخرى' },
+                ]}
+              />
             </div>
-            <SelectList
-              value={kind}
-              onChange={(v) => { setKind(v as AuditKind | ''); setPage(1) }}
-              options={[
-                { value: '', label: 'كل العمليات' },
-                { value: 'create', label: 'إضافة' },
-                { value: 'update', label: 'تعديل' },
-                { value: 'delete', label: 'حذف' },
-                { value: 'status', label: 'تغيير حالة' },
-                { value: 'financial', label: 'مالي (فواتير / دفعات)' },
-                { value: 'auth', label: 'كلمات المرور والصلاحيات' },
-                { value: 'other', label: 'عمليات أخرى' },
-              ]}
-            />
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => { setSearch(''); setKind(''); setPage(1) }}
+                className="h-10 px-3 rounded-lg text-xs font-bold text-[#62666D] border border-[#E7E8EA] bg-white hover:bg-[#F7F7F5] hover:text-[#111214] transition-all"
+              >
+                مسح الفلاتر
+              </button>
+              <span className="inline-flex items-center gap-1 h-10 px-3 rounded-lg bg-[#FAFAF9] border border-[#ECEDEC] text-xs font-bold text-[#62666D] whitespace-nowrap">
+                <span className="font-black text-[#111214]">{shownCount}</span> سجل
+              </span>
+            </div>
           </div>
-        </PageToolbar>
+        </div>
 
         {loading ? (
-          <div className="p-12 text-center">
-            <FaSpinner className="animate-spin text-[#DC2626] text-2xl mx-auto mb-2" />
-            <p className="text-[#62666D] text-sm">جاري التحميل...</p>
+          <div className="px-4 py-6 flex items-center justify-center gap-2">
+            <FaSpinner className="animate-spin text-[#DC2626] text-sm" />
+            <p className="text-[#62666D] text-xs font-bold">جاري التحميل...</p>
           </div>
         ) : visible.length === 0 ? (
-          <div className="p-12 text-center">
-            <FaBoxOpen className="text-[#62666D] text-3xl mx-auto mb-2" />
-            <p className="text-[#62666D] text-sm">لا توجد سجلات</p>
+          <div className="px-4 py-6 text-center">
+            <FaBoxOpen className="text-[#62666D] text-xl mx-auto mb-2" />
+            <p className="text-[#62666D] text-xs font-bold">لا توجد سجلات</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-[#991B1B] border-b border-[#991B1B]">
-                  <th className="text-right px-4 py-3 text-white font-bold text-xs">الإجراء</th>
-                  <th className="text-right px-4 py-3 text-white font-bold text-xs">العنصر</th>
-                  <th className="text-right px-4 py-3 text-white font-bold text-xs">المستخدم</th>
-                  <th className="text-right px-4 py-3 text-white font-bold text-xs">الوقت</th>
-                  <th className="text-right px-4 py-3 text-white font-bold text-xs">التفاصيل</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((log) => {
-                  const k = kindOf(log.action)
-                  const hasDetails = !!(log.old_values || log.new_values)
-                  return (
-                    <tr key={log.id} className="border-b border-[#E7E8EA] hover:bg-[#F1F2F3]">
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold ${badgeClass(k)}`}>
-                          {eventLabel(log)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="text-[#111214] text-xs font-bold">{resourceLabel(log.resource_type)}</p>
+          <ul className="divide-y divide-[#E7E8EA]" aria-label="سجل العمليات">
+            {visible.map((log) => {
+              const k = kindOf(log.action)
+              const hasDetails = !!(log.old_values || log.new_values)
+              const branchName = branchLabel(log)
+              return (
+                <li key={log.id} className="px-3 sm:px-4 py-2.5 transition-colors hover:bg-[#FBFBFA]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className={`inline-flex max-w-full items-center rounded-md border px-2 py-1 text-[11px] font-bold leading-relaxed ${badgeClass(k)}`}>
+                        <span className="min-w-0 break-words">{eventLabel(log)}</span>
+                      </span>
+                      <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#E7E8EA] bg-[#F7F7F5] px-2 py-1 text-[11px] font-bold leading-relaxed text-[#111214]">
+                        <FaBuilding className="shrink-0 text-[11px] text-[#DC2626]" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{branchName}</span>
+                      </span>
+                    </div>
+                    {hasDetails ? (
+                      <button
+                        type="button"
+                        onClick={() => setDetail(log)}
+                        className="inline-flex min-h-10 md:min-h-8 items-center justify-center gap-1.5 rounded-lg bg-[#F7F7F5] px-2.5 py-1 text-[11px] font-bold text-[#62666D] transition-colors hover:bg-[#FEE2E2] hover:text-[#DC2626]"
+                        aria-label={`عرض تفاصيل ${eventLabel(log)}`}
+                      >
+                        <FaEye className="shrink-0 text-xs" aria-hidden="true" />
+                        التفاصيل
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-[#9A9DA3]">لا توجد تفاصيل</span>
+                    )}
+                  </div>
+
+                  <div className="mt-1.5 flex flex-col gap-1 text-[11px] leading-normal sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+                      <span className="min-w-0 break-words text-[#62666D]">
+                        <b className="text-[#111214]">العنصر:</b> {resourceLabel(log.resource_type)}
                         {log.resource_id && (
-                          <p className="text-[#9A9DA3] text-[10px] font-mono mt-0.5" dir="ltr" title={log.resource_id}>
-                            {log.resource_id.length > 18 ? log.resource_id.substring(0, 8) + '...' : log.resource_id}
-                          </p>
+                          <span className="font-mono text-[#9A9DA3]" dir="ltr" title={log.resource_id}> · {log.resource_id.substring(0, 8)}</span>
                         )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="w-7 h-7 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] flex items-center justify-center shrink-0">
-                            <FaUser className="text-[#9A9DA3] text-[10px]" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[#111214] text-xs font-medium truncate max-w-[180px]">
-                              {log.user_name || (log.user_id ? 'مستخدم غير موجود في النظام' : 'النظام')}
-                            </p>
-                            {log.ip_address && (
-                              <p className="text-[#9A9DA3] text-[10px] font-mono flex items-center gap-1" dir="ltr">
-                                <FaGlobe className="text-[8px]" /> {log.ip_address}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-[#62666D] text-xs whitespace-nowrap" dir="ltr">
-                        {formatDateTime(log.created_at)}
-                      </td>
-                      <td className="px-4 py-3">
-                        {hasDetails ? (
-                          <button
-                            type="button"
-                            onClick={() => setDetail(log)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F7F7F5] hover:bg-[#FEE2E2] text-[#62666D] hover:text-[#DC2626] text-[11px] font-bold transition-colors"
-                          >
-                            <FaEye className="text-[10px]" /> عرض
-                          </button>
-                        ) : (
-                          <span className="text-[#C7C9CC] text-xs">-</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                      <span className="min-w-0 break-words text-[#62666D]">
+                        <b className="text-[#111214]">المستخدم:</b> {log.user_name || (log.user_id ? 'مستخدم غير موجود في النظام' : 'النظام')}
+                      </span>
+                    </div>
+                    <time dateTime={log.created_at} className="flex min-w-0 items-center gap-1.5 text-[#62666D] sm:shrink-0">
+                      <FaClock className="shrink-0 text-[11px] text-[#9A9DA3]" aria-hidden="true" />
+                      <span className="break-words">{formatDateTime(log.created_at)}</span>
+                    </time>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-4">
+        <div className="flex items-center justify-center gap-2 mt-2">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
@@ -791,19 +822,19 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
       {detail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-sm" onClick={() => setDetail(null)}>
           <div
-            className="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col"
+            className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="تفاصيل العملية"
           >
-            <div className="px-5 sm:px-6 py-5 border-b border-[#E7E8EA] bg-gradient-to-l from-[#FFF7F7] to-white flex items-start justify-between gap-4">
+            <div className="px-4 py-4 border-b border-[#E7E8EA] bg-gradient-to-l from-[#FFF7F7] to-white flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <span className="w-11 h-11 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center shrink-0">
                   <FaClipboardCheck className="text-base" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-lg font-black text-[#111214]">تفاصيل العملية</h3>
+                  <h3 className="text-base font-black text-[#111214]">تفاصيل العملية</h3>
                   <div className="flex items-center gap-2 flex-wrap mt-1.5">
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold ${badgeClass(kindOf(detail.action))}`}>
                       {KIND_LABELS[kindOf(detail.action)]}
@@ -824,8 +855,16 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
             </div>
 
             <div className="overflow-y-auto flex-1">
-              <div className="px-5 sm:px-6 py-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-[#E7E8EA] bg-[#FBFBFA] p-4">
+              <div className="px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="min-w-0 rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] p-3">
+                  <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
+                    <FaBuilding className="text-[13px] text-[#DC2626]" aria-hidden="true" />
+                    <p className="text-[11px] font-bold">فرع العملية</p>
+                  </div>
+                  <p className="text-sm font-black text-[#111214] leading-relaxed break-words">{branchLabel(detail)}</p>
+                </div>
+
+                <div className="min-w-0 rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] p-3">
                   <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
                     <FaUser className="text-[13px] text-[#DC2626]" />
                     <p className="text-[11px] font-bold">المستخدم</p>
@@ -840,7 +879,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
                   )}
                 </div>
 
-                <div className="rounded-2xl border border-[#E7E8EA] bg-[#FBFBFA] p-4">
+                <div className="min-w-0 rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] p-3">
                   <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
                     <FaClock className="text-[13px] text-[#DC2626]" />
                     <p className="text-[11px] font-bold">الوقت</p>
@@ -848,7 +887,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
                   <p className="text-sm font-black text-[#111214] leading-relaxed">{formatDateTime(detail.created_at)}</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#E7E8EA] bg-[#FBFBFA] p-4">
+                <div className="min-w-0 rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] p-3">
                   <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
                     <FaHashtag className="text-[13px] text-[#DC2626]" />
                     <p className="text-[11px] font-bold">معرّف العنصر</p>
@@ -857,7 +896,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
                 </div>
               </div>
 
-              <div className="px-5 sm:px-6 pb-6">
+              <div className="px-4 pb-4">
                 <div className="rounded-2xl border border-[#E7E8EA] overflow-hidden">
                   <div className="px-4 py-3.5 bg-[#FBFBFA] border-b border-[#E7E8EA] flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
