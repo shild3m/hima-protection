@@ -244,13 +244,14 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const capacityConfirmedRef = useRef<string | null>(null)
  const [appointmentPrompt, setAppointmentPrompt] = useState<{
    bookingId: string
-   mode: 'contacted' | 'edit'
+   mode: 'contacted' | 'edit' | 'in_progress'
    customerName: string
    serviceName: string
    initialDate: string | null
    initialTime: string | null
    durationMinutes: number
  } | null>(null)
+ const appointmentConfirmedRef = useRef<string | null>(null)
  // Car data is completed when a booking enters service — that is the exact
  // moment a vehicle gets registered (serial number = identity).
  const [vehiclePrompt, setVehiclePrompt] = useState<{ bookingId: string } | null>(null)
@@ -487,7 +488,7 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
   }
 
   /** Open the workshop appointment picker with the booking's current data. */
-  const openAppointment = async (bookingId: string, mode: 'contacted' | 'edit') => {
+  const openAppointment = async (bookingId: string, mode: 'contacted' | 'edit' | 'in_progress') => {
     const listBooking = bookings.find((b) => b.id === bookingId)
     const detailBooking = viewingBooking && viewingBooking.id === bookingId ? viewingBooking : null
     let info: {
@@ -516,6 +517,23 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
 
   const handleStatusUpdate = async (bookingId: string, newStatus: string): Promise<boolean> => {
   const booking = bookings.find(b => b.id === bookingId)
+
+  // Entering service: the agreed appointment must exist first, so jumping from
+  // «جديد» straight to «قيد التنفيذ» still asks for the appointment instead of
+  // skipping the «تم التواصل» data. After saving it, the rest of the normal
+  // flow (vehicle, inventory, payment) continues untouched.
+  if (newStatus === 'in_progress') {
+    if (appointmentConfirmedRef.current === bookingId) {
+      appointmentConfirmedRef.current = null
+    } else {
+      const notes = (booking as { admin_notes?: string | null } | undefined)?.admin_notes
+      const hasAppointment = !!booking?.preferred_date || !!(notes && notes.includes('[موعد '))
+      if (!hasAppointment) {
+        await openAppointment(bookingId, 'in_progress')
+        return true
+      }
+    }
+  }
 
   // Entering service while the center is full → ask the manager first (same
   // idea as the appointment override: allowed, but explicitly confirmed).
@@ -2602,10 +2620,21 @@ return (
       initialDate={appointmentPrompt.initialDate}
       initialTime={appointmentPrompt.initialTime}
       initialDurationMinutes={appointmentPrompt.durationMinutes}
-      confirmLabel={appointmentPrompt.mode === 'contacted' ? 'حفظ الموعد وتحديث الحالة' : 'حفظ الموعد'}
+      confirmLabel={
+        appointmentPrompt.mode === 'contacted' ? 'حفظ الموعد وتحديث الحالة'
+        : appointmentPrompt.mode === 'in_progress' ? 'حفظ الموعد ومتابعة التنفيذ'
+        : 'حفظ الموعد'
+      }
       onSaved={async () => {
         if (appointmentPrompt.mode === 'contacted') {
           await applyStatusUpdate(appointmentPrompt.bookingId, 'contacted')
+        } else if (appointmentPrompt.mode === 'in_progress') {
+          // Appointment saved → continue the normal in_progress flow.
+          const id = appointmentPrompt.bookingId
+          appointmentConfirmedRef.current = id
+          setAppointmentPrompt(null)
+          await handleStatusUpdate(id, 'in_progress')
+          return
         } else {
           setNotification({ type: 'success', message: 'تم حفظ موعد الحضور' })
         }
