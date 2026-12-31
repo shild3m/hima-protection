@@ -763,6 +763,13 @@ export async function updateBookingStatus(
       user.role_name === 'super_admin',
     )
 
+    if (existing.status === 'completed') {
+      return {
+        success: false as const,
+        error: 'لا يمكن تغيير حالة حجز مكتمل إلى حالة أخرى',
+      }
+    }
+
     if (!allowed.includes(newStatus)) {
       return {
         success: false as const,

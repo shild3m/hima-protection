@@ -704,8 +704,23 @@ const clearServiceFlow = (bookingId?: string) => {
     // New/contacted/cancelled keep their simple, existing behaviour.
     if (newStatus !== 'in_progress' && newStatus !== 'completed') {
       if (newStatus === 'contacted') {
-        await openAppointment(bookingId, 'contacted')
-        return true
+        let currentStatus: string | undefined
+        try {
+          const { getBooking } = await import('@/app/actions/bookings')
+          const result = await getBooking(bookingId)
+          if (result.success && result.data) currentStatus = result.data.status
+        } catch {
+          // fall back to the already loaded booking below
+        }
+        if (!currentStatus) {
+          currentStatus = (viewingBooking?.id === bookingId ? viewingBooking.status : undefined)
+            || bookings.find((booking) => booking.id === bookingId)?.status
+        }
+        if (currentStatus === 'new') {
+          await openAppointment(bookingId, 'contacted')
+          return true
+        }
+        return applyStatusUpdate(bookingId, 'contacted')
       }
       return applyStatusUpdate(bookingId, newStatus)
     }
@@ -726,13 +741,16 @@ const clearServiceFlow = (bookingId?: string) => {
       return false
     }
 
-    const isCompletingInProgressBooking = flowBooking.status === 'in_progress' && targetStatus === 'completed'
+    if (flowBooking.status === 'completed') {
+      setNotification({ type: 'error', message: 'لا يمكن تغيير حالة حجز مكتمل إلى حالة أخرى' })
+      return false
+    }
 
-    // Completing a car already in service goes directly to its invoice. The
-    // appointment belongs to the pre-service steps and is not repeated here.
+    const isCompletingInProgressBooking = flowBooking.status === 'in_progress' && targetStatus === 'completed'
+    const needsAppointment = flowBooking.status === 'new'
     const appointmentAlreadyConfirmed = appointmentConfirmedRef.current?.bookingId === bookingId
       && appointmentConfirmedRef.current.targetStatus === targetStatus
-    if (!isCompletingInProgressBooking && !appointmentAlreadyConfirmed) {
+    if (needsAppointment && !appointmentAlreadyConfirmed) {
       await openAppointment(bookingId, targetStatus, flowBooking)
       return true
     }

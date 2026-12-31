@@ -81,17 +81,12 @@ export const BOOKING_STATUSES = ['new', 'contacted', 'in_progress', 'completed',
 export type BookingStatus = (typeof BOOKING_STATUSES)[number]
 
 /**
- * Statuses a booking may move to: any status except the current one.
- *
- * The list used to follow a strict forward-only path, so the dropdown kept
- * shrinking while the booking progressed (and locked completely once the
- * booking completed). Everyday corrections, like moving a booking back a
- * step, cancelling it from service or reopening it, are allowed instead.
- * The admin dropdown and the server action both read this rule, so the two
- * can never disagree.
+ * Statuses a booking may move to. Completed is terminal for every role,
+ * including super admins, so a finished booking can never be reopened.
  */
 export function availableBookingStatuses(status: string, _isSuperAdmin = false): string[] {
   if (!(BOOKING_STATUSES as readonly string[]).includes(status)) return []
+  if (status === 'completed') return []
   return BOOKING_STATUSES.filter((s) => s !== status)
 }
 
