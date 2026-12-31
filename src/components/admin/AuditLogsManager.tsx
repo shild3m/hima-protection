@@ -15,6 +15,9 @@ import {
   FaEye,
   FaUser,
   FaGlobe,
+  FaClock,
+  FaHashtag,
+  FaListAlt,
 } from 'react-icons/fa'
 
 type AuditKind = 'create' | 'update' | 'delete' | 'status' | 'financial' | 'auth' | 'other'
@@ -404,6 +407,16 @@ function eventLabel(log: AuditLog): string {
   return `عملية على ${resourceName}`
 }
 
+const KIND_LABELS: Record<AuditKind, string> = {
+  create: 'إضافة',
+  update: 'تعديل',
+  delete: 'حذف',
+  status: 'تغيير حالة',
+  financial: 'مالي',
+  auth: 'دخول وصلاحيات',
+  other: 'عملية',
+}
+
 function kindOf(action: string): AuditKind {
   const a = action.toLowerCase()
   if (a.includes('delete')) return 'delete'
@@ -776,56 +789,143 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
       )}
 
       {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setDetail(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#E7E8EA]">
-              <div>
-                <h3 className="text-base font-bold text-[#111214]">تفاصيل العملية</h3>
-                <p className="text-[#62666D] text-xs mt-0.5">{eventLabel(detail)} - {resourceLabel(detail.resource_type)}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-sm" onClick={() => setDetail(null)}>
+          <div
+            className="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="تفاصيل العملية"
+          >
+            <div className="px-5 sm:px-6 py-5 border-b border-[#E7E8EA] bg-gradient-to-l from-[#FFF7F7] to-white flex items-start justify-between gap-4">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="w-11 h-11 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center shrink-0">
+                  <FaClipboardCheck className="text-base" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-lg font-black text-[#111214]">تفاصيل العملية</h3>
+                  <div className="flex items-center gap-2 flex-wrap mt-1.5">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold ${badgeClass(kindOf(detail.action))}`}>
+                      {KIND_LABELS[kindOf(detail.action)]}
+                    </span>
+                    <p className="text-sm font-bold text-[#4B4F55] break-words">{eventLabel(detail)}</p>
+                  </div>
+                  <p className="text-xs text-[#9A9DA3] mt-1">{resourceLabel(detail.resource_type)}</p>
+                </div>
               </div>
-              <button type="button" onClick={() => setDetail(null)} className="w-9 h-9 rounded-xl bg-[#F7F7F5] hover:bg-[#FEE2E2] text-[#62666D] hover:text-[#DC2626] flex items-center justify-center transition-colors" aria-label="إغلاق">
-                <FaTimes />
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="w-10 h-10 rounded-xl bg-white border border-[#E7E8EA] hover:bg-[#FEE2E2] hover:border-[#FECACA] text-[#62666D] hover:text-[#DC2626] flex items-center justify-center transition-colors shrink-0"
+                aria-label="إغلاق"
+              >
+                <FaTimes className="text-sm" />
               </button>
             </div>
 
-            <div className="px-5 py-4 border-b border-[#F1F2F3] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div>
-                <p className="text-[#9A9DA3] mb-1">المستخدم</p>
-                <p className="text-[#111214] font-medium">{detail.user_name || (detail.user_id ? 'مستخدم غير موجود في النظام' : 'النظام')}</p>
+            <div className="overflow-y-auto flex-1">
+              <div className="px-5 sm:px-6 py-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-[#E7E8EA] bg-[#FBFBFA] p-4">
+                  <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
+                    <FaUser className="text-[13px] text-[#DC2626]" />
+                    <p className="text-[11px] font-bold">المستخدم</p>
+                  </div>
+                  <p className="text-sm font-black text-[#111214] break-words">
+                    {detail.user_name || (detail.user_id ? 'مستخدم غير موجود في النظام' : 'النظام')}
+                  </p>
+                  {detail.ip_address && (
+                    <p className="text-[11px] text-[#9A9DA3] mt-2 flex items-center gap-1.5" dir="ltr">
+                      <FaGlobe className="text-[11px]" /> {detail.ip_address}
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-[#E7E8EA] bg-[#FBFBFA] p-4">
+                  <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
+                    <FaClock className="text-[13px] text-[#DC2626]" />
+                    <p className="text-[11px] font-bold">الوقت</p>
+                  </div>
+                  <p className="text-sm font-black text-[#111214] leading-relaxed">{formatDateTime(detail.created_at)}</p>
+                </div>
+
+                <div className="rounded-2xl border border-[#E7E8EA] bg-[#FBFBFA] p-4">
+                  <div className="flex items-center gap-2 text-[#9A9DA3] mb-2">
+                    <FaHashtag className="text-[13px] text-[#DC2626]" />
+                    <p className="text-[11px] font-bold">معرّف العنصر</p>
+                  </div>
+                  <p className="text-xs font-bold text-[#111214] font-mono break-all leading-relaxed" dir="ltr">{detail.resource_id || 'غير مسجل'}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-[#9A9DA3] mb-1">الوقت</p>
-                <p className="text-[#111214] font-medium" dir="ltr">{formatDateTime(detail.created_at)}</p>
-              </div>
-              <div>
-                <p className="text-[#9A9DA3] mb-1">معرّف العنصر</p>
-                <p className="text-[#111214] font-mono break-all" dir="ltr">{detail.resource_id || '-'}</p>
+
+              <div className="px-5 sm:px-6 pb-6">
+                <div className="rounded-2xl border border-[#E7E8EA] overflow-hidden">
+                  <div className="px-4 py-3.5 bg-[#FBFBFA] border-b border-[#E7E8EA] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <FaListAlt className="text-[#DC2626] text-[13px]" />
+                      <h4 className="text-sm font-black text-[#111214]">التغييرات المسجلة</h4>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#62666D] bg-white border border-[#E7E8EA] rounded-full px-2.5 py-1">
+                      {detailRows.length === 1 ? 'تغيير واحد' : detailRows.length === 2 ? 'تغييران' : `${detailRows.length} تغييرات`}
+                    </span>
+                  </div>
+
+                  {detailRows.length === 0 ? (
+                    <div className="p-10 text-center">
+                      <span className="w-12 h-12 rounded-2xl bg-[#F7F7F5] text-[#9A9DA3] flex items-center justify-center mx-auto mb-3">
+                        <FaBoxOpen className="text-lg" />
+                      </span>
+                      <p className="text-sm font-bold text-[#4B4F55]">{eventLabel(detail)}</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#F1F2F3]">
+                      {detailRows.map((row) => {
+                        const showBeforeAndAfter = !!row.before || row.changed
+                        return (
+                          <div key={row.key} className={`p-4 ${row.changed ? 'bg-[#FFFBEB]/50' : 'bg-white'}`}>
+                            <div className="flex items-center gap-2 mb-3">
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${row.changed ? 'bg-[#D97706]' : 'bg-[#C7C9CC]'}`} />
+                              <p className="text-sm font-black text-[#111214] leading-relaxed">{row.label}</p>
+                              {row.changed && (
+                                <span className="text-[10px] font-bold text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] rounded-full px-2 py-0.5">
+                                  تم التغيير
+                                </span>
+                              )}
+                            </div>
+
+                            {showBeforeAndAfter ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="rounded-xl bg-[#F7F7F5] border border-[#E7E8EA] p-3 min-w-0">
+                                  <p className="text-[11px] font-bold text-[#9A9DA3] mb-1.5">قبل</p>
+                                  <p className="text-sm font-semibold text-[#62666D] break-words leading-relaxed">{row.before || 'غير مسجل'}</p>
+                                </div>
+                                <div className={`rounded-xl border p-3 min-w-0 ${row.changed ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-[#F7F7F5] border-[#E7E8EA]'}`}>
+                                  <p className={`text-[11px] font-bold mb-1.5 ${row.changed ? 'text-[#047857]' : 'text-[#9A9DA3]'}`}>بعد</p>
+                                  <p className={`text-sm font-bold break-words leading-relaxed ${row.changed ? 'text-[#065F46]' : 'text-[#62666D]'}`}>{row.after || 'غير مسجل'}</p>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="rounded-xl bg-[#F7F7F5] border border-[#E7E8EA] p-3">
+                                <p className="text-[11px] font-bold text-[#9A9DA3] mb-1.5">القيمة</p>
+                                <p className="text-sm font-bold text-[#111214] break-words leading-relaxed">{row.after || 'غير مسجل'}</p>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            <div className="overflow-auto max-h-[55vh]">
-              {detailRows.length === 0 ? (
-                <p className="p-6 text-center text-[#62666D] text-sm">{eventLabel(detail)}</p>
-              ) : (
-                <table className="w-full text-xs">
-                  <thead className="sticky top-0 bg-[#F7F7F5]">
-                    <tr className="border-b border-[#E7E8EA]">
-                      <th className="text-right px-4 py-3 text-[#62666D] font-bold">الحقل</th>
-                      <th className="text-right px-4 py-3 text-[#62666D] font-bold">قبل</th>
-                      <th className="text-right px-4 py-3 text-[#62666D] font-bold">بعد</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detailRows.map((row) => (
-                      <tr key={row.key} className={`border-b border-[#F1F2F3] ${row.changed ? 'bg-[#FFFBEB]/40' : ''}`}>
-                        <td className="px-4 py-3 text-[#111214] font-medium whitespace-nowrap">{row.label}</td>
-                        <td className="px-4 py-3 text-[#62666D] break-words max-w-[220px]">{row.before || '-'}</td>
-                        <td className={`px-4 py-3 break-words max-w-[220px] ${row.changed ? 'text-[#111214] font-medium' : 'text-[#62666D]'}`}>{row.after || '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+            <div className="px-5 sm:px-6 py-4 border-t border-[#E7E8EA] bg-[#FBFBFA] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="min-h-10 px-5 py-2.5 rounded-xl bg-[#111214] hover:bg-[#DC2626] text-white text-sm font-bold transition-colors"
+              >
+                إغلاق
+              </button>
             </div>
           </div>
         </div>

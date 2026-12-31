@@ -295,8 +295,71 @@ export async function getInventoryAvailability() {
 
   try {
     const supabase = await createClient()
+    const branchId = branchScope(user)
+
+    if (user.role_name === 'super_admin') {
+      const [{ data: allMaterials, error: allError }, { data: branches, error: branchesError }] = await Promise.all([
+        supabase.rpc('get_inventory_availability', { p_branch_id: null }),
+        supabase
+          .from('branches')
+          .select('id, name, is_active')
+          .eq('is_active', true)
+          .order('created_at', { ascending: true }),
+      ])
+
+      if (allError || branchesError) {
+        console.error('Get inventory availability error:', allError || branchesError)
+        return { success: false as const, error: 'تعذر عرض توفر المخزون' }
+      }
+
+      const branchList = (branches || []) as { id: string; name: string }[]
+      const branchResults = await Promise.all(branchList.map((branch) =>
+        supabase.rpc('get_inventory_availability', { p_branch_id: branch.id })
+      ))
+      const failedBranch = branchResults.find((result) => result.error)
+      if (failedBranch?.error) {
+        console.error('Get branch inventory availability error:', failedBranch.error)
+        return { success: false as const, error: 'تعذر عرض مخزون الفروع' }
+      }
+
+      const branchStocksByMaterial = new Map<string, {
+        branch_id: string
+        branch_name: string
+        current_stock: number
+        reserved_stock: number
+        available_stock: number
+      }[]>()
+
+      branchList.forEach((branch, index) => {
+        const rows = (branchResults[index].data || []) as {
+          id: string
+          current_stock: number
+          reserved_stock: number
+          available_stock: number
+        }[]
+        for (const row of rows) {
+          const current = branchStocksByMaterial.get(row.id) || []
+          current.push({
+            branch_id: branch.id,
+            branch_name: branch.name,
+            current_stock: Number(row.current_stock) || 0,
+            reserved_stock: Number(row.reserved_stock) || 0,
+            available_stock: Number(row.available_stock) || 0,
+          })
+          branchStocksByMaterial.set(row.id, current)
+        }
+      })
+
+      const data = ((allMaterials || []) as { id: string }[]).map((material) => ({
+        ...material,
+        branch_stocks: branchStocksByMaterial.get(material.id) || [],
+      }))
+
+      return { success: true as const, data, branches: branchList }
+    }
+
     const { data, error } = await supabase.rpc('get_inventory_availability', {
-      p_branch_id: branchScope(user),
+      p_branch_id: branchId,
     })
 
     if (error) {

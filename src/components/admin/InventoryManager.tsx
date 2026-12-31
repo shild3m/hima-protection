@@ -13,7 +13,14 @@ import {
 } from 'react-icons/fa'
 
 interface Material { id: string; name: string; sku: string; unit: string; current_stock: number; min_stock: number; is_active: boolean }
-interface Availability { id: string; name: string; sku: string; unit: string; current_stock: number; reserved_stock: number; available_stock: number; min_stock: number; is_active: boolean }
+interface BranchStock {
+ branch_id: string
+ branch_name: string
+ current_stock: number
+ reserved_stock: number
+ available_stock: number
+}
+interface Availability { id: string; name: string; sku: string; unit: string; current_stock: number; reserved_stock: number; available_stock: number; min_stock: number; is_active: boolean; branch_stocks?: BranchStock[] }
 interface StockMovement {
  id: string; material_id: string; quantity: number; type: string; notes: string | null;
  created_at: string; created_by: string | null;
@@ -67,7 +74,8 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  initialAvailability?: Availability[]
  initialLatestMovements?: Record<string, LatestMovement>
 } = {}) {
- const { hasPermission } = useAuth()
+ const { hasPermission, staffInfo } = useAuth()
+ const isSuperAdmin = staffInfo?.role === 'super_admin'
  const [materials, setMaterials] = useState<Material[]>(initialMaterials ?? [])
  const [availability, setAvailability] = useState<Availability[]>(initialAvailability ?? [])
  const [latestMovements, setLatestMovements] = useState<Record<string, LatestMovement>>(initialLatestMovements ?? {})
@@ -259,7 +267,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <div className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 border-b border-[#E7E8EA]">
  <div className="flex-1">
  <h2 className="text-sm font-black text-[#111214]">المواد</h2>
- <p className="text-[11px] text-[#62666D] mt-1">الرصيد الفعلي والمحجوز والمتاح لكل مادة</p>
+ <p className="text-[11px] text-[#62666D] mt-1">{isSuperAdmin ? 'الرصيد مفصل حسب الفرع، فعلي ومحجوز ومتاح' : 'الرصيد الفعلي والمحجوز والمتاح لكل مادة'}</p>
  </div>
  <div className="w-full sm:w-56">
  <SelectList
@@ -295,7 +303,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  </div>
  ) : (
  <div className="overflow-x-auto">
- <table className="w-full min-w-[560px] text-sm">
+ <table className={`w-full ${isSuperAdmin ? 'min-w-[680px]' : 'min-w-[560px]'} text-sm`}>
  <thead>
  <tr className="bg-[#991B1B] border-b border-[#991B1B]">
  <th className="text-right px-4 py-3 text-white font-bold whitespace-nowrap">المادة</th>
@@ -315,11 +323,29 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  <div className="text-[#62666D] text-[11px]">{[item.sku, formatUnit(item.unit)].filter(Boolean).join(' · ')}</div>
  </td>
  <td className="px-4 py-3">
+ {isSuperAdmin && item.branch_stocks && item.branch_stocks.length > 0 ? (
+ <div className="space-y-2 min-w-[220px]">
+ {item.branch_stocks.map((branch) => (
+ <div key={branch.branch_id} className="rounded-lg border border-[#E7E8EA] bg-[#FBFBFA] px-2.5 py-2">
+ <div className="flex items-center justify-between gap-3 mb-1">
+ <span className="text-[11px] font-black text-[#111214]">{branch.branch_name}</span>
+ <span className="text-[10px] font-bold text-[#62666D]">الفعلي <b className="text-[#111214]">{branch.current_stock}</b></span>
+ </div>
+ <div className="flex items-center gap-3 text-[10px]">
+ <span className="text-[#62666D]">المحجوز <b className={branch.reserved_stock > 0 ? 'text-[#D97706]' : 'text-[#111214]'}>{branch.reserved_stock}</b></span>
+ <span className="text-[#62666D]">المتاح <b className={branch.available_stock <= item.min_stock ? 'text-[#DC2626]' : 'text-[#059669]'}>{branch.available_stock}</b></span>
+ </div>
+ </div>
+ ))}
+ <div className="text-[10px] font-bold text-[#9A9DA3]">إجمالي كل الفروع: <b className="text-[#4B4F55]">{item.current_stock}</b></div>
+ </div>
+ ) : (
  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs whitespace-nowrap">
  <span className="text-[#62666D]">الفعلي <b className="text-[#111214]">{item.current_stock}</b></span>
  <span className="text-[#62666D]">المحجوز <b className={item.reserved_stock > 0 ? 'text-[#D97706]' : 'text-[#111214]'}>{item.reserved_stock}</b></span>
  <span className="text-[#62666D]">المتاح <b className={item.available_stock <= item.min_stock ? 'text-[#DC2626]' : 'text-[#059669]'}>{item.available_stock}</b></span>
  </div>
+ )}
  </td>
  <td className="px-4 py-3">
  {latest && latestInfo ? (
