@@ -261,11 +261,9 @@ export default function AppointmentModal({
                 <div className="flex items-start gap-2.5">
                   <FaExclamationTriangle className="text-[#DC2626] mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-[#B91C1C] text-sm font-black">المركز بيكون ممتلئ بهالوقت</p>
+                    <p className="text-[#B91C1C] text-sm font-black">الوقت غير متاح</p>
                     <p className="text-[#DC2626]/85 text-xs mt-1 leading-relaxed">
-                      خلال هذه الفترة بيوصل عدد السيارات داخل المركز إلى <b>{selectedSlot?.peak}</b> سيارات
-                      {selectedSlot?.peakAt ? ` الساعة ${formatTimeLabel(selectedSlot.peakAt)}` : ''}، والحد الأقصى عندك <b>{capacity}</b> سيارات —
-                      فالوقت غير متاح. تقدر تسجّله برأيك كمدير وسيتم تنبيه الفريق.
+                      الساعة {selectedSlot?.peakAt ? formatTimeLabel(selectedSlot.peakAt) : ''} بيكون بالمركز <b>{selectedSlot?.peak}</b> سيارات (الحد الأقصى <b>{capacity}</b>). تقدر تسجله بموافقتك كمدير.
                     </p>
                   </div>
                 </div>
@@ -277,7 +275,7 @@ export default function AppointmentModal({
                   <div>
                     <p className="text-[#047857] text-sm font-black">الوقت متاح</p>
                     <p className="text-[#059669] text-xs mt-1">
-                      خلال هذه الفترة أعلى عدد سيارات داخل المركز بيكون <b>{selectedSlot?.peak ?? 0}</b> من أصل <b>{capacity}</b> — يمكن استقبال هذه السيارة.
+                      عدد السيارات بهالفترة <b>{selectedSlot?.peak ?? 0}</b> من <b>{capacity}</b>.
                     </p>
                   </div>
                 </div>
