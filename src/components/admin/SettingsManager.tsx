@@ -45,6 +45,7 @@ export default function SettingsManager() {
  const [contactSaving, setContactSaving] = useState(false)
  const [contactSuccess, setContactSuccess] = useState('')
  const [graceMinutes, setGraceMinutes] = useState('20')
+ const [capacity, setCapacity] = useState('5')
  const [graceLoading, setGraceLoading] = useState(false)
  const [graceSaving, setGraceSaving] = useState(false)
  const [graceError, setGraceError] = useState('')
@@ -104,18 +105,21 @@ export default function SettingsManager() {
    return () => { cancelled = true }
  }, [])
 
- // Workshop late-arrival grace (minutes).
+ // Workshop settings: maximum operational capacity + late-arrival grace.
  useEffect(() => {
    if (!canUpdateSettings) return
    let cancelled = false
    ;(async () => {
      setGraceLoading(true)
      try {
-       const { getWorkshopGraceSetting } = await import('@/app/actions/workshop')
-       const res = await getWorkshopGraceSetting()
-       if (!cancelled && res.success) setGraceMinutes(String(res.minutes))
+       const { getWorkshopSettings } = await import('@/app/actions/workshop')
+       const res = await getWorkshopSettings()
+       if (!cancelled && res.success) {
+         setGraceMinutes(String(res.graceMinutes))
+         setCapacity(String(res.capacity))
+       }
      } catch {
-       // keep the default
+       // keep the defaults
      } finally {
        if (!cancelled) setGraceLoading(false)
      }
@@ -124,8 +128,13 @@ export default function SettingsManager() {
  }, [canUpdateSettings])
 
  const saveGrace = async () => {
-   const value = Number(graceMinutes)
-   if (!Number.isFinite(value) || value < 1 || value > 240) {
+   const grace = Number(graceMinutes)
+   const cap = Number(capacity)
+   if (!Number.isFinite(cap) || cap < 1 || cap > 100) {
+     setGraceError('القدرة التشغيلية يجب أن تكون بين 1 و 100 سيارة')
+     return
+   }
+   if (!Number.isFinite(grace) || grace < 1 || grace > 240) {
      setGraceError('المهلة يجب أن تكون بين 1 و 240 دقيقة')
      return
    }
@@ -133,10 +142,10 @@ export default function SettingsManager() {
    setGraceError('')
    setGraceSuccess('')
    try {
-     const { updateWorkshopGraceSetting } = await import('@/app/actions/workshop')
-     const res = await updateWorkshopGraceSetting(value)
-     if (res.success) setGraceSuccess('تم حفظ المهلة بنجاح')
-     else setGraceError(res.error || 'تعذر حفظ المهلة')
+     const { updateWorkshopSettings } = await import('@/app/actions/workshop')
+     const res = await updateWorkshopSettings({ capacity: cap, graceMinutes: grace })
+     if (res.success) setGraceSuccess('تم حفظ إعدادات المركز بنجاح')
+     else setGraceError(res.error || 'تعذر حفظ إعدادات المركز')
    } catch {
      setGraceError('حدث خطأ غير متوقع')
    } finally {
@@ -409,7 +418,20 @@ export default function SettingsManager() {
       <h3 className="text-[#111214] font-black">إعدادات المركز</h3>
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label className="text-xs font-bold text-[#62666D] mb-1.5 block">أقصى قدرة تشغيلية لخدمة السيارات</label>
+        <input
+          type="number"
+          min={1}
+          max={100}
+          value={capacity}
+          onChange={e => { setCapacity(e.target.value); setGraceError(''); setGraceSuccess('') }}
+          disabled={graceLoading}
+          className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm disabled:opacity-60"
+         autoComplete="off"/>
+        <p className="text-[11px] text-[#9CA3AF] mt-1">عدد السيارات التي يمكن خدمتها في نفس الوقت (من 1 إلى 100)</p>
+      </div>
       <div>
         <label className="text-xs font-bold text-[#62666D] mb-1.5 block">مهلة التأخر عن الموعد (بالدقائق)</label>
         <input
@@ -421,21 +443,19 @@ export default function SettingsManager() {
           disabled={graceLoading}
           className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm disabled:opacity-60"
          autoComplete="off"/>
-      </div>
-      <div>
-        <button
-          onClick={saveGrace}
-          disabled={graceSaving || graceLoading}
-          className="px-5 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center gap-2"
-        >
-          {graceSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ المهلة'}
-        </button>
+        <p className="text-[11px] text-[#9CA3AF] mt-1">إذا تأخر العميل أكثر منها ولم يحضر، يتحرر مكانه تلقائياً</p>
       </div>
     </div>
 
-    <p className="text-[11px] text-[#62666D] mt-3 leading-relaxed">
-      إذا تأخر العميل عن موعده أكثر من هذه المدة ولم يحضر، يتم تحرير مكانه بالمركز تلقائياً ويظهر تنبيه «تأخر ولم يحضر».
-    </p>
+    <div className="mt-4">
+      <button
+        onClick={saveGrace}
+        disabled={graceSaving || graceLoading}
+        className="px-5 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center gap-2"
+      >
+        {graceSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ إعدادات المركز'}
+      </button>
+    </div>
 
     {graceSuccess && (
       <div className="mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl text-xs text-[#059669] font-bold">{graceSuccess}</div>

@@ -10,8 +10,11 @@
  * Pure functions — shared by the server actions and the admin UI.
  */
 
-/** Maximum cars the branch can work on simultaneously. */
-export const WORKSHOP_CAPACITY = 5
+/** Maximum cars the branch can work on simultaneously (default when not configured). */
+export const DEFAULT_WORKSHOP_CAPACITY = 5
+
+/** Kept for backwards compatibility with older imports. */
+export const WORKSHOP_CAPACITY = DEFAULT_WORKSHOP_CAPACITY
 
 /** Default late-arrival grace (minutes) when the setting is not configured. */
 export const DEFAULT_LATE_GRACE_MINUTES = 20

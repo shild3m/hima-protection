@@ -3,7 +3,7 @@
 import { requireAuth, getSupabaseAdmin } from '@/lib/auth'
 import { branchScope } from '@/lib/branch'
 import { logAudit } from '@/lib/audit'
-import { getLateGraceMinutes, setLateGraceMinutes } from '@/lib/workshop-settings'
+import { getLateGraceMinutes, setLateGraceMinutes, getWorkshopCapacity, setWorkshopCapacity } from '@/lib/workshop-settings'
 import {
   WORKSHOP_CAPACITY,
   SLOT_TIMES,
@@ -105,6 +105,7 @@ export async function getWorkshopStatus(): Promise<{
     const admin = getSupabaseAdmin()
     const branchId = branchScope(user)
     const graceMinutes = await getLateGraceMinutes()
+    const capacity = await getWorkshopCapacity()
     const rows = await fetchWorkshopRows(admin, branchId)
     const now = Date.now()
     const intervals = toIntervals(rows, undefined, graceMinutes)
@@ -134,7 +135,7 @@ export async function getWorkshopStatus(): Promise<{
       data: {
         inProgressNow: inProgressNow(intervals, now),
         occupiedNow,
-        capacity: WORKSHOP_CAPACITY,
+        capacity,
         graceMinutes,
         overdue,
         noShows,
@@ -169,6 +170,7 @@ export async function getDayAvailability(input: {
     const admin = getSupabaseAdmin()
     const branchId = input.branchId ?? branchScope(user)
     const graceMinutes = await getLateGraceMinutes()
+    const capacity = await getWorkshopCapacity()
     const rows = await fetchWorkshopRows(admin, branchId)
     const intervals = toIntervals(rows, input.excludeBookingId, graceMinutes)
     const durationMs = Math.max(15, input.durationMinutes || 60) * 60000
@@ -177,16 +179,16 @@ export async function getDayAvailability(input: {
       const start = new Date(`${input.date}T${time}:00`).getTime()
       const end = start + durationMs
       const occupied = peakConcurrent(intervals, start, start + 1, 0)
-      const fits = hasRoom(intervals, start, end)
+      const fits = hasRoom(intervals, start, end, capacity)
       return {
         time,
         occupied,
         available: fits,
-        remaining: Math.max(0, WORKSHOP_CAPACITY - occupied),
+        remaining: Math.max(0, capacity - occupied),
       }
     })
 
-    return { success: true, data: { capacity: WORKSHOP_CAPACITY, slots } }
+    return { success: true, data: { capacity, slots } }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }
@@ -206,6 +208,7 @@ async function evaluateSlot(
   branchId?: string | null
   available?: boolean
   peak?: number
+  capacity?: number
   nearest?: { date: string; time: string } | null
   inProgressNow?: number
   occupiedNow?: number
@@ -219,6 +222,7 @@ async function evaluateSlot(
 
   const branchId = (booking as { branch_id: string | null }).branch_id
   const graceMinutes = await getLateGraceMinutes()
+  const capacity = await getWorkshopCapacity()
   const rows = await fetchWorkshopRows(admin, branchId)
   const intervals = toIntervals(rows, bookingId, graceMinutes)
   const start = new Date(`${date}T${time}:00`).getTime()
@@ -227,10 +231,10 @@ async function evaluateSlot(
   const now = Date.now()
 
   const peak = peakConcurrent(intervals, start, end, 1)
-  const available = peak <= WORKSHOP_CAPACITY
+  const available = peak <= capacity
   let nearest: { date: string; time: string } | null = null
   if (!available) {
-    const found = findNearestAvailable(intervals, Math.max(start, now), Math.max(15, durationMinutes || 60))
+    const found = findNearestAvailable(intervals, Math.max(start, now), Math.max(15, durationMinutes || 60), capacity)
     if (found) {
       nearest = {
         date: `${found.getFullYear()}-${String(found.getMonth() + 1).padStart(2, '0')}-${String(found.getDate()).padStart(2, '0')}`,
@@ -246,6 +250,7 @@ async function evaluateSlot(
     nearest,
     inProgressNow: inProgressNow(intervals, now),
     occupiedNow: intervals.filter((i) => i.start <= now && now < i.end).length,
+    capacity,
   }
 }
 
@@ -277,7 +282,7 @@ export async function checkAppointment(input: {
       data: {
         available: !!result.available,
         peak: result.peak ?? 0,
-        capacity: WORKSHOP_CAPACITY,
+        capacity: result.capacity ?? 5,
         nearest: result.nearest ?? null,
         inProgressNow: result.inProgressNow ?? 0,
         occupiedNow: result.occupiedNow ?? 0,
@@ -449,6 +454,7 @@ export async function getBookingWorkshopInfo(bookingId: string): Promise<{
     const row = booking as unknown as Row
     const minutes = durationOf(row)
     const graceMinutes = await getLateGraceMinutes()
+    const capacity = await getWorkshopCapacity()
     const rows = await fetchWorkshopRows(admin, row.branch_id)
     const intervals = toIntervals(rows, bookingId, graceMinutes)
     const now = Date.now()
@@ -467,7 +473,7 @@ export async function getBookingWorkshopInfo(bookingId: string): Promise<{
         durationMinutes: minutes,
         inProgressNow: inProgressNow(intervals, now),
         occupiedNow: intervals.filter((i) => i.start <= now && now < i.end).length,
-        capacity: WORKSHOP_CAPACITY,
+        capacity,
       },
     }
   } catch {
@@ -476,37 +482,47 @@ export async function getBookingWorkshopInfo(bookingId: string): Promise<{
 }
 
 // ============================================================
-// Workshop settings (editable from الإعدادات)
+// Workshop settings (editable from الإعدادات → إعدادات المركز)
 // ============================================================
-export async function getWorkshopGraceSetting(): Promise<{ success: boolean; minutes: number; error?: string }> {
+export async function getWorkshopSettings(): Promise<{
+  success: boolean
+  capacity: number
+  graceMinutes: number
+  error?: string
+}> {
   try {
     const user = await requireAuth()
     if (!user || !user.permissions.includes('settings:read')) {
-      return { success: false, minutes: 20, error: 'غير مصرح' }
+      return { success: false, capacity: 5, graceMinutes: 20, error: 'غير مصرح' }
     }
-    return { success: true, minutes: await getLateGraceMinutes() }
+    const [capacity, graceMinutes] = await Promise.all([getWorkshopCapacity(), getLateGraceMinutes()])
+    return { success: true, capacity, graceMinutes }
   } catch {
-    return { success: false, minutes: 20, error: 'حدث خطأ غير متوقع' }
+    return { success: false, capacity: 5, graceMinutes: 20, error: 'حدث خطأ غير متوقع' }
   }
 }
 
-export async function updateWorkshopGraceSetting(minutes: number): Promise<{ success: boolean; error?: string }> {
+export async function updateWorkshopSettings(input: {
+  capacity: number
+  graceMinutes: number
+}): Promise<{ success: boolean; error?: string }> {
   try {
     const user = await requireAuth()
     if (!user || !user.permissions.includes('settings:update')) {
       return { success: false, error: 'غير مصرح' }
     }
-    const result = await setLateGraceMinutes(minutes, user.auth_user_id)
-    if (result.success) {
-      await logAudit({
-        userId: user.auth_user_id,
-        action: 'workshop_grace_updated',
-        resourceType: 'settings',
-        resourceId: 'workshop_late_grace_minutes',
-        newValues: { minutes },
-      })
-    }
-    return result
+    const capacityResult = await setWorkshopCapacity(input.capacity, user.auth_user_id)
+    if (!capacityResult.success) return capacityResult
+    const graceResult = await setLateGraceMinutes(input.graceMinutes, user.auth_user_id)
+    if (!graceResult.success) return graceResult
+    await logAudit({
+      userId: user.auth_user_id,
+      action: 'workshop_settings_updated',
+      resourceType: 'settings',
+      resourceId: 'workshop',
+      newValues: { capacity: input.capacity, grace_minutes: input.graceMinutes },
+    })
+    return { success: true }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }
