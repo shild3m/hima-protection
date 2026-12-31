@@ -62,6 +62,9 @@ export interface ExpenseRecord {
   created_at: string
   branch_id: string | null
   branch_name?: string | null
+  category?: string | null
+  source_type?: string | null
+  inventory_transaction_id?: string | null
 }
 
 export interface ExpenseBranch {

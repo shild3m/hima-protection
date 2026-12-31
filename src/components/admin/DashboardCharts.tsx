@@ -183,7 +183,7 @@ function SalesExpensesChart({ data }: SalesExpensesChartProps) {
           <div className={`rounded-xl border px-3 py-2.5 min-w-0 ${net >= 0 ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-[#FEF2F2] border-[#FECACA]'}`}>
             <div className={`flex items-center gap-1.5 mb-1 ${net >= 0 ? 'text-[#047857]' : 'text-[#DC2626]'}`}>
               {net >= 0 ? <FaArrowUp className="text-[10px]" /> : <FaArrowDown className="text-[10px]" />}
-              <span className="text-[10px] font-bold">الصافي</span>
+              <span className="text-[10px] font-bold">صافي الربح</span>
             </div>
             <p className={`text-sm font-black truncate ${net >= 0 ? 'text-[#065F46]' : 'text-[#B91C1C]'}`}>{formatMoney(net)}</p>
           </div>

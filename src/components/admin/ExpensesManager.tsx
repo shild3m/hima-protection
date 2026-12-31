@@ -35,6 +35,9 @@ interface Expense {
  created_at: string
  branch_id: string | null
  branch_name?: string | null
+ category?: string | null
+ source_type?: string | null
+ inventory_transaction_id?: string | null
 }
 
 interface Branch {
@@ -57,6 +60,14 @@ interface Pagination {
 }
 
 type Notification = { type: 'success' | 'error'; message: string } | null
+
+function expenseCategoryLabel(expense: Expense): string {
+ if (expense.category === 'service_material') return 'تكلفة مواد خدمة'
+ if (expense.category === 'waste') return 'مواد تالفة'
+ if (expense.category === 'operating_inventory') return 'استخدام مواد داخلي'
+ if (expense.source_type === 'inventory_transaction') return 'حركة مخزون'
+ return 'مصروف يدوي'
+}
 
 function formatCurrency(amount: number): string {
  return new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)
@@ -252,6 +263,9 @@ export default function ExpensesManager({
  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
  <FaReceipt className="text-[#D97706] text-xs" />
  <span className="text-sm font-bold text-[#111214]">{expense.title}</span>
+ <span className="inline-flex items-center rounded-md bg-[#FFF7ED] border border-[#FED7AA] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+ {expenseCategoryLabel(expense)}
+ </span>
  {isSuperAdmin && expense.branch_name && (
  <span className="inline-flex items-center rounded-md bg-[#F7F7F5] border border-[#E7E8EA] px-2 py-0.5 text-[10px] font-bold text-[#62666D]">
  {expense.branch_name}

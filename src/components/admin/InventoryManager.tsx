@@ -84,7 +84,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  const [filterMaterial, setFilterMaterial] = useState('')
  const [notification, setNotification] = useState<Notification>(null)
  const [showAction, setShowAction] = useState<ActionType | null>(null)
- const [actionForm, setActionForm] = useState({ material_id: '', quantity: 1, direction: 'in' as 'in' | 'out', notes: '' })
+ const [actionForm, setActionForm] = useState({ material_id: '', quantity: 1, direction: 'in' as 'in' | 'out', deductReason: 'inventory_correction' as 'internal_expense' | 'inventory_correction', notes: '' })
  const [saving, setSaving] = useState(false)
  const [actionError, setActionError] = useState('')
  const [historyMaterial, setHistoryMaterial] = useState<Availability | null>(null)
@@ -169,6 +169,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  material_id: '',
  quantity: 1,
  direction: direction === 'damage' ? 'out' : direction,
+ deductReason: 'inventory_correction',
  notes: '',
  })
  setShowAction(direction)
@@ -191,7 +192,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  const { adjustStock, recordWaste } = await import('@/app/actions/inventory')
  const res = showAction === 'damage'
  ? await recordWaste({ material_id: actionForm.material_id, quantity: actionForm.quantity, notes: actionForm.notes.trim() })
- : await adjustStock({ material_id: actionForm.material_id, quantity: actionForm.quantity, direction: actionForm.direction, notes: actionForm.notes || null })
+ : await adjustStock({ material_id: actionForm.material_id, quantity: actionForm.quantity, direction: actionForm.direction, deduct_reason: actionForm.deductReason, notes: actionForm.notes || null })
  if (!res.success) {
  setActionError(res.error || 'حدث خطأ'); return
  }
@@ -200,7 +201,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
   : `تم ${actionForm.direction === 'in' ? 'إضافة' : 'خصم'} ${actionForm.quantity} من المخزون` })
 
  setShowAction(null)
- setActionForm({ material_id: '', quantity: 1, direction: 'in', notes: '' })
+ setActionForm({ material_id: '', quantity: 1, direction: 'in', deductReason: 'inventory_correction', notes: '' })
  await Promise.all([loadAvailability(), loadLatestMovements(), loadMaterials()])
  } finally { setSaving(false) }
  }
@@ -491,6 +492,20 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  ariaLabel="اختر المادة"
  />
  </div>
+ {showAction === 'out' && (
+ <div>
+ <label className="block text-[#62666D] text-xs font-bold mb-1.5">سبب الخصم <span className="text-[#DC2626]">*</span></label>
+ <SelectList
+ value={actionForm.deductReason}
+ onChange={(value) => setActionForm({ ...actionForm, deductReason: value as 'internal_expense' | 'inventory_correction' })}
+ options={[
+ { value: 'inventory_correction', label: 'تصحيح مخزون' },
+ { value: 'internal_expense', label: 'مصروف داخلي' },
+ ]}
+ ariaLabel="سبب الخصم"
+ />
+ </div>
+ )}
  <div>
  <label htmlFor="action-quantity" className="block text-[#62666D] text-xs font-bold mb-1.5">الكمية <span className="text-[#DC2626]">*</span></label>
  <div className="flex items-stretch gap-2">

@@ -37,6 +37,7 @@ const AdjustmentSchema = z.object({
   material_id: z.string().uuid('معرف المادة غير صحيح'),
   quantity: z.number().positive('الكمية يجب أن تكون أكبر من صفر'),
   direction: z.enum(['in', 'out'], { message: 'الاتجاه يجب أن يكون صادر أو وارد' }),
+  deduct_reason: z.enum(['internal_expense', 'inventory_correction']).optional().nullable(),
   notes: z.string().max(1000).optional().nullable(),
 })
 
@@ -181,12 +182,17 @@ export async function adjustStock(input: z.infer<typeof AdjustmentSchema>) {
     const supabase = await createClient()
 
     const idempotencyKey = `adj_${validated.material_id}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+    let adjustmentNotes = validated.notes || null
+    if (validated.direction === 'out') {
+      const prefix = validated.deduct_reason === 'internal_expense' ? '[مصروف داخلي]' : '[تصحيح مخزون]'
+      adjustmentNotes = validated.notes ? `${prefix} ${validated.notes}` : prefix
+    }
 
     const { data: result, error: rpcError } = await supabase.rpc('record_stock_adjustment', {
       p_material_id: validated.material_id,
       p_quantity: validated.quantity,
       p_direction: validated.direction,
-      p_notes: validated.notes || null,
+      p_notes: adjustmentNotes,
       p_idempotency_key: idempotencyKey,
     })
 
