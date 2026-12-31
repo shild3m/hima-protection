@@ -8,6 +8,7 @@ import { availableBookingStatuses, pickLiveInvoice } from '@/lib/booking-flow'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
 import { ensureBookingCustomerBranch } from '@/lib/booking-branch'
+import { removeWorkshopMarker } from '@/lib/workshop'
 import { isArabicText, isArabicTextOrNull, ARABIC_ONLY_ERROR } from '@/lib/arabic-text'
 import { createNotificationsForRole } from '@/app/actions/notifications'
 
@@ -727,7 +728,7 @@ export async function updateBookingStatus(
 
     let existingQuery = supabase
       .from('bookings')
-      .select('id, status, customer_id, vehicle_id, warranty_start_date, warranty_end_date')
+      .select('id, status, customer_id, vehicle_id, warranty_start_date, warranty_end_date, admin_notes')
       .eq('id', id)
     const branchId = bookingBranchId(user)
     if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
@@ -936,6 +937,17 @@ export async function updateBookingStatus(
     if (existing.status === 'completed' && newStatus !== 'completed') {
       updatePayload.warranty_start_date = null
       updatePayload.warranty_end_date = null
+    }
+
+    // Reverting to «جديد» sends the booking back to the start of the flow, so
+    // the agreed appointment (date, time and the workshop marker) is cleared.
+    if (newStatus === 'new') {
+      updatePayload.preferred_date = null
+      updatePayload.preferred_time = null
+      const currentNotes = (existing as { admin_notes?: string | null }).admin_notes
+      if (currentNotes) {
+        updatePayload.admin_notes = removeWorkshopMarker(currentNotes) || null
+      }
     }
 
     const { data, error } = await supabase
