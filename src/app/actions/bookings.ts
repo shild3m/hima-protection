@@ -969,12 +969,13 @@ export async function updateBookingStatus(
           inventoryShortage: true as const,
         }
       }
-      // Database-level transition guard (old rule): surface it clearly instead
-      // of a generic failure, so it can never look like a silent bug.
+      // Database-level transition guard (old rule): show a clear message to the
+      // staff member and keep the technical detail in the server log.
       if (error.message?.includes('transition') || error.message?.includes('Invalid booking status')) {
+        console.error('Booking status transition blocked by DB rule:', error.message)
         return {
           success: false as const,
-          error: 'قاعدة البيانات تمنع هذا التغيير حالياً — نفّذ تحديث صلاحيات الحالات (هجرة 070) ثم أعد المحاولة',
+          error: 'هذا التغيير غير متاح حالياً، تواصل مع مدير النظام',
         }
       }
       return { success: false as const, error: 'تعذر تحديث حالة الحجز' }
