@@ -233,7 +233,7 @@ export default function SiteInfoSettingsCard() {
                 )
               })}
             </div>
-            <p className="text-[11px] text-[#9A9DA3] mt-2">فعّل الحساب ليظهر في الموقع الحساب غير المفعّل لن يظهر..</p>
+            <p className="text-[11px] text-[#9A9DA3] mt-2">فعّل الحساب ليظهر في الموقع الحساب غير المفعّل لن يظهر</p>
           </div>
 
           <div className="flex items-center gap-3 pt-1">
