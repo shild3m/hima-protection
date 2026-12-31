@@ -104,9 +104,9 @@ export type PaymentType = 'full' | 'deposit'
 /** Statuses that enter service or finish the booking and share one guided flow. */
 export type ServiceTargetStatus = 'in_progress' | 'completed'
 
-/** Warranty is part of the final in_progress → completed step only. */
-export function shouldAskWarranty(fromStatus: string, targetStatus: ServiceTargetStatus): boolean {
-  return fromStatus === 'in_progress' && targetStatus === 'completed'
+/** Warranty is required whenever the target status is completed, from any source status. */
+export function shouldAskWarranty(_fromStatus: string, targetStatus: ServiceTargetStatus): boolean {
+  return targetStatus === 'completed'
 }
 
 export type ServicePaymentInput = {
@@ -122,10 +122,10 @@ export type ServicePaymentDecision =
   | { type: 'remaining_payment'; invoiceId: string; total: number; paid: number; remaining: number }
 
 /**
- * Payment comes after the appointment and vehicle steps. The final
- * in_progress → completed transition then asks for warranty. A live unpaid
- * invoice always asks for its remaining balance; an already-paid invoice never
- * asks for the money a second time.
+ * Payment comes after the appointment and vehicle steps. Every transition to
+ * completed then asks for warranty after payment. A live unpaid invoice always
+ * asks for its remaining balance; an already-paid invoice never asks for the
+ * money a second time.
  */
 export function decideServicePaymentStep(input: {
   targetStatus: ServiceTargetStatus
