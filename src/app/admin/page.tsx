@@ -6,6 +6,7 @@ import DashboardHero from '@/components/admin/DashboardHero'
 import DashboardAlerts from '@/components/admin/DashboardAlerts'
 import DashboardFinance from '@/components/admin/DashboardFinance'
 import DashboardRefresh from '@/components/admin/DashboardRefresh'
+import WorkshopStatusCard from '@/components/admin/WorkshopStatusCard'
 import TodayBookings from '@/components/admin/TodayBookings'
 import {
   getDashboardKPIs,
@@ -81,6 +82,8 @@ export default async function AdminDashboardPage() {
       </div>
 
       <DashboardAlerts kpis={kpis} permissions={perms} />
+
+      {can('bookings:read') && <WorkshopStatusCard />}
 
       {can('bookings:read') && (
         <TodayBookings

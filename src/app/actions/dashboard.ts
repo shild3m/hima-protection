@@ -2,6 +2,7 @@
 
 import { requireAuth, requirePermission, getSupabaseAdmin } from '@/lib/auth'
 import { branchScope } from '@/lib/branch'
+import { getLateGraceMinutes } from '@/lib/workshop-settings'
 
 // ============================================================
 // AUTHORIZATION HELPER
@@ -97,6 +98,7 @@ export interface DashboardBookingItem {
   preferred_date: string | null
   preferred_time: string | null
   created_at: string
+  admin_notes?: string | null
   customer_name: string
   customer_phone: string | null
   service_name: string
@@ -970,7 +972,7 @@ export async function getDashboardBookings(): Promise<{
     let q = admin
       .from('bookings')
       .select(`
-        id, status, preferred_date, preferred_time, created_at, service_name_snapshot,
+        id, status, preferred_date, preferred_time, created_at, admin_notes, service_name_snapshot,
         customer:customers(full_name, phone),
         service:services(name),
         vehicle:vehicles(make, model, year)
@@ -981,20 +983,20 @@ export async function getDashboardBookings(): Promise<{
       .limit(40)
     if (branchId) q = q.eq('branch_id', branchId)
 
-    // Missed appointments are older than today by definition, so they need
-    // their own query instead of the recent-bookings window above.
+    // Missed appointments: past days **and** today's bookings whose start time
+    // passed beyond the grace window without the customer arriving.
     let lateQ = admin
       .from('bookings')
       .select(`
-        id, status, preferred_date, preferred_time, created_at, service_name_snapshot,
+        id, status, preferred_date, preferred_time, created_at, admin_notes, service_name_snapshot,
         customer:customers(full_name, phone),
         service:services(name),
         vehicle:vehicles(make, model, year)
       `)
-      .lt('preferred_date', todayStr)
+      .lte('preferred_date', todayStr)
       .in('status', ['new', 'contacted'])
       .order('preferred_date', { ascending: true })
-      .limit(6)
+      .limit(12)
     if (branchId) lateQ = lateQ.eq('branch_id', branchId)
 
     const [{ data, error }, { data: lateData }] = await Promise.all([q, lateQ])
@@ -1009,6 +1011,7 @@ export async function getDashboardBookings(): Promise<{
       preferred_date: string | null
       preferred_time: string | null
       created_at: string
+      admin_notes: string | null
       service_name_snapshot: string | null
       customer: { full_name: string; phone: string | null } | { full_name: string; phone: string | null }[] | null
       service: { name: string } | { name: string }[] | null
@@ -1045,8 +1048,10 @@ export async function getDashboardBookings(): Promise<{
     )
 
     const todayIds = new Set(today.map((item) => item.id))
+    // Upcoming = appointments already agreed with the customer, i.e. only
+    // «تم التواصل» (a contacted booking always has an available time booked).
     const upcoming = mapped
-      .filter((item) => !todayIds.has(item.id) && item.preferred_date && item.preferred_date > todayStr)
+      .filter((item) => !todayIds.has(item.id) && item.status === 'contacted' && item.preferred_date && item.preferred_date > todayStr)
       .sort((a, b) => String(a.preferred_date).localeCompare(String(b.preferred_date)))
       .slice(0, 6)
 
@@ -1060,13 +1065,29 @@ export async function getDashboardBookings(): Promise<{
         preferred_date: row.preferred_date,
         preferred_time: row.preferred_time,
         created_at: row.created_at,
+        admin_notes: row.admin_notes,
         customer_name: customer?.full_name || 'عميل',
         customer_phone: customer?.phone || null,
         service_name: row.service_name_snapshot || service?.name || 'خدمة',
         vehicle_label: vehicle ? `${vehicle.make} ${vehicle.model}${vehicle.year ? ` ${vehicle.year}` : ''}` : null,
       }
     })
-    const late = lateMapped.slice(0, 6)
+
+    // A booking is «فائتة الموعد» when its day already passed, **or** when its
+    // start time today passed beyond the configured grace window and nobody
+    // arrived.
+    const nowMs = Date.now()
+    const graceMinutes = await getLateGraceMinutes()
+    const late = lateMapped
+      .filter((item) => {
+        if (!item.preferred_date) return false
+        if (item.preferred_date < todayStr) return true
+        const startStr = `${item.preferred_date}T${(item.preferred_time || '09:00').slice(0, 5)}:00`
+        const startMs = new Date(startStr).getTime()
+        if (Number.isNaN(startMs)) return false
+        return nowMs > startMs + graceMinutes * 60000
+      })
+      .slice(0, 6)
 
     return {
       success: true,

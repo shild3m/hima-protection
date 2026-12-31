@@ -44,6 +44,11 @@ export default function SettingsManager() {
  const [contactError, setContactError] = useState('')
  const [contactSaving, setContactSaving] = useState(false)
  const [contactSuccess, setContactSuccess] = useState('')
+ const [graceMinutes, setGraceMinutes] = useState('20')
+ const [graceLoading, setGraceLoading] = useState(false)
+ const [graceSaving, setGraceSaving] = useState(false)
+ const [graceError, setGraceError] = useState('')
+ const [graceSuccess, setGraceSuccess] = useState('')
  const canUpdateSettings = hasPermission('settings', 'update')
 
  const tokenChecks = [
@@ -98,6 +103,46 @@ export default function SettingsManager() {
    })()
    return () => { cancelled = true }
  }, [])
+
+ // Workshop late-arrival grace (minutes).
+ useEffect(() => {
+   if (!canUpdateSettings) return
+   let cancelled = false
+   ;(async () => {
+     setGraceLoading(true)
+     try {
+       const { getWorkshopGraceSetting } = await import('@/app/actions/workshop')
+       const res = await getWorkshopGraceSetting()
+       if (!cancelled && res.success) setGraceMinutes(String(res.minutes))
+     } catch {
+       // keep the default
+     } finally {
+       if (!cancelled) setGraceLoading(false)
+     }
+   })()
+   return () => { cancelled = true }
+ }, [canUpdateSettings])
+
+ const saveGrace = async () => {
+   const value = Number(graceMinutes)
+   if (!Number.isFinite(value) || value < 1 || value > 240) {
+     setGraceError('المهلة يجب أن تكون بين 1 و 240 دقيقة')
+     return
+   }
+   setGraceSaving(true)
+   setGraceError('')
+   setGraceSuccess('')
+   try {
+     const { updateWorkshopGraceSetting } = await import('@/app/actions/workshop')
+     const res = await updateWorkshopGraceSetting(value)
+     if (res.success) setGraceSuccess('تم حفظ المهلة بنجاح')
+     else setGraceError(res.error || 'تعذر حفظ المهلة')
+   } catch {
+     setGraceError('حدث خطأ غير متوقع')
+   } finally {
+     setGraceSaving(false)
+   }
+ }
 
  const applyMaintenance = async (enabled: boolean) => {
    setMaintenanceLoading(true)
@@ -351,6 +396,52 @@ export default function SettingsManager() {
 
 {contactError && (
       <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{contactError}</div>
+    )}
+  </div>
+)}
+
+{canUpdateSettings && (
+  <div className="mt-4 bg-white border border-[#E7E8EA] shadow-sm rounded-2xl p-6">
+    <div className="flex items-center gap-3 mb-4">
+      <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] flex items-center justify-center text-[#DC2626]">
+        <FaTools className="text-sm" />
+      </div>
+      <h3 className="text-[#111214] font-black">إعدادات الورشة</h3>
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+      <div>
+        <label className="text-xs font-bold text-[#62666D] mb-1.5 block">مهلة التأخر عن الموعد (بالدقائق)</label>
+        <input
+          type="number"
+          min={1}
+          max={240}
+          value={graceMinutes}
+          onChange={e => { setGraceMinutes(e.target.value); setGraceError(''); setGraceSuccess('') }}
+          disabled={graceLoading}
+          className="w-full bg-white border border-[#E7E8EA] rounded-xl px-3.5 py-2.5 text-sm text-[#111214] focus:outline-none focus:border-[#DC2626] shadow-sm disabled:opacity-60"
+         autoComplete="off"/>
+      </div>
+      <div>
+        <button
+          onClick={saveGrace}
+          disabled={graceSaving || graceLoading}
+          className="px-5 py-2.5 bg-[#111214] hover:bg-[#1A1C22] text-white rounded-xl text-sm font-bold transition-all disabled:opacity-50 flex items-center gap-2"
+        >
+          {graceSaving ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ المهلة'}
+        </button>
+      </div>
+    </div>
+
+    <p className="text-[11px] text-[#62666D] mt-3 leading-relaxed">
+      إذا تأخر العميل عن موعده أكثر من هذه المدة ولم يحضر، يتم تحرير مكانه بالورشة تلقائياً ويظهر تنبيه «تأخر ولم يحضر».
+    </p>
+
+    {graceSuccess && (
+      <div className="mt-3 p-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl text-xs text-[#059669] font-bold">{graceSuccess}</div>
+    )}
+    {graceError && (
+      <div className="mt-3 p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl text-xs text-[#DC2626] font-bold">{graceError}</div>
     )}
   </div>
 )}

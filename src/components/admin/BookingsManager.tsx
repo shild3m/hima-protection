@@ -11,8 +11,10 @@ import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
 import DatePicker from '@/components/ui/DatePicker'
+import AppointmentModal from '@/components/admin/AppointmentModal'
 import {
  FaCalendarAlt,
+ FaCalendarCheck,
  FaSearch,
  FaEye,
  FaEyeSlash,
@@ -238,6 +240,15 @@ export default function BookingsManager({ initialBookings, initialPagination, in
  const [loadingDetail, setLoadingDetail] = useState(false)
 const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [completePrompt, setCompletePrompt] = useState<{ bookingId: string } | null>(null)
+ const [appointmentPrompt, setAppointmentPrompt] = useState<{
+   bookingId: string
+   mode: 'contacted' | 'edit'
+   customerName: string
+   serviceName: string
+   initialDate: string | null
+   initialTime: string | null
+   durationMinutes: number
+ } | null>(null)
  // Car data is completed when a booking enters service — that is the exact
  // moment a vehicle gets registered (serial number = identity).
  const [vehiclePrompt, setVehiclePrompt] = useState<{ bookingId: string } | null>(null)
@@ -443,8 +454,7 @@ useEffect(() => {
  }
  }
 
-const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyInput?: { years?: number; noWarranty?: boolean }, paymentInput?: { method: string; type: 'full' | 'deposit'; amount?: number }): Promise<boolean> => {
-  setUpdatingStatus(bookingId)
+const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyInput?: { years?: number; noWarranty?: boolean }, paymentInput?: { method: string; type: 'full' | 'deposit'; amount?: number }): Promise<boolean> => {  setUpdatingStatus(bookingId)
   try {
   const { updateBookingStatus } = await import('@/app/actions/bookings')
   const pendingVehicle = pendingVehicleRef.current?.bookingId === bookingId ? pendingVehicleRef.current.input : undefined
@@ -472,6 +482,34 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
   } finally {
   setUpdatingStatus(null)
   }
+  }
+
+  /** Open the workshop appointment picker with the booking's current data. */
+  const openAppointment = async (bookingId: string, mode: 'contacted' | 'edit') => {
+    const listBooking = bookings.find((b) => b.id === bookingId)
+    const detailBooking = viewingBooking && viewingBooking.id === bookingId ? viewingBooking : null
+    let info: {
+      appointmentDate: string | null
+      appointmentTime: string | null
+      durationMinutes: number
+    } | null = null
+    try {
+      const { getBookingWorkshopInfo } = await import('@/app/actions/workshop')
+      const res = await getBookingWorkshopInfo(bookingId)
+      if (res.success && res.data) info = res.data
+    } catch {
+      // fall back to whatever the list already has
+    }
+    const source = detailBooking || listBooking
+    setAppointmentPrompt({
+      bookingId,
+      mode,
+      customerName: source?.customer?.full_name || 'عميل',
+      serviceName: source ? bookingServiceLabel(source) : 'الخدمة',
+      initialDate: info?.appointmentDate ?? source?.preferred_date ?? null,
+      initialTime: info?.appointmentTime ?? (source?.preferred_time ? String(source.preferred_time).slice(0, 5) : null),
+      durationMinutes: info?.durationMinutes || 60,
+    })
   }
 
   const handleStatusUpdate = async (bookingId: string, newStatus: string): Promise<boolean> => {
@@ -527,6 +565,12 @@ const applyStatusUpdate = async (bookingId: string, newStatus: string, warrantyI
   const decision = decideBookingFlow({ targetStatus: newStatus, linkedInvoice })
 
   if (decision.type === 'apply_status') {
+    // Moving to «تم التواصل» is the moment the appointment is agreed with the
+    // customer, so the workshop time picker opens first.
+    if (newStatus === 'contacted') {
+      await openAppointment(bookingId, 'contacted')
+      return true
+    }
     return applyStatusUpdate(bookingId, newStatus)
   }
 
@@ -1102,7 +1146,7 @@ const statusIcon = (status: string) => {
 const anyPopupOpen = Boolean(
   viewingBooking || showCreateForm || deleteTarget || bulkDeleteOpen ||
   invoiceView.data || vehiclePrompt || completePrompt || paymentPrompt ||
-  unpaidPrompt || invoiceStatusPrompt,
+  unpaidPrompt || invoiceStatusPrompt || appointmentPrompt,
 )
 
 // Errors shown while a popup is open must not linger on the page afterwards.
@@ -1736,6 +1780,35 @@ return (
  <span className="text-[#DC2626] font-bold" dir="ltr">{viewingBooking.service.base_price.toLocaleString('en-US')} ر.س</span>
  </div>
  )}
+{/* Workshop appointment (available for every status) */}
+<div className="rounded-xl border border-[#E7E8EA] bg-[#FBFBFA] p-3.5 space-y-2">
+  <div className="flex items-center justify-between gap-2 flex-wrap">
+    <span className="flex items-center gap-1.5 text-sm font-black text-[#111214]">
+      <FaCalendarCheck className="text-[#DC2626] text-xs" />
+      موعد الحضور
+    </span>
+    {canUpdate && (
+    <button
+      type="button"
+      onClick={() => openAppointment(viewingBooking.id, 'edit')}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#E7E8EA] hover:border-[#DC2626]/40 hover:text-[#DC2626] px-3 py-1.5 text-xs font-bold text-[#62666D] transition-colors"
+    >
+      <FaCalendarAlt className="text-[11px]" />
+      {viewingBooking.preferred_date ? 'تعديل الموعد' : 'تحديد الموعد'}
+    </button>
+    )}
+  </div>
+  {viewingBooking.preferred_date ? (
+  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+    <span className="text-[#4B4F55] font-bold">التاريخ: <span className="text-[#111214] font-black"><DateDisplay date={viewingBooking.preferred_date} /></span></span>
+    {viewingBooking.preferred_time && (
+    <span className="text-[#4B4F55] font-bold">الوقت: <span className="text-[#111214] font-black" dir="ltr">{String(viewingBooking.preferred_time).slice(0, 5)}</span></span>
+    )}
+  </div>
+  ) : (
+  <p className="text-[#62666D] text-xs">لا يوجد موعد محدد لهذا الحجز بعد</p>
+  )}
+</div>
 {viewingBooking.status === 'new' && !viewingBooking.created_by_name && viewingBooking.preferred_date && (
   <div className="flex justify-between text-[16px]">
   <span className="text-[#4B4F55] font-bold">تاريخ الزيارة المفضل:</span>
@@ -2493,6 +2566,37 @@ return (
   </div>
    )
   })()}
+
+  {/* Workshop appointment picker */}
+  {appointmentPrompt && (
+    <AppointmentModal
+      bookingId={appointmentPrompt.bookingId}
+      customerName={appointmentPrompt.customerName}
+      serviceName={appointmentPrompt.serviceName}
+      initialDate={appointmentPrompt.initialDate}
+      initialTime={appointmentPrompt.initialTime}
+      initialDurationMinutes={appointmentPrompt.durationMinutes}
+      confirmLabel={appointmentPrompt.mode === 'contacted' ? 'حفظ الموعد وتحديث الحالة' : 'حفظ الموعد'}
+      onSaved={async () => {
+        if (appointmentPrompt.mode === 'contacted') {
+          await applyStatusUpdate(appointmentPrompt.bookingId, 'contacted')
+        } else {
+          setNotification({ type: 'success', message: 'تم حفظ موعد الحضور' })
+        }
+        fetchBookings()
+        fetchStats()
+        if (viewingBooking?.id === appointmentPrompt.bookingId) {
+          handleViewBooking({ id: appointmentPrompt.bookingId } as Booking)
+        }
+      }}
+      secondaryLabel={appointmentPrompt.mode === 'contacted' ? 'تحديث الحالة بدون موعد' : undefined}
+      onSecondary={appointmentPrompt.mode === 'contacted' ? async () => {
+        await applyStatusUpdate(appointmentPrompt.bookingId, 'contacted')
+        setAppointmentPrompt(null)
+      } : undefined}
+      onClose={() => setAppointmentPrompt(null)}
+    />
+  )}
 
 {completePrompt && (
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (!completeSubmitting) setCompletePrompt(null) }}>
