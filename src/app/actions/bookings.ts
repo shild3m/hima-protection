@@ -188,7 +188,7 @@ export async function getBookings(
         .select(`
           *,
           customer:${customerRel}(id, full_name, phone),
-          vehicle:${vehicleRel}(id, make, model, year, plate_number, vin, size),
+          vehicle:${vehicleRel}(id, make, model, year, plate_number, vin, size, is_active, branch_id, customer_id),
           service:services(id, name, base_price),
           booking_items:booking_items(id, service_id, quantity, unit_price, total, service:services(name)),
           invoices(id, invoice_number, status, total, paid_amount, created_at),
@@ -383,7 +383,7 @@ export async function getBooking(id: string) {
       .select(`
         *,
         customer:customers(id, full_name, phone, email),
-        vehicle:vehicles(id, make, model, year, color, plate_number, vin, size),
+        vehicle:vehicles(id, make, model, year, color, plate_number, vin, size, is_active, branch_id, customer_id),
         service:services(id, name, base_price, duration_minutes),
         booking_items(*, service:services(id, name, base_price))
       `)
@@ -507,6 +507,7 @@ export async function createBookingFromReferral(input: {
 
   const userBranchId = bookingBranchId(user)
   const referralBranchId = (referral as { branch_id?: string | null })?.branch_id || null
+  const targetBranchId = referralBranchId || userBranchId || null
   if (userBranchId && referralBranchId && referralBranchId !== userBranchId) {
     return { success: false, error: 'لا تملك صلاحية إنشاء حجز من إحالة تابعة لفرع آخر' }
   }
@@ -534,11 +535,12 @@ export async function createBookingFromReferral(input: {
   }
 
   const phone = String(referral.customer_phone || '').replace(/[^0-9]/g, '')
-  let { data: customer } = await admin
+  let customerQuery = admin
     .from('customers')
     .select('id')
     .eq('phone', phone)
-    .maybeSingle()
+  if (targetBranchId) customerQuery = customerQuery.eq('branch_id', targetBranchId)
+  let { data: customer } = await customerQuery.maybeSingle()
 
   if (!customer) {
     const { data: createdCustomer, error: customerError } = await admin
@@ -548,6 +550,7 @@ export async function createBookingFromReferral(input: {
         phone,
         source: 'referral',
         referred_by_dealer_id: referral.dealer_id,
+        branch_id: targetBranchId,
       })
       .select('id')
       .single()
@@ -563,7 +566,7 @@ export async function createBookingFromReferral(input: {
   const vin = (referral as { vin?: string | null }).vin?.trim() || ''
   if (vin) {
     try {
-      const { data: found } = await admin.rpc('vehicles_by_serial', { p_serial: vin })
+      const { data: found } = await admin.rpc('vehicles_by_serial_in_branch', { p_serial: vin, p_branch_id: targetBranchId })
       const row = Array.isArray(found) ? found[0] : found
       if (row?.id) linkedVehicleId = row.id
     } catch {
@@ -601,7 +604,25 @@ export async function createBookingFromReferral(input: {
     new_status: 'new',
     notes: `تم إنشاء الحجز من الإحالة ${referral.referral_code}`,
   })
-  await ensureBookingCustomerBranch(admin, booking.id, referralBranchId || userBranchId)
+  await ensureBookingCustomerBranch(admin, booking.id, targetBranchId)
+
+  if (linkedVehicleId) {
+    const { data: finalBooking } = await admin
+      .from('bookings')
+      .select('customer_id, vehicle_id, branch_id')
+      .eq('id', booking.id)
+      .single()
+    if (finalBooking?.vehicle_id && finalBooking.customer_id) {
+      await ensureVehicleBeneficiary(
+        admin,
+        finalBooking.vehicle_id,
+        finalBooking.customer_id,
+        finalBooking.branch_id,
+        user.auth_user_id,
+      )
+    }
+  }
+
   await admin
     .from('referrals')
     .update({
@@ -696,28 +717,62 @@ const getAdminClient = () => createAdminClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
 )
 
-/**
- * Finds the vehicle that already owns this serial number.
- * Uses the `vehicles_by_serial` helper (RLS respected), and falls back to a
- * local comparison when that helper is not deployed yet.
- */
-async function findVehicleBySerial(serial: string): Promise<{ id: string; plate_number: string | null } | null> {
+type VehicleSerialMatch = {
+  id: string
+  plate_number: string | null
+  customer_id: string | null
+  branch_id: string | null
+  is_active: boolean
+  make: string
+  model: string
+  vin: string
+}
+
+/** Finds the vehicle that owns this serial inside the booking branch. */
+async function findVehicleBySerial(serial: string, branchId: string | null): Promise<VehicleSerialMatch | null> {
   const admin = getAdminClient()
   try {
-    const { data, error } = await admin.rpc('vehicles_by_serial', { p_serial: serial })
+    const { data, error } = await admin.rpc('vehicles_by_serial_in_branch', {
+      p_serial: serial,
+      p_branch_id: branchId,
+    })
     if (error) throw error
     const row = Array.isArray(data) ? data[0] : data
-    if (row) return row as { id: string; plate_number: string | null }
+    if (row) return row as VehicleSerialMatch
+    return null
   } catch {
-    // Helper not deployed yet — fall back to a local comparison.
-    const { data } = await admin.from('vehicles').select('id, vin, plate_number').limit(1000)
+    let query = admin.from('vehicles').select('id, vin, plate_number, customer_id, branch_id, is_active, make, model').limit(1000)
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data } = await query
     const target = serial.trim().replace(/[\s-]/g, '').toLowerCase()
     const row = (data || []).find(
       (v) => String(v.vin || '').trim().replace(/[\s-]/g, '').toLowerCase() === target,
     )
-    if (row) return row as { id: string; plate_number: string | null }
+    return (row as VehicleSerialMatch) || null
   }
-  return null
+}
+
+/** Adds a service beneficiary without changing the vehicle's original customer. */
+async function ensureVehicleBeneficiary(
+  admin: ReturnType<typeof getAdminClient>,
+  vehicleId: string,
+  customerId: string,
+  branchId: string | null,
+  createdBy: string | null,
+): Promise<void> {
+  try {
+    const { data, error } = await admin.rpc('ensure_vehicle_beneficiary', {
+      p_vehicle_id: vehicleId,
+      p_customer_id: customerId,
+      p_branch_id: branchId,
+      p_created_by: createdBy,
+    })
+    if (error || !data?.success) {
+      console.error('Ensure vehicle beneficiary error:', error || data)
+    }
+  } catch (error) {
+    console.error('Ensure vehicle beneficiary exception:', error)
+  }
 }
 
 export async function updateBookingStatus(
@@ -743,12 +798,13 @@ export async function updateBookingStatus(
 
   try {
     const supabase = await createClient()
+    const branchId = bookingBranchId(user)
+    await ensureBookingCustomerBranch(getAdminClient(), id, branchId)
 
     let existingQuery = supabase
       .from('bookings')
-      .select('id, status, customer_id, vehicle_id, warranty_start_date, warranty_end_date, admin_notes, vehicle:vehicles(id, vin, make, model)')
+      .select('id, status, customer_id, vehicle_id, branch_id, warranty_start_date, warranty_end_date, admin_notes, vehicle:vehicles(id, vin, make, model, is_active, branch_id, customer_id)')
       .eq('id', id)
-    const branchId = bookingBranchId(user)
     if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
     const { data: existing } = await existingQuery.maybeSingle()
 
@@ -787,6 +843,10 @@ export async function updateBookingStatus(
 
     let registeredVehicleId: string | null = null // created during this call
     let targetVehicleId: string | null = (existing.vehicle_id as string | null) || null
+    const existingVehicle = Array.isArray((existing as any).vehicle)
+      ? (existing as any).vehicle[0]
+      : (existing as any).vehicle
+    const effectiveBranchId = branchId || (existing.branch_id as string | null) || existingVehicle?.branch_id || null
 
     const findBySerial = findVehicleBySerial
 
@@ -830,11 +890,21 @@ export async function updateBookingStatus(
           plate_number: vehicleInput.plate_number?.trim() || null,
           updated_at: new Date().toISOString(),
         }
-        const match = await findBySerial(serial)
+        const match = await findBySerial(serial, effectiveBranchId)
         const admin = getAdmin()
 
         if (match) {
-          // A confirmed referral may correct or complete the existing car's data.
+          if (!match.is_active) {
+            await releaseOwnReservation()
+            return { success: false as const, error: 'السيارة موجودة لكنها غير مفعّلة' }
+          }
+          if (effectiveBranchId && match.branch_id && match.branch_id !== effectiveBranchId) {
+            await releaseOwnReservation()
+            return { success: false as const, error: 'هذا الرقم التسلسلي مسجّل في فرع آخر' }
+          }
+
+          // Reuse the existing vehicle and add this booking customer as a
+          // beneficiary. Its original customer is never changed.
           targetVehicleId = match.id
           const { error: updateError } = await admin
             .from('vehicles')
@@ -845,6 +915,15 @@ export async function updateBookingStatus(
             return { success: false as const, error: 'تعذر تحديث بيانات السيارة' }
           }
         } else if (existing.vehicle_id) {
+          if (!existingVehicle || existingVehicle.is_active !== true) {
+            await releaseOwnReservation()
+            return { success: false as const, error: 'السيارة غير موجودة أو غير مفعّلة' }
+          }
+          if (effectiveBranchId && existingVehicle.branch_id && existingVehicle.branch_id !== effectiveBranchId) {
+            await releaseOwnReservation()
+            return { success: false as const, error: 'السيارة مسجلة في فرع آخر' }
+          }
+
           // Keep the linked vehicle and fill its missing/corrected serial.
           const { error: updateError } = await admin
             .from('vehicles')
@@ -863,6 +942,7 @@ export async function updateBookingStatus(
             .from('vehicles')
             .insert({
               customer_id: existing.customer_id,
+              branch_id: effectiveBranchId,
               ...vehiclePatch,
               vin: serial,
               status: 'tentative',
@@ -900,6 +980,16 @@ export async function updateBookingStatus(
           }
         }
       }
+    }
+
+    if (entersService && targetVehicleId && existing.customer_id) {
+      await ensureVehicleBeneficiary(
+        getAdmin(),
+        targetVehicleId,
+        existing.customer_id,
+        effectiveBranchId || existingVehicle?.branch_id || null,
+        user.auth_user_id,
+      )
     }
 
     // Link the vehicle before reserving materials: required quantities depend
@@ -1767,7 +1857,7 @@ export async function checkBookingInventory(
     const admin = getAdminClient()
     let bookingQuery = admin
       .from('bookings')
-      .select('id, status, vehicle_id, branch_id, service_id, booking_items(service_id, quantity), vehicle:vehicles(id, vin, make, model, size)')
+      .select('id, status, vehicle_id, customer_id, branch_id, service_id, booking_items(service_id, quantity), vehicle:vehicles(id, vin, make, model, size, is_active, branch_id, customer_id)')
       .eq('id', id)
     const userBranchId = bookingBranchId(user)
     if (userBranchId) bookingQuery = bookingQuery.eq('branch_id', userBranchId)
@@ -1790,6 +1880,12 @@ export async function checkBookingInventory(
         || !String(linkedVehicle?.model || '').trim()
       ) {
         return { success: false, error: 'أكمل بيانات السيارة أولًا (الرقم التسلسلي إلزامي) قبل متابعة الحجز' }
+      }
+      if (linkedVehicle?.is_active !== true) {
+        return { success: false, error: 'السيارة غير مفعّلة' }
+      }
+      if (existing.branch_id && linkedVehicle?.branch_id && linkedVehicle.branch_id !== existing.branch_id) {
+        return { success: false, error: 'السيارة مسجلة في فرع آخر' }
       }
     }
 

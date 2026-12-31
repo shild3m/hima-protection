@@ -702,7 +702,12 @@ export default function VehiclesManager({ initialVehicles, initialPagination }: 
  {vehicleHistory.rows.map(row => (
  <div key={row.booking_id} className="rounded-xl border border-[#E7E8EA] bg-white px-3.5 py-3">
  <div className="flex items-center justify-between gap-2 mb-2">
+ <div className="min-w-0">
  <span className="text-[11px] font-black text-[#2563EB]" dir="ltr">#{row.reference}</span>
+ {row.customer_name && (
+ <p className="text-[10px] font-bold text-[#62666D] mt-1 truncate">المستفيد: {row.customer_name}</p>
+ )}
+ </div>
  <div className="flex items-center gap-2">
  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md border ${
  row.status === 'completed'

@@ -88,7 +88,7 @@ status: string
     plate_number?: string | null
   } | null
  customer?: { id: string; full_name: string; phone: string }
- vehicle?: { id: string; make: string; model: string; year: number | null; plate_number: string | null; vin: string | null; size?: 'small' | 'medium' | 'large' | null }
+ vehicle?: { id: string; make: string; model: string; year: number | null; plate_number: string | null; vin: string | null; size?: 'small' | 'medium' | 'large' | null; is_active?: boolean; branch_id?: string | null; customer_id?: string | null }
  service?: { id: string; name: string; base_price: number }
  service_name_snapshot?: string | null
  service_date?: string | null
@@ -100,7 +100,7 @@ status: string
 
 interface BookingDetail extends Booking {
  customer?: { id: string; full_name: string; phone: string; email: string | null }
- vehicle?: { id: string; make: string; model: string; year: number | null; color: string | null; plate_number: string | null; vin: string | null; size?: 'small' | 'medium' | 'large' | null }
+ vehicle?: { id: string; make: string; model: string; year: number | null; color: string | null; plate_number: string | null; vin: string | null; size?: 'small' | 'medium' | 'large' | null; is_active?: boolean; branch_id?: string | null; customer_id?: string | null }
  service?: { id: string; name: string; base_price: number; duration_minutes: number | null }
  status_history?: { id: string; old_status: string | null; new_status: string; changed_by: string | null; changed_by_name: string | null; notes: string | null; created_at: string }[]
  booking_items?: { id: string; service_id: string; quantity: number; unit_price: number; total: number; service?: { id: string; name: string; base_price: number }; service_name_snapshot?: string | null }[]

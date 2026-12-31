@@ -72,21 +72,24 @@ type SerialMatch = { id: string; make: string; model: string; plate_number: stri
 async function findVehicleBySerial(
   supabase: Awaited<ReturnType<typeof createClient>>,
   vin: string,
+  branchId: string | null,
 ): Promise<SerialMatch | null> {
   const target = normalizeSerial(vin)
   if (!target) return null
 
   try {
-    const { data, error } = await supabase.rpc('vehicles_by_serial', { p_serial: vin })
+    const { data, error } = await supabase.rpc('vehicles_by_serial_in_branch', { p_serial: vin, p_branch_id: branchId })
     if (error) throw error
     const row = Array.isArray(data) ? data[0] : data
     if (row) return row as SerialMatch
     return null
   } catch {
-    const { data } = await supabase
+    let query = supabase
       .from('vehicles')
       .select('id, make, model, plate_number, vin')
       .limit(500)
+    if (branchId) query = query.eq('branch_id', branchId)
+    const { data } = await query
     const row = (data || []).find((v) => normalizeSerial(String(v.vin || '')) === target)
     return (row as SerialMatch) || null
   }
@@ -203,7 +206,7 @@ export async function createVehicle(input: VehicleInput) {
     }
 
     // Serial-number uniqueness: one serial = one vehicle, always.
-    const clash = await findVehicleBySerial(supabase, validated.vin)
+    const clash = await findVehicleBySerial(supabase, validated.vin, branchId)
     if (clash) {
       return {
         success: false as const,
@@ -231,6 +234,18 @@ export async function createVehicle(input: VehicleInput) {
       })
       .select('*, customer:customers(id, full_name, phone)')
       .single()
+
+    if (!error && data?.id) {
+      const beneficiaryResult = await supabase.rpc('ensure_vehicle_beneficiary', {
+        p_vehicle_id: data.id,
+        p_customer_id: validated.customer_id,
+        p_branch_id: branchId,
+        p_created_by: user.auth_user_id,
+      })
+      if (beneficiaryResult.error || !beneficiaryResult.data?.success) {
+        console.error('Create vehicle beneficiary error:', beneficiaryResult.error || beneficiaryResult.data)
+      }
+    }
 
     if (error) {
       console.error('Create vehicle error:', error)
@@ -285,7 +300,7 @@ export async function updateVehicle(id: string, input: Partial<VehicleInput>) {
       if (!normalized) {
         return { success: false as const, error: 'الرقم التسلسلي مطلوب' }
       }
-      const clash = await findVehicleBySerial(supabase, validated.vin)
+      const clash = await findVehicleBySerial(supabase, validated.vin, branchId)
       if (clash && clash.id !== id) {
         return {
           success: false as const,
@@ -444,6 +459,8 @@ export type VehicleHistoryRow = {
   warranty_start: string | null
   warranty_end: string | null
   created_at: string
+  customer_name: string | null
+  customer_phone: string | null
 }
 
 export type VehicleHistorySummary = {
@@ -483,6 +500,7 @@ export async function getVehicleServiceHistory(vehicleId: string) {
       .select(`
         id, status, preferred_date, warranty_start_date, warranty_end_date, created_at,
         service_name_snapshot,
+        customer:customers(id, full_name, phone),
         service:services(id, name, base_price),
         booking_items(id, quantity, unit_price, total, service:services(id, name)),
         invoices(id, invoice_number, status, total, paid_amount, created_at),
@@ -508,6 +526,7 @@ export async function getVehicleServiceHistory(vehicleId: string) {
       warranty_end_date: string | null
       created_at: string
       service_name_snapshot?: string | null
+      customer?: { id: string; full_name: string; phone: string | null } | { id: string; full_name: string; phone: string | null }[] | null
       service?: { id: string; name: string; base_price: number | null } | null
       booking_items?: { quantity: number; total: number; service?: { name: string } | null }[] | null
       invoices?: EmbeddedInvoice[] | null
@@ -554,10 +573,13 @@ export async function getVehicleServiceHistory(vehicleId: string) {
         ? WARRANTY_UNIT(Math.max(yearsBetween(b.warranty_start_date, b.warranty_end_date), 0))
         : null
 
+      const customer = Array.isArray(b.customer) ? b.customer[0] : b.customer
       return {
         booking_id: b.id,
         reference: liveInvoice?.invoice_number || b.id.slice(0, 8).toUpperCase(),
         status: b.status,
+        customer_name: customer?.full_name || null,
+        customer_phone: customer?.phone || null,
         date,
         services,
         amount,

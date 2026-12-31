@@ -145,7 +145,29 @@ export async function ensureDraftInvoiceForBooking(bookingId: string) {
           error: 'تعذر إنشاء الفاتورة: توجد فاتورة سابقة لهذا الحجز (راجع migration 052)',
         }
       }
-      return { success: false as const, error: `تعذر إنشاء الفاتورة: ${errMsg}` }
+      let arabicError = 'حدث خطأ أثناء إنشاء الفاتورة'
+      if (errMsg.includes('Vehicle not found or does not belong to customer')) {
+        arabicError = 'السيارة غير موجودة أو غير مرتبطة بهذا العميل'
+      } else if (errMsg.includes('Vehicle does not belong to customer or beneficiary')) {
+        arabicError = 'السيارة غير مرتبطة بهذا العميل كمالك أو مستفيد من الخدمة'
+      } else if (errMsg.includes('Vehicle not found or inactive')) {
+        arabicError = 'السيارة غير موجودة أو غير مفعّلة'
+      } else if (errMsg.includes('Vehicle and customer belong to different branches')) {
+        arabicError = 'السيارة والعميل مسجلان في فرعين مختلفين'
+      } else if (errMsg.includes('Booking and vehicle do not match')) {
+        arabicError = 'السيارة المحددة لا تطابق السيارة المرتبطة بالحجز'
+      } else if (errMsg.includes('Customer not found or inactive')) {
+        arabicError = 'العميل غير موجود أو غير مفعّل'
+      } else if (errMsg.includes('Booking not found or does not belong to customer')) {
+        arabicError = 'الحجز غير موجود أو غير مرتبط بهذا العميل'
+      } else if (errMsg.includes('At least one item required')) {
+        arabicError = 'لا توجد خدمات لإضافتها إلى الفاتورة'
+      } else if (errMsg.includes('Not authenticated')) {
+        arabicError = 'يجب تسجيل الدخول أولاً'
+      } else if (errMsg.includes('No permission: invoices.create')) {
+        arabicError = 'لا تملك صلاحية إنشاء الفواتير'
+      }
+      return { success: false as const, error: `تعذر إنشاء الفاتورة: ${arabicError}` }
     }
 
     await logAudit({
