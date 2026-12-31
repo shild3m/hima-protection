@@ -284,6 +284,9 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
  const [completeNoWarranty, setCompleteNoWarranty] = useState(true)
  const [completeSubmitting, setCompleteSubmitting] = useState(false)
   const [completeYearsOpen, setCompleteYearsOpen] = useState(false)
+  const [newProgressPaidAmount, setNewProgressPaidAmount] = useState('')
+  const [newProgressSubmitting, setNewProgressSubmitting] = useState(false)
+  const [invoiceSubmitting, setInvoiceSubmitting] = useState(false)
   const [serviceMenuOpen, setServiceMenuOpen] = useState(false)
   const [expandedBookingItems, setExpandedBookingItems] = useState<Set<string>>(new Set())
  const [serviceSearch, setServiceSearch] = useState('')
@@ -317,6 +320,9 @@ const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
     total: number
     paid: number
     remaining: number
+    mode: 'new_to_progress' | 'in_progress' | 'completed'
+    step: 1 | 2 | 3
+    remainingConfirmed?: boolean
   } | null>(null)
  const [warrantyStart, setWarrantyStart] = useState('')
  const [warrantyEnd, setWarrantyEnd] = useState('')
@@ -648,7 +654,7 @@ const clearServiceFlow = (bookingId?: string) => {
       return true
     }
 
-    if (decision.type === 'remaining_payment') {
+    if (decision.type === 'invoice_review') {
       if (!decision.invoiceId) {
         setNotification({ type: 'error', message: 'تعذر تحديد الفاتورة المطلوبة' })
         return false
@@ -662,6 +668,9 @@ const clearServiceFlow = (bookingId?: string) => {
         total: decision.total,
         paid: decision.paid,
         remaining: decision.remaining,
+        mode: 'new_to_progress',
+        step: 1,
+        remainingConfirmed: false,
       })
       return true
     }
@@ -854,24 +863,126 @@ const clearServiceFlow = (bookingId?: string) => {
     })()
   }
 
-  const confirmInvoiceRemainingPayment = async () => {
-    if (!invoiceStatusPrompt) return
-    const prompt = invoiceStatusPrompt
-    const paymentInput: ServicePaymentInput = {
-      method: unpaidMethod,
-      type: 'remaining',
-      invoiceId: prompt.invoiceId,
-    }
-    pendingPaymentRef.current = { bookingId: prompt.bookingId, input: paymentInput }
+  const prepareInvoiceWarrantyStep = (prompt: NonNullable<typeof invoiceStatusPrompt>) => {
+    const booking = serviceFlowBookingRef.current?.booking
+    const savedYears = booking?.warranty_start_date && booking?.warranty_end_date
+      ? yearsFromDates(booking.warranty_start_date, booking.warranty_end_date)
+      : 1
+    const selection = defaultWarrantySelection({
+      warrantyStart: booking?.warranty_start_date,
+      warrantyEnd: booking?.warranty_end_date,
+      years: savedYears,
+    })
+    setCompleteWarrantyYears(selection.years)
+    setCompleteNoWarranty(selection.noWarranty)
+    setCompleteYearsOpen(false)
+    setInvoiceStatusPrompt({ ...prompt, step: 3 })
+  }
+
+  const continueInvoiceFlow = async (
+    prompt: NonNullable<typeof invoiceStatusPrompt>,
+    paymentInput?: ServicePaymentInput,
+  ) => {
+    pendingPaymentRef.current = paymentInput
+      ? { bookingId: prompt.bookingId, input: paymentInput }
+      : { bookingId: prompt.bookingId }
     if (prompt.askWarranty) {
-      setInvoiceStatusPrompt(null)
-      openWarrantyPrompt(prompt.targetStatus)
+      prepareInvoiceWarrantyStep(prompt)
+      return true
+    }
+    setInvoiceSubmitting(true)
+    const ok = await applyStatusUpdate(prompt.bookingId, prompt.targetStatus, undefined, paymentInput)
+    setInvoiceSubmitting(false)
+    if (ok) setInvoiceStatusPrompt(null)
+    return ok
+  }
+
+  const handleNewToProgressSave = async () => {
+    if (!invoiceStatusPrompt) return
+    if (invoiceStatusPrompt.remaining > 0) {
+      setInvoiceStatusPrompt({
+        ...invoiceStatusPrompt,
+        mode: invoiceStatusPrompt.targetStatus === 'completed' ? 'completed' : 'in_progress',
+        step: 2,
+        remainingConfirmed: false,
+      })
       return
     }
-    setPaymentSubmitting(true)
-    const ok = await applyStatusUpdate(prompt.bookingId, prompt.targetStatus, undefined, paymentInput)
-    setPaymentSubmitting(false)
+    await continueInvoiceFlow(invoiceStatusPrompt)
+  }
+
+  const handleNewToProgressEdit = () => {
+    if (!invoiceStatusPrompt) return
+    setNewProgressPaidAmount(String(invoiceStatusPrompt.paid))
+    setPaymentMethod('cash')
+    setInvoiceStatusPrompt({ ...invoiceStatusPrompt, mode: 'new_to_progress', step: 2 })
+  }
+
+  const handleNewToProgressConfirmEdit = async () => {
+    if (!invoiceStatusPrompt) return
+    const amount = Number(newProgressPaidAmount)
+    if (!amount || amount <= 0) {
+      setNotification({ type: 'error', message: 'أدخل مبلغ صحيح' })
+      return
+    }
+    if (amount > invoiceStatusPrompt.total) {
+      setNotification({ type: 'error', message: `المبلغ (${amount}) أكبر من إجمالي الفاتورة (${invoiceStatusPrompt.total})` })
+      return
+    }
+    const isFull = amount >= invoiceStatusPrompt.total
+    setNewProgressSubmitting(true)
+    const ok = await continueInvoiceFlow(invoiceStatusPrompt, {
+      method: paymentMethod,
+      type: isFull ? 'full' : 'deposit',
+      amount: isFull ? undefined : amount,
+    })
+    setNewProgressSubmitting(false)
+    if (ok) setNewProgressPaidAmount('')
+  }
+
+  const handleInvoiceStatusComplete = async () => {
+    await handleNewToProgressSave()
+  }
+
+  const handleInvoiceStatusChange = () => {
+    handleNewToProgressEdit()
+  }
+
+  const handleInvoiceStatusPayRemaining = async () => {
+    await handleNewToProgressSave()
+  }
+
+  const handleInvoiceStatusConfirmPayment = async () => {
+    if (!invoiceStatusPrompt) return
+    await continueInvoiceFlow(
+      { ...invoiceStatusPrompt, remainingConfirmed: true },
+      {
+        method: unpaidMethod,
+        type: 'remaining',
+        invoiceId: invoiceStatusPrompt.invoiceId,
+      },
+    )
+  }
+
+  const handleInvoiceStatusConfirmWarranty = async () => {
+    if (!invoiceStatusPrompt) return
+    setInvoiceSubmitting(true)
+    const pendingPayment = pendingPaymentRef.current?.bookingId === invoiceStatusPrompt.bookingId
+      ? pendingPaymentRef.current.input
+      : undefined
+    const ok = await applyStatusUpdate(
+      invoiceStatusPrompt.bookingId,
+      invoiceStatusPrompt.targetStatus,
+      completeNoWarranty ? { noWarranty: true } : { years: completeWarrantyYears },
+      pendingPayment,
+    )
     if (ok) setInvoiceStatusPrompt(null)
+    setInvoiceSubmitting(false)
+  }
+
+  const handleInvoiceStatusEnd = () => {
+    pendingPaymentRef.current = null
+    setInvoiceStatusPrompt(null)
   }
 
   const confirmPayment = async () => {
@@ -2786,19 +2897,16 @@ return (
   )}
 
    {invoiceStatusPrompt && (
-   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={closeInvoiceRemainingPrompt}>
+   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn" onClick={() => { if (invoiceStatusPrompt.step >= 2) return; setInvoiceStatusPrompt(null) }}>
    <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
-   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
-   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
-   <FaExclamationTriangle className="text-[#D97706] text-sm" />
-   تأكيد استلام المبلغ المتبقي
-   </h3>
-   <button onClick={closeInvoiceRemainingPrompt} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
-   <FaTimes className="text-sm" />
-   </button>
+
+   {invoiceStatusPrompt.step === 1 && (
+   <>
+   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3]">
+   <h3 className="text-base font-bold text-[#111214]">حالة الفاتورة الحالية</h3>
    </div>
-   <div className="px-5 py-5 space-y-4">
-   <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 space-y-2">
+   <div className="px-5 py-5 space-y-3">
+   <div className="bg-[#F7F7F5] rounded-xl p-4 space-y-2">
    <div className="flex justify-between text-sm">
    <span className="text-[#62666D] font-bold">الإجمالي:</span>
    <span className="font-black text-[#111214]">{invoiceStatusPrompt.total.toLocaleString()} ر.س</span>
@@ -2807,14 +2915,117 @@ return (
    <span className="text-[#62666D] font-bold">المدفوع:</span>
    <span className="font-black text-[#059669]">{invoiceStatusPrompt.paid.toLocaleString()} ر.س</span>
    </div>
-   <div className="border-t border-[#FDE68A] pt-2 flex justify-between text-sm">
+   <div className="border-t border-[#E7E8EA] pt-2 flex justify-between text-sm">
    <span className="text-[#D97706] font-bold">المتبقي:</span>
    <span className="font-black text-[#D97706]">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</span>
    </div>
    </div>
-   <div className="bg-[#F7F7F5] rounded-xl p-3 text-center">
-   <p className="text-sm font-bold text-[#4B4F55]">هل أنت متأكد من استلام المبلغ المتبقي؟</p>
- 
+   </div>
+   {invoiceStatusPrompt.mode === 'new_to_progress' ? (
+   <div className="px-5 pb-5 pt-2 flex gap-2">
+   <button onClick={handleNewToProgressSave} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   {newProgressSubmitting ? <><FaSpinner className="animate-spin" /> جاري الحفظ...</> : 'حفظ'}
+   </button>
+   <button onClick={handleNewToProgressEdit} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#D97706] to-[#B45309] hover:from-[#B45309] hover:to-[#92400E] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-amber-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   تعديل الفاتورة
+   </button>
+   <button onClick={handleInvoiceStatusEnd} disabled={newProgressSubmitting} className="px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
+   إلغاء
+   </button>
+   </div>
+   ) : invoiceStatusPrompt.mode === 'in_progress' ? (
+   <div className="px-5 pb-5 pt-2 flex gap-3">
+   <button onClick={handleInvoiceStatusComplete} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري...</> : (invoiceStatusPrompt.remaining > 0 ? 'دفع المتبقي والإكمال' : 'إكمال')}
+   </button>
+   <button onClick={handleInvoiceStatusChange} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
+   تعديل الدفع
+   </button>
+   </div>
+   ) : (
+   <div className="px-5 pb-5 pt-2 flex gap-3">
+   <button onClick={handleInvoiceStatusPayRemaining} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري...</> : 'دفع المتبقي والإكمال'}
+   </button>
+   <button onClick={handleInvoiceStatusEnd} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
+   إلغاء
+   </button>
+   </div>
+   )}
+   </>
+   )}
+
+   {invoiceStatusPrompt.step === 2 && invoiceStatusPrompt.mode === 'new_to_progress' && (
+   <>
+   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3]">
+   <h3 className="text-base font-bold text-[#111214]">تعديل الفاتورة</h3>
+   </div>
+   <div className="px-5 py-5 space-y-4">
+   <div className="bg-[#F7F7F5] rounded-xl p-4 space-y-2">
+   <div className="flex justify-between text-sm">
+   <span className="text-[#62666D] font-bold">الإجمالي:</span>
+   <span className="font-black text-[#111214]">{invoiceStatusPrompt.total.toLocaleString()} ر.س</span>
+   </div>
+   <div className="flex justify-between text-sm">
+   <span className="text-[#62666D] font-bold">المدفوع:</span>
+   <span className="font-black text-[#059669]">{invoiceStatusPrompt.paid.toLocaleString()} ر.س</span>
+   </div>
+   <div className="border-t border-[#E7E8EA] pt-2 flex justify-between text-sm">
+   <span className="text-[#D97706] font-bold">المتبقي:</span>
+   <span className="font-black text-[#D97706]">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</span>
+   </div>
+   </div>
+   <div className="space-y-1.5">
+   <label className="text-xs font-bold text-[#62666D]">المبلغ المدفوع</label>
+   <input
+   type="number"
+   value={newProgressPaidAmount}
+   onChange={e => setNewProgressPaidAmount(e.target.value)}
+   placeholder="0"
+   className="w-full bg-white border border-[#E7E8EA] rounded-xl px-4 py-3 text-sm font-bold text-[#111214] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
+    autoComplete="off"/>
+   </div>
+   <div className="space-y-1.5">
+   <label className="text-xs font-bold text-[#62666D]">طريقة الدفع</label>
+   <SelectList
+     value={String(paymentMethod)}
+     onChange={v => setPaymentMethod(v)}
+     options={[
+       { value: 'cash', label: 'نقدي' },
+       { value: 'card', label: 'بطاقة ائتمانية' },
+       { value: 'bank_transfer', label: 'تحويل بنكي' },
+       { value: 'online', label: 'دفع إلكتروني' },
+       { value: 'tabby', label: 'تابي' },
+       { value: 'tamara', label: 'تمارا' },
+     ]}
+     ariaLabel="طريقة الدفع"
+     portal
+   />
+   </div>
+   </div>
+   <div className="px-5 pb-5 pt-2 flex gap-3">
+   <button onClick={handleNewToProgressConfirmEdit} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:from-[#1D4ED8] hover:to-[#1E40AF] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-blue-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   {newProgressSubmitting ? <><FaSpinner className="animate-spin" /> جاري التعديل...</> : 'تأكيد التعديل'}
+   </button>
+   <button onClick={() => setInvoiceStatusPrompt(prev => prev ? { ...prev, step: 1 } : null)} disabled={newProgressSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
+   رجوع
+   </button>
+   </div>
+   </>
+   )}
+
+   {invoiceStatusPrompt.step === 2 && invoiceStatusPrompt.mode !== 'new_to_progress' && (
+   <>
+   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3]">
+   <h3 className="text-base font-bold text-[#B45309] flex items-center gap-2">
+   <FaExclamationTriangle className="text-[#D97706] text-sm" />
+   تأكيد استلام الدفع
+   </h3>
+   </div>
+   <div className="px-5 py-5 space-y-4">
+   <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 text-center">
+   <p className="text-sm font-bold text-[#92400E]">هل أنت متأكد من استلام المبلغ المتبقي؟</p>
+   <p className="text-lg font-black text-[#B45309] mt-2">{invoiceStatusPrompt.remaining.toLocaleString()} ر.س</p>
    </div>
    <div className="space-y-2">
    <label className="text-xs font-bold text-[#62666D]">طريقة استلام المبلغ المتبقي</label>
@@ -2834,16 +3045,84 @@ return (
    />
    </div>
    </div>
-   <div className="px-6 pb-6 pt-2 flex gap-3">
-   <button onClick={confirmInvoiceRemainingPayment} disabled={paymentSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
-   {paymentSubmitting
-     ? <><FaSpinner className="animate-spin" /> جاري التأكيد...</>
-     : invoiceStatusPrompt.askWarranty ? 'تأكيد ومتابعة' : 'تأكيد'}
+   <div className="px-5 pb-5 pt-2 flex gap-3">
+   <button onClick={handleInvoiceStatusConfirmPayment} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري...</> : 'تأكيد استلام الدفعة والإكمال'}
    </button>
-   <button onClick={closeInvoiceRemainingPrompt} disabled={paymentSubmitting} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200">
+   <button onClick={closeInvoiceRemainingPrompt} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
    إلغاء
    </button>
    </div>
+   </>
+   )}
+
+   {invoiceStatusPrompt.step === 3 && (
+   <>
+   <div className="px-5 pt-5 pb-4 border-b border-[#F1F2F3] flex items-center justify-between gap-2">
+   <h3 className="text-base font-bold text-[#111214] flex items-center gap-2">
+   <FaCheckCircle className="text-[#059669] text-sm" />
+   إكمال الحجز
+   </h3>
+   <button onClick={handleInvoiceStatusEnd} className="text-[#62666D] hover:text-[#111214] p-1.5 rounded-lg hover:bg-[#F7F7F5] transition-all">
+   <FaTimes className="text-sm" />
+   </button>
+   </div>
+   <div className="px-5 py-5 space-y-4">
+   <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl p-3 text-center">
+   <span className="text-[#059669] text-sm font-bold">تم استلام المبلغ المتبقي بنجاح</span>
+   </div>
+   <p className="text-sm text-[#4B4F55] font-semibold">اختر مدة الضمان (يبدأ من تاريخ الإكمال):</p>
+   <div className="space-y-2.5">
+   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
+   <input type="radio" checked={!completeNoWarranty} onChange={() => setCompleteNoWarranty(false)} className="accent-[#059669] w-4 h-4" autoComplete="off"/>
+   يوجد ضمان
+   </label>
+   {!completeNoWarranty && (
+   <div className="flex items-center gap-3 ps-7">
+   <span className="text-xs font-bold text-[#62666D]">المدة:</span>
+   <div className="flex-1 relative" data-complete-years-menu>
+   <button
+   type="button"
+   onClick={() => setCompleteYearsOpen(v => !v)}
+   className="w-full flex items-center justify-between gap-2 bg-[#F7F7F5] border border-[#E7E8EA] rounded-xl px-3 py-2 text-sm font-bold text-[#111214] hover:border-[#059669] transition-all"
+   >
+   <span>{completeWarrantyYears === 1 ? 'سنة واحدة' : completeWarrantyYears === 2 ? 'سنتان' : `${completeWarrantyYears} سنوات`}</span>
+   <FaChevronDown className={`text-[#9CA1A6] text-[10px] transition-transform duration-200 ${completeYearsOpen ? 'rotate-180' : ''}`} />
+   </button>
+   {completeYearsOpen && (
+   <div className="absolute top-full left-0 right-0 z-30 mt-1.5 bg-white border border-[#E7E8EA] rounded-xl shadow-xl shadow-black/10 py-1 max-h-48 overflow-y-auto">
+   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(y => (
+   <button
+   key={y}
+   type="button"
+   onClick={() => { setCompleteWarrantyYears(y); setCompleteYearsOpen(false) }}
+   className={`w-full text-right px-3 py-2 text-sm font-bold transition-colors ${completeWarrantyYears === y ? 'text-[#059669] bg-[#ECFDF5]' : 'text-[#111214] hover:bg-[#F7F7F5]'}`}
+   >
+   {y === 1 ? 'سنة واحدة' : y === 2 ? 'سنتان' : `${y} سنوات`}
+   </button>
+   ))}
+   </div>
+   )}
+   </div>
+   </div>
+   )}
+   <label className="flex items-center gap-2.5 text-sm font-bold text-[#111214] cursor-pointer">
+   <input type="radio" checked={completeNoWarranty} onChange={() => setCompleteNoWarranty(true)} className="accent-[#059669] w-4 h-4" autoComplete="off"/>
+   لا يوجد ضمان
+   </label>
+   </div>
+   </div>
+   <div className="px-6 pb-6 pt-2 flex gap-3">
+   <button onClick={handleInvoiceStatusConfirmWarranty} disabled={invoiceSubmitting} className="flex-1 px-4 py-2.5 bg-gradient-to-br from-[#059669] to-[#047857] hover:from-[#047857] hover:to-[#065F46] text-white rounded-xl text-sm font-bold transition-all duration-200 shadow-lg shadow-emerald-500/25 disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-2">
+   {invoiceSubmitting ? <><FaSpinner className="animate-spin" /> جاري الإكمال...</> : 'تأكيد الإكمال'}
+   </button>
+   <button onClick={handleInvoiceStatusEnd} disabled={invoiceSubmitting} className="px-5 py-2.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-xl text-sm font-bold transition-all duration-200 disabled:opacity-40">
+   إلغاء
+   </button>
+   </div>
+   </>
+   )}
+
    </div>
    </div>
    )}

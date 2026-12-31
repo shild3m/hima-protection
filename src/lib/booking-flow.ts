@@ -117,15 +117,15 @@ export type ServicePaymentInput = {
 }
 
 export type ServicePaymentDecision =
-  | { type: 'warranty'; paymentMode: 'none' | 'already_paid' | 'free' }
+  | { type: 'warranty'; paymentMode: 'free' }
   | { type: 'new_payment'; requireFull: boolean }
-  | { type: 'remaining_payment'; invoiceId: string; total: number; paid: number; remaining: number }
+  | { type: 'invoice_review'; invoiceId: string; total: number; paid: number; remaining: number }
 
 /**
  * Payment comes after the appointment and vehicle steps. Every transition to
- * completed then asks for warranty after payment. A live unpaid invoice always
- * asks for its remaining balance; an already-paid invoice never asks for the
- * money a second time.
+ * completed then asks for warranty after payment. Every existing live invoice is
+ * shown for review, including a fully paid one, so the admin can edit it or
+ * complete with the recorded payment.
  */
 export function decideServicePaymentStep(input: {
   targetStatus: ServiceTargetStatus
@@ -140,9 +140,8 @@ export function decideServicePaymentStep(input: {
     const total = Number(live.total) || 0
     const paid = Number(live.paid_amount) || 0
     const remaining = Math.max(0, total - paid)
-    if (remaining <= 0) return { type: 'warranty', paymentMode: 'already_paid' }
     const invoiceId = (live as InvoiceLike & { id?: string }).id || ''
-    return { type: 'remaining_payment', invoiceId, total, paid, remaining }
+    return { type: 'invoice_review', invoiceId, total, paid, remaining }
   }
 
   if ((Number(input.bookingTotal) || 0) <= 0) {
