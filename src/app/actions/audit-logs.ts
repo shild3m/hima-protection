@@ -59,18 +59,54 @@ export async function getAuditLogs(
 
     let nameById: Record<string, string> = {}
     if (userIds.length > 0) {
-      const { data: staffRows } = await admin
-        .from('staff')
-        .select('id, full_name, email')
-        .in('id', userIds)
-      for (const s of staffRows || []) {
-        nameById[s.id] = s.full_name || s.email || s.id
+      const [byStaffId, byAuthId] = await Promise.all([
+        admin
+          .from('staff')
+          .select('id, user_id, full_name, email')
+          .in('id', userIds),
+        admin
+          .from('staff')
+          .select('id, user_id, full_name, email')
+          .in('user_id', userIds),
+      ])
+      const staffRows = [...(byStaffId.data || []), ...(byAuthId.data || [])]
+      for (const s of staffRows) {
+        const displayName = s.full_name || s.email || s.id
+        nameById[s.id] = displayName
+        if (s.user_id) nameById[s.user_id] = displayName
       }
+    }
+
+    const materialIds = new Set<string>()
+    const collectMaterialIds = (value: unknown) => {
+      if (!value || typeof value !== 'object') return
+      if (Array.isArray(value)) {
+        value.forEach(collectMaterialIds)
+        return
+      }
+      for (const [key, nested] of Object.entries(value)) {
+        if (key === 'material_id' && typeof nested === 'string') materialIds.add(nested)
+        collectMaterialIds(nested)
+      }
+    }
+    for (const row of rows) {
+      collectMaterialIds(row.old_values)
+      collectMaterialIds(row.new_values)
+    }
+
+    let materialNames: Record<string, string> = {}
+    if (materialIds.size > 0) {
+      const { data: materialRows } = await admin
+        .from('materials')
+        .select('id, name')
+        .in('id', Array.from(materialIds))
+      for (const material of materialRows || []) materialNames[material.id] = material.name
     }
 
     const enriched = rows.map((r) => ({
       ...r,
       user_name: nameById[r.user_id] || null,
+      material_names: materialNames,
     }))
 
     return {
