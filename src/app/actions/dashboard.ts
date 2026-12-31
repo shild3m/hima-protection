@@ -592,6 +592,9 @@ export async function getSalesExpensesChartData(
       : null
 
     const actualFrom = from === 'first' ? (firstBookingDate || to) : from
+    if (firstBookingDate && (actualFrom < firstBookingDate || to < firstBookingDate)) {
+      return { success: false, error: 'لا يمكن اختيار تاريخ قبل أول حجز' }
+    }
     const dv = validateDateRange(actualFrom, to, 5000)
     if (!dv.valid) return { success: false, error: dv.error }
 

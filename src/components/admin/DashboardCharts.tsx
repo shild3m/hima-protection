@@ -159,7 +159,7 @@ function SalesExpensesChart({ data }: SalesExpensesChartProps) {
               {data.firstBookingDate && (
                 <p className="text-[10px] font-bold text-[#62666D] mt-1.5 flex items-center gap-1.5">
                   <FaBuilding className="text-[10px] text-[#DC2626]" />
-                  بداية التسجيل من أول حجز: {new Date(`${data.firstBookingDate}T00:00:00`).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory' })}
+                  أول حجز: {new Date(`${data.firstBookingDate}T00:00:00`).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory' })}
                 </p>
               )}
             </div>
@@ -504,6 +504,12 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
   const canViewSalesExpenses = canViewInvoices && canViewExpenses
   const canViewReferrals = permissions.includes('referrals:read')
   const canViewMaterials = permissions.includes('materials:read')
+  const firstBookingDate = bundle?.salesExpenses?.firstBookingDate || null
+
+  useEffect(() => {
+    if (!firstBookingDate) return
+    setCustomFrom((current) => !current || current < firstBookingDate ? firstBookingDate : current)
+  }, [firstBookingDate])
 
   const selectedRange = useMemo(() => {
     if (rangeKey === 'first') return { from: 'first', to: todayIso() }
@@ -546,6 +552,10 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
     const today = todayIso()
     if (!customFrom || !customTo) {
       setRangeError('اختر تاريخ البداية والنهاية')
+      return
+    }
+    if (firstBookingDate && (customFrom < firstBookingDate || customTo < firstBookingDate)) {
+      setRangeError('')
       return
     }
     if (customFrom > customTo) {
@@ -615,7 +625,12 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
               من أول حجز
             </button>
             <button
-              onClick={() => { setRangeKey('custom'); setRangeError('') }}
+              onClick={() => {
+                setCustomFrom(firstBookingDate || customFrom || todayIso())
+                setCustomTo('')
+                setRangeError('')
+                setRangeKey('custom')
+              }}
               role="radio"
               aria-checked={rangeKey === 'custom'}
               className={`px-3 py-2 rounded-lg text-xs font-bold transition-all flex-1 sm:flex-none ${
@@ -634,11 +649,15 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
             <DatePicker
               label="من تاريخ"
               value={customFrom}
-              onChange={(value) => { setCustomFrom(value); setRangeError('') }}
+              minDate={firstBookingDate}
+              maxDate={todayIso()}
+              onChange={(value) => { setCustomFrom(value); setCustomTo(''); setRangeError('') }}
             />
             <DatePicker
               label="إلى تاريخ"
               value={customTo}
+              minDate={firstBookingDate}
+              maxDate={todayIso()}
               onChange={(value) => { setCustomTo(value); setRangeError('') }}
             />
             <button

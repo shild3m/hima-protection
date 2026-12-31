@@ -40,6 +40,8 @@ interface DatePickerProps {
   placeholder?: string
   required?: boolean
   error?: string
+  minDate?: string | null
+  maxDate?: string | null
   /** Anchor the panel to the left on narrow layouts */
   className?: string
 }
@@ -56,6 +58,8 @@ export default function DatePicker({
   placeholder = 'اضغط لاختيار التاريخ',
   required = false,
   error,
+  minDate,
+  maxDate,
   className = '',
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
@@ -83,14 +87,30 @@ export default function DatePicker({
   }, [value])
 
   const openCalendar = () => {
-    const base = value || todayIso()
+    let base = value || todayIso()
+    if (minDate && base < minDate) base = minDate
+    if (maxDate && base > maxDate) base = maxDate
     setYear(Number(base.slice(0, 4)))
     setMonth(Number(base.slice(5, 7)) - 1)
     setOpen(o => !o)
   }
 
+  const monthIsAllowed = (target: Date) => {
+    const targetKey = target.getFullYear() * 12 + target.getMonth()
+    if (minDate) {
+      const min = new Date(`${minDate.slice(0, 7)}-01T00:00:00`)
+      if (targetKey < min.getFullYear() * 12 + min.getMonth()) return false
+    }
+    if (maxDate) {
+      const max = new Date(`${maxDate.slice(0, 7)}-01T00:00:00`)
+      if (targetKey > max.getFullYear() * 12 + max.getMonth()) return false
+    }
+    return true
+  }
+
   const move = (delta: number) => {
     const d = new Date(year, month + delta, 1)
+    if (!monthIsAllowed(d)) return
     setYear(d.getFullYear())
     setMonth(d.getMonth())
   }
@@ -167,8 +187,9 @@ export default function DatePicker({
               <button
                 type="button"
                 onClick={() => move(-1)}
+                disabled={!monthIsAllowed(new Date(year, month - 1, 1))}
                 title="الشهر السابق"
-                className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all"
+                className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <FaChevronRight className="text-xs" />
               </button>
@@ -176,8 +197,9 @@ export default function DatePicker({
               <button
                 type="button"
                 onClick={() => move(1)}
+                disabled={!monthIsAllowed(new Date(year, month + 1, 1))}
                 title="الشهر التالي"
-                className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all"
+                className="w-7 h-7 flex items-center justify-center rounded-full bg-[#F7F7F5] border border-[#E7E8EA] text-[#62666D] hover:text-[#DC2626] hover:border-[#FECACA] transition-all disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <FaChevronLeft className="text-xs" />
               </button>
@@ -196,6 +218,8 @@ export default function DatePicker({
                 if (!iso) return <span key={`e${i}`} />
                 const isSel = iso === value
                 const isToday = iso === today
+                const isOutOfRange = (!!minDate && iso < minDate) || (!!maxDate && iso > maxDate)
+                if (isOutOfRange) return <span key={iso} />
                 const hijriCell = mode === 'hijri' ? toHijri(iso) : null
                 const dayNum = hijriCell ? hijriCell.d : Number(iso.split('-')[2])
                 return (
@@ -238,7 +262,11 @@ export default function DatePicker({
               </button>
               <button
                 type="button"
-                onClick={() => { onChange(today); setOpen(false) }}
+                onClick={() => {
+                  if ((minDate && today < minDate) || (maxDate && today > maxDate)) return
+                  onChange(today)
+                  setOpen(false)
+                }}
                 className="text-xs font-bold text-[#DC2626] hover:text-[#9B1B30] transition-colors px-2 py-1.5"
               >
                 اليوم
