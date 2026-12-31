@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { requireAuth } from '@/lib/auth'
-import { availableBookingStatuses, pickLiveInvoice } from '@/lib/booking-flow'
+import { availableBookingStatuses, LIVE_INVOICE_STATUSES, pickLiveInvoice } from '@/lib/booking-flow'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { logAudit } from '@/lib/audit'
 import { ensureBookingCustomerBranch } from '@/lib/booking-branch'
@@ -793,6 +793,10 @@ export async function updateBookingStatus(
 
     const entersService = newStatus === 'in_progress' || newStatus === 'completed'
 
+    if (newStatus === 'completed' && paymentInput?.method && paymentInput.type === 'deposit') {
+      return { success: false as const, error: 'يجب إكمال سداد الفاتورة قبل تحويل الحجز إلى مكتمل' }
+    }
+
     if (paymentInput?.type === 'remaining' && !entersService) {
       return { success: false as const, error: 'دفع المبلغ المتبقي متاح عند التنفيذ أو الإكمال فقط' }
     }
@@ -993,6 +997,21 @@ export async function updateBookingStatus(
     const rollbackReservation = reservedForTransition
       && existing.status !== 'in_progress'
       && existing.status !== 'completed'
+
+    if (newStatus === 'completed' && !paymentInput?.method) {
+      const admin = getAdmin()
+      const { data: liveInvoice } = await admin
+        .from('invoices')
+        .select('id, total, paid_amount, status')
+        .eq('booking_id', id)
+        .in('status', LIVE_INVOICE_STATUSES)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      if (liveInvoice && Number(liveInvoice.paid_amount) < Number(liveInvoice.total)) {
+        return { success: false as const, error: 'لا يمكن إكمال الحجز قبل اكتمال سداد الفاتورة' }
+      }
+    }
 
     // A remaining balance is recorded before the status changes, so the
     // completion trigger never consumes materials against an unpaid invoice.

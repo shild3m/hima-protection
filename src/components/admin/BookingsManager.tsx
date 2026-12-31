@@ -900,6 +900,7 @@ const clearServiceFlow = (bookingId?: string) => {
   const handleNewToProgressSave = async () => {
     if (!invoiceStatusPrompt) return
     if (invoiceStatusPrompt.remaining > 0) {
+      pendingPaymentRef.current = { bookingId: invoiceStatusPrompt.bookingId }
       setInvoiceStatusPrompt({
         ...invoiceStatusPrompt,
         mode: invoiceStatusPrompt.targetStatus === 'completed' ? 'completed' : 'in_progress',
@@ -931,13 +932,24 @@ const clearServiceFlow = (bookingId?: string) => {
     }
     const isFull = amount >= invoiceStatusPrompt.total
     setNewProgressSubmitting(true)
-    const ok = await continueInvoiceFlow(invoiceStatusPrompt, {
-      method: paymentMethod,
-      type: isFull ? 'full' : 'deposit',
-      amount: isFull ? undefined : amount,
+    pendingPaymentRef.current = {
+      bookingId: invoiceStatusPrompt.bookingId,
+      input: {
+        method: paymentMethod,
+        type: isFull ? 'full' : 'deposit',
+        amount: isFull ? undefined : amount,
+      },
+    }
+    setInvoiceStatusPrompt({
+      ...invoiceStatusPrompt,
+      paid: amount,
+      remaining: Math.max(0, invoiceStatusPrompt.total - amount),
+      mode: invoiceStatusPrompt.targetStatus === 'completed' ? 'completed' : 'in_progress',
+      step: 2,
+      remainingConfirmed: false,
     })
+    setNewProgressPaidAmount('')
     setNewProgressSubmitting(false)
-    if (ok) setNewProgressPaidAmount('')
   }
 
   const handleInvoiceStatusComplete = async () => {
@@ -954,14 +966,74 @@ const clearServiceFlow = (bookingId?: string) => {
 
   const handleInvoiceStatusConfirmPayment = async () => {
     if (!invoiceStatusPrompt) return
-    await continueInvoiceFlow(
-      { ...invoiceStatusPrompt, remainingConfirmed: true },
-      {
-        method: unpaidMethod,
-        type: 'remaining',
-        invoiceId: invoiceStatusPrompt.invoiceId,
-      },
-    )
+    const prompt = invoiceStatusPrompt
+    setInvoiceSubmitting(true)
+    try {
+      const { createInvoiceWithPayment, recordRemainingPayment, getInvoicePaidStatus } = await import('@/app/actions/invoice-draft')
+      const editPayment = pendingPaymentRef.current?.bookingId === prompt.bookingId
+        ? pendingPaymentRef.current.input
+        : undefined
+      let invoiceId = prompt.invoiceId
+
+      if (editPayment) {
+        const editResult = await createInvoiceWithPayment(
+          prompt.bookingId,
+          editPayment.method as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
+          editPayment.type as 'full' | 'deposit',
+          editPayment.amount,
+        )
+        if (!editResult.success || !editResult.data) {
+          setNotification({ type: 'error', message: editResult.error || 'تعذر تسجيل الدفعة' })
+          setInvoiceSubmitting(false)
+          return
+        }
+        invoiceId = editResult.data.invoice_id
+      }
+
+      if (!editPayment || prompt.remaining > 0) {
+        const remainingResult = await recordRemainingPayment(
+          invoiceId,
+          unpaidMethod as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
+        )
+        if (!remainingResult.success) {
+          setNotification({ type: 'error', message: remainingResult.error || 'تعذر تسجيل المبلغ المتبقي' })
+          setInvoiceSubmitting(false)
+          return
+        }
+      }
+
+      const paidStatus = await getInvoicePaidStatus(invoiceId)
+      if (!paidStatus.success || !paidStatus.data) {
+        setNotification({ type: 'error', message: 'تعذر التحقق من حالة الفاتورة' })
+        setInvoiceSubmitting(false)
+        return
+      }
+      if (!paidStatus.data.is_fully_paid) {
+        setNotification({ type: 'error', message: 'لم يكتمل سداد الفاتورة' })
+        setInvoiceSubmitting(false)
+        return
+      }
+
+      pendingPaymentRef.current = { bookingId: prompt.bookingId }
+      const updatedPrompt = {
+        ...prompt,
+        invoiceId,
+        total: paidStatus.data.total,
+        paid: paidStatus.data.paid_amount,
+        remaining: paidStatus.data.remaining,
+        remainingConfirmed: true,
+      }
+      setInvoiceSubmitting(false)
+      if (prompt.askWarranty) {
+        prepareInvoiceWarrantyStep(updatedPrompt)
+        return
+      }
+      const ok = await applyStatusUpdate(prompt.bookingId, prompt.targetStatus)
+      if (ok) setInvoiceStatusPrompt(null)
+    } catch {
+      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+      setInvoiceSubmitting(false)
+    }
   }
 
   const handleInvoiceStatusConfirmWarranty = async () => {
@@ -1000,23 +1072,46 @@ const clearServiceFlow = (bookingId?: string) => {
       amount: !requireFull && paymentType === 'deposit' ? Number(depositAmount) : undefined,
     }
     const { bookingId, targetStatus, askWarranty } = paymentPrompt
-    pendingPaymentRef.current = { bookingId, input: paymentInput }
-    if (askWarranty) {
-      setPaymentPrompt(null)
-      setPaymentMethod('cash')
-      setPaymentType('full')
-      setDepositAmount('')
+    try {
+      const { createInvoiceWithPayment, getInvoicePaidStatus } = await import('@/app/actions/invoice-draft')
+      const result = await createInvoiceWithPayment(
+        bookingId,
+        paymentInput.method as 'cash' | 'card' | 'bank_transfer' | 'online' | 'tabby' | 'tamara',
+        paymentInput.type as 'full' | 'deposit',
+        paymentInput.amount,
+      )
+      if (!result.success || !result.data) {
+        setNotification({ type: 'error', message: result.error || 'تعذر تسجيل الدفعة' })
+        setPaymentSubmitting(false)
+        return
+      }
+      pendingPaymentRef.current = { bookingId }
+      if (askWarranty) {
+        const paidStatus = await getInvoicePaidStatus(result.data.invoice_id)
+        if (!paidStatus.success || !paidStatus.data?.is_fully_paid) {
+          setNotification({ type: 'error', message: 'لم يكتمل سداد الفاتورة' })
+          setPaymentSubmitting(false)
+          return
+        }
+        setPaymentPrompt(null)
+        setPaymentMethod('cash')
+        setPaymentType('full')
+        setDepositAmount('')
+        setPaymentSubmitting(false)
+        openWarrantyPrompt(targetStatus)
+        return
+      }
+      const ok = await applyStatusUpdate(bookingId, targetStatus)
       setPaymentSubmitting(false)
-      openWarrantyPrompt(targetStatus)
-      return
-    }
-    const ok = await applyStatusUpdate(bookingId, targetStatus, undefined, paymentInput)
-    setPaymentSubmitting(false)
-    if (ok) {
-      setPaymentPrompt(null)
-      setPaymentMethod('cash')
-      setPaymentType('full')
-      setDepositAmount('')
+      if (ok) {
+        setPaymentPrompt(null)
+        setPaymentMethod('cash')
+        setPaymentType('full')
+        setDepositAmount('')
+      }
+    } catch {
+      setNotification({ type: 'error', message: 'حدث خطأ غير متوقع' })
+      setPaymentSubmitting(false)
     }
   }
 
