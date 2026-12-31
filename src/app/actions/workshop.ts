@@ -373,7 +373,7 @@ export async function saveAppointment(input: {
       return {
         success: false,
         needsConfirm: true,
-        message: `هذا الوقت غير متاح — بيكون بالمركز ${check.peak} سيارات خلال الفترة (الحد الأقصى ${check.capacity}). تقدر تسجله بموافقتك كمدير — هل أنت متأكد؟`,
+        message: `هذا الوقت غير متاح , بيكون بالمركز ${check.peak} سيارات خلال هذه الفترة (الحد الأقصى ${check.capacity} , الرقم المسجل كحد أقصى). تقدر تسجله بموافقتك كمدير , هل أنت متأكد؟`,
         nearest: check.nearest ?? null,
       }
     }
