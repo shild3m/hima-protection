@@ -29,15 +29,15 @@ interface AppointmentModalProps {
 }
 
 const DURATION_OPTIONS = [
-  { value: 30, label: 'نصف ساعة', hint: '30 دقيقة' },
-  { value: 60, label: 'ساعة', hint: '60 دقيقة' },
-  { value: 90, label: 'ساعة ونصف', hint: '90 دقيقة' },
-  { value: 120, label: 'ساعتين', hint: '120 دقيقة' },
-  { value: 240, label: '4 ساعات', hint: '240 دقيقة' },
-  { value: 480, label: 'يوم عمل (8 ساعات)', hint: '480 دقيقة' },
-  { value: 1440, label: 'يوم كامل', hint: '24 ساعة' },
-  { value: 4320, label: '3 أيام', hint: '72 ساعة' },
-  { value: 7200, label: '5 أيام', hint: '120 ساعة' },
+  { value: 30, label: 'نصف ساعة' },
+  { value: 60, label: 'ساعة' },
+  { value: 90, label: 'ساعة ونصف' },
+  { value: 120, label: 'ساعتين' },
+  { value: 240, label: '4 ساعات' },
+  { value: 480, label: 'يوم عمل (8 ساعات)' },
+  { value: 1440, label: 'يوم كامل' },
+  { value: 4320, label: '3 أيام' },
+  { value: 7200, label: '5 أيام' },
 ]
 
 function todayIso(): string {

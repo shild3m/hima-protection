@@ -7,7 +7,6 @@ import { FaCheck, FaChevronDown, FaClock } from 'react-icons/fa'
 export type DurationOption = {
   value: number
   label: string
-  hint: string
 }
 
 interface AppointmentDurationSelectProps {
@@ -54,7 +53,6 @@ export default function AppointmentDurationSelect({
     const customOption: DurationOption = {
       value,
       label: value > 0 ? `${value} دقيقة` : 'اختر المدة',
-      hint: 'المدة المحفوظة',
     }
     return [customOption, ...options]
   }, [knownSelection, options, value])
@@ -180,7 +178,6 @@ export default function AppointmentDurationSelect({
           </span>
           <div>
             <p className="text-sm font-black text-[#111214]">مدة الخدمة المتوقعة</p>
-            <p className="mt-0.5 text-[11px] font-semibold text-[#9A9DA3]">اختر مدة بقاء السيارة بالمركز</p>
           </div>
         </div>
       </div>
@@ -229,9 +226,6 @@ export default function AppointmentDurationSelect({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-black">{option.label}</span>
-                        <span className={`mt-0.5 block text-[11px] font-semibold ${isSelected ? 'text-[#DC2626]/75' : 'text-[#9A9DA3]'}`}>
-                          {option.hint}
-                        </span>
                       </span>
                       {isSelected && (
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DC2626] text-white">
@@ -271,7 +265,6 @@ export default function AppointmentDurationSelect({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-black text-[#111214]">{selected.label}</span>
-          <span className="mt-0.5 block truncate text-[11px] font-semibold text-[#9A9DA3]">{selected.hint}</span>
         </span>
         <FaChevronDown className={`shrink-0 text-xs text-[#62666D] transition-transform duration-200 ${open ? 'rotate-180 text-[#DC2626]' : ''}`} />
       </button>

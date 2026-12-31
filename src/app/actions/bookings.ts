@@ -964,9 +964,13 @@ export async function updateBookingStatus(
       }
     }
 
-    // Leaving service/completion reopens or cancels the job. A warranty must
-    // not survive on a booking that is no longer in service or completed.
-    if (!entersService && (existing.status === 'in_progress' || existing.status === 'completed')) {
+    // Leaving service/completion reopens or cancels the job. A completed
+    // booking reopened to in_progress also drops its old warranty unless the
+    // caller explicitly supplies a replacement.
+    if (
+      (!entersService && (existing.status === 'in_progress' || existing.status === 'completed'))
+      || (existing.status === 'completed' && newStatus === 'in_progress' && !warrantyInput)
+    ) {
       updatePayload.warranty_start_date = null
       updatePayload.warranty_end_date = null
     }
