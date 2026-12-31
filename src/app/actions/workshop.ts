@@ -28,6 +28,7 @@ type Admin = ReturnType<typeof getSupabaseAdmin>
 
 type Row = WorkshopBookingLike & {
   branch_id: string | null
+  service_id?: string | null
   customer?: { full_name: string } | { full_name: string }[] | null
   service?: { duration_minutes: number | null } | { duration_minutes: number | null }[] | null
   booking_items?: Array<{ service?: { duration_minutes: number | null } | { duration_minutes: number | null }[] | null }> | null
@@ -59,7 +60,7 @@ async function fetchWorkshopRows(admin: Admin, branchId: string | null): Promise
   let q = admin
     .from('bookings')
     .select(`
-      id, status, preferred_date, preferred_time, created_at, admin_notes, branch_id,
+      id, status, preferred_date, preferred_time, created_at, admin_notes, branch_id, service_id,
       customer:customers(full_name),
       service:services(duration_minutes),
       booking_items(service:services(duration_minutes))
@@ -192,7 +193,7 @@ export async function getDayAvailability(input: {
   success: boolean
   data?: {
     capacity: number
-    slots: Array<{ time: string; occupied: number; available: boolean; remaining: number }>
+    slots: Array<{ time: string; occupied: number; available: boolean; remaining: number; reason?: 'capacity' | 'same_service' }>
   }
   error?: string
 }> {
@@ -219,6 +220,7 @@ export async function getDayAvailability(input: {
         occupied,
         available: fits,
         remaining: Math.max(0, capacity - occupied),
+        reason: fits ? undefined : ('capacity' as const),
       }
     })
 
@@ -243,18 +245,20 @@ async function evaluateSlot(
   available?: boolean
   peak?: number
   capacity?: number
+  sameServiceConflict?: boolean
   nearest?: { date: string; time: string } | null
   inProgressNow?: number
   occupiedNow?: number
 }> {
   const { data: booking } = await admin
     .from('bookings')
-    .select('id, branch_id, admin_notes, created_at, preferred_date, preferred_time, status')
+    .select('id, branch_id, service_id, admin_notes, created_at, preferred_date, preferred_time, status')
     .eq('id', bookingId)
     .maybeSingle()
   if (!booking) return { error: 'الحجز غير موجود' }
 
-  const branchId = (booking as { branch_id: string | null }).branch_id
+  const bookingRow = booking as { branch_id: string | null; service_id: string | null }
+  const branchId = bookingRow.branch_id
   const graceMinutes = await getLateGraceMinutes()
   const capacity = await getWorkshopCapacity()
   const rows = await fetchWorkshopRows(admin, branchId)
@@ -383,7 +387,13 @@ export async function saveAppointment(input: {
         updated_at: new Date().toISOString(),
       })
       .eq('id', input.bookingId)
-    if (error) return { success: false, error: 'تعذر حفظ الموعد' }
+    if (error) {
+      // 23505 = uniq_booking_active_slot: same service already booked exactly here.
+      if ((error as { code?: string }).code === '23505') {
+        return { success: false, error: 'نفس الخدمة محجوزة بالفعل بهذا الوقت في هذا الفرع — اختر وقتاً آخر' }
+      }
+      return { success: false, error: 'تعذر حفظ الموعد' }
+    }
 
     await logAudit({
       userId: user.auth_user_id,
