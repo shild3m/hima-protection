@@ -681,15 +681,15 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
   }, [detail])
 
   return (
-    <div className="w-full max-w-[720px] mx-auto space-y-2.5">
+    <div className="w-full min-h-[calc(100dvh-7rem)] lg:min-h-[calc(100dvh-8rem)] flex flex-col gap-3">
       <PageHeader
+        breadcrumb="الرئيسية › سجل التدقيق"
         title="سجل التدقيق"
-        description="العمليات المسجلة في كل الفروع"
-        icon={<FaClipboardCheck className="text-white text-lg" />}
-        compact />
+        description="سجل العمليات وفرع كل عملية مع اسم المستخدم والتفاصيل"
+        icon={<FaClipboardCheck className="text-white text-lg" />} />
 
-      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl overflow-hidden">
-        <div className="px-3 sm:px-4 py-3 border-b border-[#E7E8EA]">
+      <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl overflow-hidden flex-1 min-h-[20rem] flex flex-col">
+        <div className="px-3 sm:px-4 py-3 border-b border-[#E7E8EA] shrink-0">
           <div className="flex flex-col md:flex-row md:items-center gap-2">
             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_176px] gap-2 flex-1 min-w-0">
               <div className="relative min-w-0">
@@ -704,6 +704,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
               </div>
               <SelectList
                 value={kind}
+                portal
                 onChange={(v) => { setKind(v as AuditKind | ''); setPage(1) }}
                 options={[
                   { value: '', label: 'كل العمليات' },
@@ -733,17 +734,17 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
         </div>
 
         {loading ? (
-          <div className="px-4 py-6 flex items-center justify-center gap-2">
+          <div className="px-4 py-6 flex-1 min-h-[16rem] flex items-center justify-center gap-2">
             <FaSpinner className="animate-spin text-[#DC2626] text-sm" />
             <p className="text-[#62666D] text-xs font-bold">جاري التحميل...</p>
           </div>
         ) : visible.length === 0 ? (
-          <div className="px-4 py-6 text-center">
+          <div className="px-4 py-6 flex-1 min-h-[16rem] flex flex-col items-center justify-center text-center">
             <FaBoxOpen className="text-[#62666D] text-xl mx-auto mb-2" />
             <p className="text-[#62666D] text-xs font-bold">لا توجد سجلات</p>
           </div>
         ) : (
-          <ul className="divide-y divide-[#E7E8EA]" aria-label="سجل العمليات">
+          <ul className="divide-y divide-[#E7E8EA] flex-1 min-h-0 overflow-y-auto" aria-label="سجل العمليات">
             {visible.map((log) => {
               const k = kindOf(log.action)
               const hasDetails = !!(log.old_values || log.new_values)
@@ -800,7 +801,7 @@ export default function AuditLogsManager({ initialLogs, initialTotal }: {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-2">
+        <div className="flex items-center justify-center gap-2 shrink-0">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}

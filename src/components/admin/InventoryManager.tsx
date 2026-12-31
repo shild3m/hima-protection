@@ -524,6 +524,7 @@ export default function InventoryManager({ initialMaterials, initialAvailability
  placeholder="كل الحركات"
  icon={<FaFilter />}
  ariaLabel="تصفية حسب الحركة"
+  portal
  />
  </div>
  {historyPagination && (

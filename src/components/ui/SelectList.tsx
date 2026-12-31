@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { FaCheck, FaChevronDown, FaSearch } from 'react-icons/fa'
 
@@ -18,7 +18,7 @@ interface SelectListProps {
   className?: string
   disabled?: boolean
   ariaLabel?: string
-  /** Render the panel in a body portal (use inside modals / scroll containers). */
+  /** Render the panel in a body portal to avoid clipping in modals and scroll containers. */
   portal?: boolean
 }
 
@@ -34,7 +34,7 @@ export default function SelectList({
   className = '',
   disabled = false,
   ariaLabel,
-  portal = false,
+  portal = true,
 }: SelectListProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -69,21 +69,64 @@ export default function SelectList({
     return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
-  // portal panel: keep it attached to the trigger, close on scroll/resize
+  // Keep the portal inside the viewport. Flip above the trigger when the
+  // bottom space is smaller than the available top space.
+  const updatePosition = useCallback(() => {
+    const root = rootRef.current
+    if (!root || !portal) return
+
+    const rect = root.getBoundingClientRect()
+    const edge = 12
+    const gap = 8
+    const searchHeight = searchable ? 66 : 0
+    const minimumListHeight = 72
+    const minimumPanelHeight = searchHeight + minimumListHeight + 14
+    const contentHeight = filtered.length * 46 + 12 + searchHeight
+    const desiredHeight = Math.min(320, Math.max(minimumPanelHeight, contentHeight))
+    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - edge - gap)
+    const spaceAbove = Math.max(0, rect.top - edge - gap)
+    const openAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow
+    const availableHeight = openAbove ? spaceAbove : spaceBelow
+    const panelHeight = Math.min(desiredHeight, Math.max(availableHeight, minimumPanelHeight))
+    const listHeight = Math.max(minimumListHeight, panelHeight - searchHeight - 14)
+    const actualPanelHeight = listHeight + searchHeight + 14
+    const preferredTop = openAbove ? rect.top - gap - actualPanelHeight : rect.bottom + gap
+    const top = Math.max(edge, Math.min(preferredTop, window.innerHeight - edge - actualPanelHeight))
+
+    const availableWidth = Math.max(0, window.innerWidth - edge * 2)
+    const width = Math.min(Math.max(rect.width, 220), availableWidth)
+    const idealRight = window.innerWidth - rect.right
+    const maximumRight = Math.max(edge, window.innerWidth - edge - width)
+    const right = Math.max(edge, Math.min(idealRight, maximumRight))
+
+    setPanelStyle({ position: 'fixed', top, right, width, zIndex: 80 })
+    setListMaxH(listHeight)
+  }, [filtered.length, portal, searchable])
+
+  // Reposition instead of closing when the page or mobile viewport moves.
   useEffect(() => {
     if (!open || !portal) return
-    const onScroll = (e: Event) => {
-      if (panelRef.current?.contains(e.target as Node)) return
-      setOpen(false)
+    const onScroll = (event: Event) => {
+      const target = event.target
+      if (target instanceof Node && panelRef.current?.contains(target)) return
+      updatePosition()
     }
-    const onResize = () => setOpen(false)
+    const onResize = () => updatePosition()
     window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', onResize)
+    window.visualViewport?.addEventListener('resize', onResize)
+    window.visualViewport?.addEventListener('scroll', onResize)
     return () => {
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onResize)
+      window.visualViewport?.removeEventListener('resize', onResize)
+      window.visualViewport?.removeEventListener('scroll', onResize)
     }
-  }, [open, portal])
+  }, [open, portal, updatePosition])
+
+  useLayoutEffect(() => {
+    if (open && portal) updatePosition()
+  }, [open, portal, updatePosition])
 
   // focus the search box right after opening
   useEffect(() => {
@@ -94,7 +137,7 @@ export default function SelectList({
   useEffect(() => {
     if (!open) return
     const el = listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)
-    el?.scrollIntoView({ block: 'nearest' })
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [activeIndex, open])
 
   const openPanel = () => {
@@ -102,20 +145,10 @@ export default function SelectList({
     const idx = options.findIndex(o => o.value === value)
     setHighlight(idx >= 0 ? idx : 0)
 
-    if (portal && rootRef.current) {
-      const r = rootRef.current.getBoundingClientRect()
-      // Always open downwards; shrink the list instead of flipping above the trigger.
-      const top = r.bottom + 8
-      const available = window.innerHeight - top - 12
-      setPanelStyle({
-        position: 'fixed',
-        right: Math.max(8, window.innerWidth - r.right),
-        width: Math.max(r.width, 220),
-        zIndex: 60,
-        top,
-      })
-      setListMaxH(Math.max(72, available - (searchable ? 66 : 14)))
+    if (portal) {
+      updatePosition()
     } else {
+      setPanelStyle(null)
       setListMaxH(null)
     }
 
@@ -175,7 +208,7 @@ export default function SelectList({
         ref={listRef}
         role="listbox"
         style={listMaxH ? { maxHeight: listMaxH } : undefined}
-        className="max-h-64 overflow-y-auto p-1.5"
+        className="max-h-64 overflow-y-auto overscroll-contain p-1.5"
       >
         {filtered.length === 0 ? (
           <p className="px-3 py-4 text-center text-[#9A9DA3] text-xs">{emptyText}</p>
