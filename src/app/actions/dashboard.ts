@@ -59,6 +59,8 @@ export interface DashboardKPIs {
 export interface RevenueChartData {
   labels: string[]
   values: number[]
+  fullLabels?: string[]
+  granularity?: 'day' | 'week' | 'month'
 }
 
 export interface BookingsChartData {
@@ -483,10 +485,53 @@ export async function getRevenueChartData(
       }
     }
 
-    const labels = Object.keys(daily).sort().map(k => new Date(Number(k)).toISOString().split('T')[0])
-    const values = labels.map(l => daily[new Date(l).getTime()] || 0)
+    const entries = Object.entries(daily)
+      .sort((a, b) => Number(a[0]) - Number(b[0]))
+      .map(([time, total]) => ({ date: new Date(Number(time)), total: Number(total) || 0 }))
 
-    return { success: true, data: { labels, values } }
+    const arabicDay = new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'short', calendar: 'gregory' })
+    const arabicFullDay = new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory' })
+    const arabicMonth = new Intl.DateTimeFormat('ar-SA', { month: 'long', year: 'numeric', calendar: 'gregory' })
+
+    const labels: string[] = []
+    const fullLabels: string[] = []
+    const values: number[] = []
+    let granularity: 'day' | 'week' | 'month' = 'day'
+
+    if (entries.length > 60) {
+      granularity = 'month'
+      const months = new Map<string, { label: string; total: number }>()
+      for (const entry of entries) {
+        const key = `${entry.date.getFullYear()}-${entry.date.getMonth() + 1}`
+        const current = months.get(key) || { label: arabicMonth.format(entry.date), total: 0 }
+        current.total += entry.total
+        months.set(key, current)
+      }
+      for (const month of months.values()) {
+        labels.push(month.label)
+        fullLabels.push(month.label)
+        values.push(month.total)
+      }
+    } else if (entries.length > 14) {
+      granularity = 'week'
+      for (let index = 0; index < entries.length; index += 7) {
+        const chunk = entries.slice(index, index + 7)
+        const first = chunk[0].date
+        const last = chunk[chunk.length - 1].date
+        const total = chunk.reduce((sum, entry) => sum + entry.total, 0)
+        labels.push(arabicDay.format(first))
+        fullLabels.push(`${arabicDay.format(first)} إلى ${arabicDay.format(last)}`)
+        values.push(total)
+      }
+    } else {
+      for (const entry of entries) {
+        labels.push(arabicDay.format(entry.date))
+        fullLabels.push(arabicFullDay.format(entry.date))
+        values.push(entry.total)
+      }
+    }
+
+    return { success: true, data: { labels, values, fullLabels, granularity } }
   } catch (e) {
     return { success: false, error: 'حدث خطأ غير متوقع' }
   }
