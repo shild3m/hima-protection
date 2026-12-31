@@ -373,7 +373,7 @@ export async function saveAppointment(input: {
       return {
         success: false,
         needsConfirm: true,
-        message: `هذا الوقت سيكون المركز فيه مشغول بخدمة عملاء آخرين — الذروة خلال الفترة ${check.peak} من ${check.capacity} سيارات. هل أنت متأكد من هذا التوقيت؟`,
+        message: `المركز بيكون ممتلئ بهالوقت — خلال الفترة بيوصل عدد السيارات داخله إلى ${check.peak} سيارات (الحد الأقصى ${check.capacity}). هل أنت متأكد من هذا التوقيت؟`,
         nearest: check.nearest ?? null,
       }
     }

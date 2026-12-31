@@ -245,7 +245,7 @@ export default function AppointmentModal({
                     >
                       <span className="block text-xs font-black">{formatTimeLabel(slot.time)}</span>
                       <span className={`block text-[10px] font-bold mt-0.5 ${selected && slot.available ? 'text-white/85' : ''}`}>
-                        {slot.available ? `${slot.remaining} متاح` : `ذروة ${slot.peak}/${capacity}`}
+                        {slot.available ? `${slot.remaining} متاح` : `ممتلئ ${slot.peak}/${capacity}`}
                       </span>
                     </button>
                   )
@@ -261,11 +261,11 @@ export default function AppointmentModal({
                 <div className="flex items-start gap-2.5">
                   <FaExclamationTriangle className="text-[#DC2626] mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-[#B91C1C] text-sm font-black">هذا الوقت سيكون المركز فيه مشغول بخدمة عملاء آخرين</p>
+                    <p className="text-[#B91C1C] text-sm font-black">المركز بيكون ممتلئ بهالوقت</p>
                     <p className="text-[#DC2626]/85 text-xs mt-1 leading-relaxed">
-                      الذروة خلال هذه الفترة ستكون <b>{selectedSlot?.peak} من {capacity}</b> سيارات
-                      {selectedSlot?.peakAt ? ` عند الساعة ${formatTimeLabel(selectedSlot.peakAt)}` : ''} —
-                      لذلك الوقت غير متاح. تقدر تسجّله برأيك كمدير وسيتم تنبيه الفريق.
+                      خلال هذه الفترة بيوصل عدد السيارات داخل المركز إلى <b>{selectedSlot?.peak}</b> سيارات
+                      {selectedSlot?.peakAt ? ` الساعة ${formatTimeLabel(selectedSlot.peakAt)}` : ''}، والحد الأقصى عندك <b>{capacity}</b> سيارات —
+                      فالوقت غير متاح. تقدر تسجّله برأيك كمدير وسيتم تنبيه الفريق.
                     </p>
                   </div>
                 </div>
@@ -277,7 +277,7 @@ export default function AppointmentModal({
                   <div>
                     <p className="text-[#047857] text-sm font-black">الوقت متاح</p>
                     <p className="text-[#059669] text-xs mt-1">
-                      الذروة خلال هذه الفترة ستكون <b>{selectedSlot?.peak ?? 0} من {capacity}</b> سيارات — يمكن استقبال هذه السيارة.
+                      خلال هذه الفترة أعلى عدد سيارات داخل المركز بيكون <b>{selectedSlot?.peak ?? 0}</b> من أصل <b>{capacity}</b> — يمكن استقبال هذه السيارة.
                     </p>
                   </div>
                 </div>
