@@ -11,6 +11,7 @@ import {
   estimatedFinish,
   occupancyInterval,
   peakConcurrent,
+  peakConcurrentDetail,
   hasRoom,
   findNearestAvailable,
   inProgressNow,
@@ -193,7 +194,15 @@ export async function getDayAvailability(input: {
   success: boolean
   data?: {
     capacity: number
-    slots: Array<{ time: string; occupied: number; available: boolean; remaining: number; reason?: 'capacity' | 'same_service' }>
+    slots: Array<{
+      time: string
+      occupied: number
+      peak: number
+      peakAt: string
+      available: boolean
+      remaining: number
+      reason?: 'capacity' | 'same_service'
+    }>
   }
   error?: string
 }> {
@@ -214,10 +223,13 @@ export async function getDayAvailability(input: {
       const start = new Date(`${input.date}T${time}:00`).getTime()
       const end = start + durationMs
       const occupied = peakConcurrent(intervals, start, start + 1, 0)
+      const detail = peakConcurrentDetail(intervals, start, end, 1)
       const fits = hasRoom(intervals, start, end, capacity)
       return {
         time,
         occupied,
+        peak: detail.count,
+        peakAt: `${String(new Date(detail.at).getHours()).padStart(2, '0')}:${String(new Date(detail.at).getMinutes()).padStart(2, '0')}`,
         available: fits,
         remaining: Math.max(0, capacity - occupied),
         reason: fits ? undefined : ('capacity' as const),
@@ -245,7 +257,6 @@ async function evaluateSlot(
   available?: boolean
   peak?: number
   capacity?: number
-  sameServiceConflict?: boolean
   nearest?: { date: string; time: string } | null
   inProgressNow?: number
   occupiedNow?: number
@@ -362,7 +373,7 @@ export async function saveAppointment(input: {
       return {
         success: false,
         needsConfirm: true,
-        message: 'هذا الوقت سيكون المركز فيه مشغول بخدمة عملاء آخرين — هل أنت متأكد من هذا التوقيت؟',
+        message: `هذا الوقت سيكون المركز فيه مشغول بخدمة عملاء آخرين — الذروة خلال الفترة ${check.peak} من ${check.capacity} سيارات. هل أنت متأكد من هذا التوقيت؟`,
         nearest: check.nearest ?? null,
       }
     }

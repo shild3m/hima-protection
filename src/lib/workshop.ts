@@ -182,6 +182,27 @@ export function peakConcurrent(
   return peak
 }
 
+/** Peak concurrent cars during [start, end) plus the moment it happens. */
+export function peakConcurrentDetail(
+  existing: OccupiedInterval[],
+  start: number,
+  end: number,
+  extra = 1,
+): { count: number; at: number } {
+  if (end <= start) end = start + 60000
+  const points: number[] = [start, end - 1]
+  for (let t = start + 5 * 60000; t < end; t += 5 * 60000) points.push(t)
+  let best = { count: extra, at: start }
+  for (const t of points) {
+    let count = extra
+    for (const item of existing) {
+      if (item.start <= t && t < item.end) count++
+    }
+    if (count > best.count) best = { count, at: t }
+  }
+  return best
+}
+
 /** True when one more car fits during [start, end) within capacity. */
 export function hasRoom(existing: OccupiedInterval[], start: number, end: number, capacity = WORKSHOP_CAPACITY): boolean {
   return peakConcurrent(existing, start, end, 1) <= capacity

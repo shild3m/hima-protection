@@ -60,7 +60,7 @@ export default function AppointmentModal({
   const [date, setDate] = useState(initialDate || todayIso())
   const [time, setTime] = useState((initialTime || '').slice(0, 5))
   const [duration, setDuration] = useState(initialDurationMinutes && initialDurationMinutes > 0 ? initialDurationMinutes : 60)
-  const [slots, setSlots] = useState<Array<{ time: string; occupied: number; available: boolean; remaining: number }>>([])
+  const [slots, setSlots] = useState<Array<{ time: string; occupied: number; peak: number; peakAt: string; available: boolean; remaining: number }>>([])
   const [loadingSlots, setLoadingSlots] = useState(true)
   const [capacity, setCapacity] = useState(WORKSHOP_CAPACITY)
   const [busyNow, setBusyNow] = useState(0)
@@ -245,7 +245,7 @@ export default function AppointmentModal({
                     >
                       <span className="block text-xs font-black">{formatTimeLabel(slot.time)}</span>
                       <span className={`block text-[10px] font-bold mt-0.5 ${selected && slot.available ? 'text-white/85' : ''}`}>
-                        {slot.available ? `${slot.remaining} متاح` : `ممتلئ ${slot.occupied}/${capacity}`}
+                        {slot.available ? `${slot.remaining} متاح` : `ذروة ${slot.peak}/${capacity}`}
                       </span>
                     </button>
                   )
@@ -262,8 +262,10 @@ export default function AppointmentModal({
                   <FaExclamationTriangle className="text-[#DC2626] mt-0.5 shrink-0" />
                   <div>
                     <p className="text-[#B91C1C] text-sm font-black">هذا الوقت سيكون المركز فيه مشغول بخدمة عملاء آخرين</p>
-                    <p className="text-[#DC2626]/80 text-xs mt-1 leading-relaxed">
-                      العدد المتوقع بهالفترة {selectedSlot?.occupied} من {capacity} سيارات. تقدر تسجّله برأيك كمدير وسيتم تنبيه الفريق.
+                    <p className="text-[#DC2626]/85 text-xs mt-1 leading-relaxed">
+                      الذروة خلال هذه الفترة ستكون <b>{selectedSlot?.peak} من {capacity}</b> سيارات
+                      {selectedSlot?.peakAt ? ` عند الساعة ${formatTimeLabel(selectedSlot.peakAt)}` : ''} —
+                      لذلك الوقت غير متاح. تقدر تسجّله برأيك كمدير وسيتم تنبيه الفريق.
                     </p>
                   </div>
                 </div>
@@ -275,7 +277,7 @@ export default function AppointmentModal({
                   <div>
                     <p className="text-[#047857] text-sm font-black">الوقت متاح</p>
                     <p className="text-[#059669] text-xs mt-1">
-                      المركز فيه {selectedSlot?.occupied ?? 0} من {capacity} سيارات بهالفترة — يمكن استقبال هذه السيارة.
+                      الذروة خلال هذه الفترة ستكون <b>{selectedSlot?.peak ?? 0} من {capacity}</b> سيارات — يمكن استقبال هذه السيارة.
                     </p>
                   </div>
                 </div>
