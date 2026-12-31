@@ -52,12 +52,53 @@ const ExpenseSchema = z.object({
 
 type ExpenseInput = z.infer<typeof ExpenseSchema>
 
+export interface ExpenseRecord {
+  id: string
+  title: string
+  amount: number
+  expense_date: string
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  branch_id: string | null
+  branch_name?: string | null
+}
+
+export interface ExpenseBranch {
+  id: string
+  name: string
+}
+
+export interface ExpenseBranchSummary {
+  branch_id: string | null
+  branch_name: string
+  count: number
+  total_amount: number
+}
+
+export interface ExpensePagination {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export type ExpensesListResult =
+  | {
+      success: true
+      data: ExpenseRecord[]
+      branches: ExpenseBranch[]
+      branchSummaries: ExpenseBranchSummary[]
+      pagination: ExpensePagination | null
+    }
+  | { success: false; error: string }
+
 export async function getExpenses(
   search?: string,
   page?: number,
   pageSize?: number,
   branchFilter?: string,
-) {
+): Promise<ExpensesListResult> {
   const user = await requireAuth()
   if (!user.permissions.includes('expenses:read')) {
     return { success: false as const, error: 'غير مصرح' }
@@ -97,8 +138,8 @@ export async function getExpenses(
       return { success: false as const, error: 'تعذر جلب المصروفات' }
     }
 
-    let branches: { id: string; name: string }[] = []
-    let branchSummaries: { branch_id: string | null; branch_name: string; count: number; total_amount: number }[] = []
+    let branches: ExpenseBranch[] = []
+    let branchSummaries: ExpenseBranchSummary[] = []
 
     if (isSuperAdmin) {
       const { data: branchRows } = await supabase
@@ -106,7 +147,7 @@ export async function getExpenses(
         .select('id, name')
         .eq('is_active', true)
         .order('created_at', { ascending: true })
-      branches = (branchRows || []) as { id: string; name: string }[]
+      branches = (branchRows || []) as ExpenseBranch[]
 
       let summaryQuery = supabase
         .from('expenses')
@@ -139,10 +180,10 @@ export async function getExpenses(
       }
     }
 
-    const expenses = ((data || []) as (Record<string, unknown> & { branch?: { id: string; name: string } | null })[]).map((expense) => ({
+    const expenses = ((data || []) as unknown as (ExpenseRecord & { branch?: { id: string; name: string } | null })[]).map((expense) => ({
       ...expense,
       branch_name: expense.branch?.name || null,
-    }))
+    })) as ExpenseRecord[]
 
     return {
       success: true as const,

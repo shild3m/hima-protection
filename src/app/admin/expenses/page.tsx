@@ -1,7 +1,12 @@
 import AdminPageGuard from '@/components/admin/AdminPageGuard'
 import ExpensesManager from '@/components/admin/ExpensesManager'
 import { requireAuth } from '@/lib/auth'
-import { getExpenses } from '@/app/actions/expenses'
+import {
+  getExpenses,
+  type ExpenseRecord,
+  type ExpenseBranch,
+  type ExpenseBranchSummary,
+} from '@/app/actions/expenses'
 
 export default async function AdminExpensesPage() {
   const user = await requireAuth()
@@ -13,10 +18,10 @@ export default async function AdminExpensesPage() {
   return (
     <AdminPageGuard resource="expenses" action="read">
       <ExpensesManager
-        initialExpenses={expensesResult?.success ? expensesResult.data : undefined}
-        initialPagination={expensesResult?.success ? expensesResult.pagination : undefined}
-        initialBranches={expensesResult?.success ? expensesResult.branches : undefined}
-        initialBranchSummaries={expensesResult?.success ? expensesResult.branchSummaries : undefined}
+        initialExpenses={expensesResult?.success ? expensesResult.data as ExpenseRecord[] : undefined}
+        initialPagination={expensesResult?.success ? expensesResult.pagination || undefined : undefined}
+        initialBranches={expensesResult?.success ? expensesResult.branches as ExpenseBranch[] : undefined}
+        initialBranchSummaries={expensesResult?.success ? expensesResult.branchSummaries as ExpenseBranchSummary[] : undefined}
       />
     </AdminPageGuard>
   )
