@@ -85,16 +85,25 @@ function nameOf(row: Row): string {
 
 // ============================================================
 // Workshop status (header indicator + overdue alerts)
+// Per branch: the capacity belongs to each branch, so a super admin
+// (who sees every branch) gets one row per branch instead of one total.
 // ============================================================
+export interface WorkshopBranchStatus {
+  branchId: string | null
+  branchName: string
+  inProgressNow: number
+  occupiedNow: number
+  capacity: number
+  overdue: Array<{ id: string; customerName: string; expectedFinishLabel: string }>
+  noShows: Array<{ id: string; customerName: string; minutesLate: number; appointmentLabel: string }>
+}
+
 export async function getWorkshopStatus(): Promise<{
   success: boolean
   data?: {
-    inProgressNow: number
-    occupiedNow: number
+    branches: WorkshopBranchStatus[]
     capacity: number
     graceMinutes: number
-    overdue: Array<{ id: string; customerName: string; expectedFinishLabel: string }>
-    noShows: Array<{ id: string; customerName: string; minutesLate: number; appointmentLabel: string }>
   }
   error?: string
 }> {
@@ -103,43 +112,68 @@ export async function getWorkshopStatus(): Promise<{
     if (!user) return { success: false, error: 'غير مصرح' }
 
     const admin = getSupabaseAdmin()
-    const branchId = branchScope(user)
+    const scopedBranch = branchScope(user)
     const graceMinutes = await getLateGraceMinutes()
     const capacity = await getWorkshopCapacity()
-    const rows = await fetchWorkshopRows(admin, branchId)
     const now = Date.now()
-    const intervals = toIntervals(rows, undefined, graceMinutes)
-    const occupiedNow = intervals.filter((i) => i.start <= now && now < i.end).length
 
-    const overdue = rows
-      .filter((row) => isOverdue({ ...row, duration_minutes: durationOf(row) }, now))
-      .slice(0, 5)
-      .map((row) => ({
-        id: row.id,
-        customerName: nameOf(row),
-        expectedFinishLabel: formatDateTimeLabel(estimatedFinish({ ...row, duration_minutes: durationOf(row) })),
-      }))
+    // Which branches should be reported?
+    let branches: Array<{ id: string | null; name: string }> = []
+    if (scopedBranch) {
+      const { data: branchRow } = await admin
+        .from('branches')
+        .select('id, name')
+        .eq('id', scopedBranch)
+        .maybeSingle()
+      branches = [{ id: scopedBranch, name: (branchRow as { name?: string } | null)?.name || 'فرعي' }]
+    } else {
+      const { data: branchRows } = await admin
+        .from('branches')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('created_at')
+      branches = (branchRows || []).map((b) => ({ id: b.id as string, name: b.name as string }))
+    }
 
-    const noShows = rows
-      .filter((row) => isNoShow({ ...row, duration_minutes: durationOf(row) }, now, graceMinutes))
-      .slice(0, 6)
-      .map((row) => ({
-        id: row.id,
-        customerName: nameOf(row),
-        minutesLate: minutesLate({ ...row, duration_minutes: durationOf(row) }, now),
-        appointmentLabel: formatDateTimeLabel(appointmentStart(row)),
-      }))
+    const statuses: WorkshopBranchStatus[] = []
+    for (const branch of branches) {
+      const rows = await fetchWorkshopRows(admin, branch.id)
+      const intervals = toIntervals(rows, undefined, graceMinutes)
+      const occupiedNow = intervals.filter((i) => i.start <= now && now < i.end).length
 
-    return {
-      success: true,
-      data: {
+      const overdue = rows
+        .filter((row) => isOverdue({ ...row, duration_minutes: durationOf(row) }, now))
+        .slice(0, 4)
+        .map((row) => ({
+          id: row.id,
+          customerName: nameOf(row),
+          expectedFinishLabel: formatDateTimeLabel(estimatedFinish({ ...row, duration_minutes: durationOf(row) })),
+        }))
+
+      const noShows = rows
+        .filter((row) => isNoShow({ ...row, duration_minutes: durationOf(row) }, now, graceMinutes))
+        .slice(0, 4)
+        .map((row) => ({
+          id: row.id,
+          customerName: nameOf(row),
+          minutesLate: minutesLate({ ...row, duration_minutes: durationOf(row) }, now),
+          appointmentLabel: formatDateTimeLabel(appointmentStart(row)),
+        }))
+
+      statuses.push({
+        branchId: branch.id,
+        branchName: branch.name,
         inProgressNow: inProgressNow(intervals, now),
         occupiedNow,
         capacity,
-        graceMinutes,
         overdue,
         noShows,
-      },
+      })
+    }
+
+    return {
+      success: true,
+      data: { branches: statuses, capacity, graceMinutes },
     }
   } catch {
     return { success: false, error: 'حدث خطأ غير متوقع' }

@@ -950,6 +950,89 @@ export async function getRecentActivity(
 }
 
 // ============================================================
+// 8. getBranchInventorySummary
+// Per-branch stock health (a super admin sees every branch).
+// ============================================================
+export interface BranchInventoryRow {
+  branchId: string | null
+  branchName: string
+  tracked: number
+  lowStock: number
+  outOfStock: number
+}
+
+export async function getBranchInventorySummary(): Promise<{
+  success: boolean
+  data?: BranchInventoryRow[]
+  error?: string
+}> {
+  try {
+    const user = await resolveUser()
+    if (!hasPerm(user.permissions, 'materials:read')) {
+      return { success: false, error: 'غير مصرح' }
+    }
+
+    const admin = getSupabaseAdmin()
+    const scopedBranch = branchScope(user)
+
+    let branches: Array<{ id: string | null; name: string }> = []
+    if (scopedBranch) {
+      const { data: branchRow } = await admin
+        .from('branches')
+        .select('id, name')
+        .eq('id', scopedBranch)
+        .maybeSingle()
+      branches = [{ id: scopedBranch, name: (branchRow as { name?: string } | null)?.name || 'فرعي' }]
+    } else {
+      const { data: branchRows } = await admin
+        .from('branches')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('created_at')
+      branches = (branchRows || []).map((b) => ({ id: b.id as string, name: b.name as string }))
+    }
+
+    const { data: materials } = await admin
+      .from('materials')
+      .select('id, name, min_stock')
+      .eq('is_active', true)
+    const materialRows = (materials || []) as Array<{ id: string; name: string; min_stock: number | null }>
+    const branchIds = branches.map((b) => b.id).filter(Boolean) as string[]
+
+    const { data: stocks } = branchIds.length
+      ? await admin.from('material_stocks').select('material_id, branch_id, current_stock').in('branch_id', branchIds)
+      : { data: [] as Array<{ material_id: string; branch_id: string; current_stock: number }> }
+
+    const balanceKey = (materialId: string, branchId: string | null) => `${materialId}|${branchId}`
+    const balances = new Map<string, number>()
+    for (const s of (stocks || []) as Array<{ material_id: string; branch_id: string; current_stock: number }>) {
+      balances.set(balanceKey(s.material_id, s.branch_id), Number(s.current_stock) || 0)
+    }
+
+    const rows: BranchInventoryRow[] = branches.map((branch) => {
+      let lowStock = 0
+      let outOfStock = 0
+      for (const material of materialRows) {
+        const stock = balances.get(balanceKey(material.id, branch.id)) ?? 0
+        const min = Number(material.min_stock) || 0
+        if (stock <= 0) outOfStock++
+        else if (min > 0 && stock <= min) lowStock++
+      }
+      return {
+        branchId: branch.id,
+        branchName: branch.name,
+        tracked: materialRows.length,
+        lowStock,
+        outOfStock,
+      }
+    })
+
+    return { success: true, data: rows }
+  } catch {
+    return { success: false, error: 'حدث خطأ غير متوقع' }
+  }
+}
+// ============================================================
 // 7. getDashboardBookings
 // Today's work queue + the upcoming days, branch scoped.
 // ============================================================
