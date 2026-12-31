@@ -2,7 +2,7 @@
 
 import { z } from 'zod'
 import { createClient } from '@/utils/supabase/server'
-import { requireAuth } from '@/lib/auth'
+import { requireAuth, getSupabaseAdmin } from '@/lib/auth'
 import { logAudit } from '@/lib/audit'
 import { branchScope } from '@/lib/branch'
 
@@ -118,8 +118,8 @@ export async function getExpenses(
   const loadAllSuperAdmin = isSuperAdmin && !selectedBranchId && !unassignedOnly
 
   try {
-    const supabase = await createClient()
-    let query = supabase
+    const admin = getSupabaseAdmin()
+    let query = admin
       .from('expenses')
       .select('*, branch:branches(id, name)', { count: 'exact' })
       .order('expense_date', { ascending: false })
@@ -145,14 +145,14 @@ export async function getExpenses(
     let branchSummaries: ExpenseBranchSummary[] = []
 
     if (isSuperAdmin) {
-      const { data: branchRows } = await supabase
+      const { data: branchRows } = await admin
         .from('branches')
         .select('id, name')
         .eq('is_active', true)
         .order('created_at', { ascending: true })
       branches = (branchRows || []) as ExpenseBranch[]
 
-      let summaryQuery = supabase
+      let summaryQuery = admin
         .from('expenses')
         .select('branch_id, amount')
       if (unassignedOnly) summaryQuery = summaryQuery.is('branch_id', null)

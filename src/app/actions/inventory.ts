@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/utils/supabase/server'
-import { requireAuth } from '@/lib/auth'
+import { requireAuth, getSupabaseAdmin } from '@/lib/auth'
 import { updateTag } from 'next/cache'
 import { CACHE_TAGS } from '@/lib/data-cache'
 import { branchScope } from '@/lib/branch'
@@ -301,12 +301,13 @@ export async function getInventoryAvailability() {
 
   try {
     const supabase = await createClient()
+    const admin = getSupabaseAdmin()
     const branchId = branchScope(user)
 
     if (user.role_name === 'super_admin') {
       const [{ data: allMaterials, error: allError }, { data: branches, error: branchesError }] = await Promise.all([
         supabase.rpc('get_inventory_availability', { p_branch_id: null }),
-        supabase
+        admin
           .from('branches')
           .select('id, name, is_active')
           .eq('is_active', true)
