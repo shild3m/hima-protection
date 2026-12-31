@@ -48,8 +48,8 @@ export interface WorkshopBookingLike {
 
 const DEFAULT_DURATION_MINUTES = 60
 
-/** Marker stored inside admin_notes, e.g. `[موعد الورشة: 2026-01-02 10:15 | الانتهاء: 2026-01-02 12:15]`. */
-const MARKER_REGEX = /\[موعد الورشة:\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*الانتهاء:\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\]/
+/** Marker stored inside admin_notes, e.g. `[موعد المركز: 2026-01-02 10:15 | الانتهاء: 2026-01-02 12:15]`. */
+const MARKER_REGEX = /\[موعد (?:الورشة|المركز):\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\|\s*الانتهاء:\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\]/
 
 export function parseWorkshopMarker(adminNotes: string | null | undefined): { start: Date; end: Date } | null {
   if (!adminNotes) return null
@@ -64,7 +64,7 @@ export function parseWorkshopMarker(adminNotes: string | null | undefined): { st
 export function buildWorkshopMarker(start: Date, end: Date): string {
   const fmt = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  return `[موعد الورشة: ${fmt(start)} | الانتهاء: ${fmt(end)}]`
+  return `[موعد المركز: ${fmt(start)} | الانتهاء: ${fmt(end)}]`
 }
 
 /** Replace (or append) the marker line inside admin notes. */

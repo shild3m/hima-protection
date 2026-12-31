@@ -45,7 +45,7 @@ export default function WorkshopStatusCard() {
   const full = data.occupiedNow >= data.capacity
 
   return (
-    <section className="card-light p-5" aria-label="حالة الورشة الآن">
+    <section className="card-light p-5" aria-label="حالة المركز الآن">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
           <span className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${full ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#ECFDF5] text-[#059669]'}`}>
@@ -53,7 +53,7 @@ export default function WorkshopStatusCard() {
           </span>
           <div>
             <h2 className="text-[#111214] font-black text-base flex items-center gap-2">
-              الورشة الآن
+              المركز الآن
               <span className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-black ${full ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#F7F7F5] text-[#111214]'}`}>
                 {data.occupiedNow} / {data.capacity}
               </span>
@@ -61,14 +61,14 @@ export default function WorkshopStatusCard() {
             <p className="text-[#62666D] text-xs mt-0.5">
               {full
                 ? 'الطاقة ممتلئة — أي سيارة إضافية تحتاج موافقتك'
-                : `داخل الورشة ${data.inProgressNow} سيارة قيد التنفيذ · ${data.capacity - data.occupiedNow} مكان متاح`}
+                : `داخل المركز ${data.inProgressNow} سيارة قيد التنفيذ · ${data.capacity - data.occupiedNow} مكان متاح`}
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={load}
-          aria-label="تحديث حالة الورشة"
+          aria-label="تحديث حالة المركز"
           className="w-8 h-8 rounded-lg border border-[#E7E8EA] text-[#62666D] hover:text-[#111214] hover:bg-[#F7F7F5] transition-colors flex items-center justify-center"
         >
           <FaSync className={`text-xs ${pending ? 'animate-spin' : ''}`} />

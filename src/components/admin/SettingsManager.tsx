@@ -406,7 +406,7 @@ export default function SettingsManager() {
       <div className="w-10 h-10 rounded-xl bg-[#FEF2F2] flex items-center justify-center text-[#DC2626]">
         <FaTools className="text-sm" />
       </div>
-      <h3 className="text-[#111214] font-black">إعدادات الورشة</h3>
+      <h3 className="text-[#111214] font-black">إعدادات المركز</h3>
     </div>
 
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
@@ -434,7 +434,7 @@ export default function SettingsManager() {
     </div>
 
     <p className="text-[11px] text-[#62666D] mt-3 leading-relaxed">
-      إذا تأخر العميل عن موعده أكثر من هذه المدة ولم يحضر، يتم تحرير مكانه بالورشة تلقائياً ويظهر تنبيه «تأخر ولم يحضر».
+      إذا تأخر العميل عن موعده أكثر من هذه المدة ولم يحضر، يتم تحرير مكانه بالمركز تلقائياً ويظهر تنبيه «تأخر ولم يحضر».
     </p>
 
     {graceSuccess && (

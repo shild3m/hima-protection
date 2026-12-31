@@ -179,7 +179,7 @@ export default function AppointmentModal({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F5] border border-[#E7E8EA] px-3 py-1.5 text-[11px] font-bold text-[#62666D]">
               <FaShieldAlt className="text-[#DC2626] text-[10px]" />
-              الورشة الآن: <b className="text-[#111214]">{busyNow} / {capacity}</b> سيارات
+              المركز الآن: <b className="text-[#111214]">{busyNow} / {capacity}</b> سيارات
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1.5 text-[11px] font-bold text-[#047857]">
               الطاقة القصوى {capacity} سيارات بنفس الوقت
@@ -275,7 +275,7 @@ export default function AppointmentModal({
                   <div>
                     <p className="text-[#047857] text-sm font-black">الوقت متاح</p>
                     <p className="text-[#059669] text-xs mt-1">
-                      الورشة فيها {selectedSlot?.occupied ?? 0} من {capacity} سيارات بهالفترة — يمكن استقبال هذه السيارة.
+                      المركز فيه {selectedSlot?.occupied ?? 0} من {capacity} سيارات بهالفترة — يمكن استقبال هذه السيارة.
                     </p>
                   </div>
                 </div>
