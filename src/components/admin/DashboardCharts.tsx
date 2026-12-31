@@ -1,31 +1,33 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { FaChartBar, FaChartLine, FaCalendarAlt, FaFilter, FaSpinner, FaArrowUp, FaCoins, FaTrophy } from 'react-icons/fa'
+import { FaChartBar, FaChartLine, FaCalendarAlt, FaSpinner, FaArrowUp, FaArrowDown, FaCoins, FaReceipt, FaBalanceScale, FaBuilding } from 'react-icons/fa'
+import DatePicker from '@/components/ui/DatePicker'
 import {
-  getRevenueChartData,
+  getSalesExpensesChartData,
   getBookingsChartData,
   getServicesChartData,
   getDealerPerformanceData,
   getInventoryChartData,
-  type RevenueChartData,
+  type SalesExpensesChartData,
   type BookingsChartData,
   type ServicesChartData,
   type DealerPerformanceData,
   type InventoryChartData,
 } from '@/app/actions/dashboard'
 
-interface DateRange {
-  from: string
-  to: string
-  label: string
-}
+type RangeKey = '7d' | '30d' | '3m' | '1y' | 'first' | 'custom'
 
-const DATE_RANGES: DateRange[] = [
-  { from: new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0], to: new Date().toISOString().split('T')[0], label: '7 أيام' },
-  { from: new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0], to: new Date().toISOString().split('T')[0], label: '30 يوم' },
-  { from: new Date(Date.now() - 90 * 86400000).toISOString().split('T')[0], to: new Date().toISOString().split('T')[0], label: '3 أشهر' },
+const RANGE_PRESETS: { key: Exclude<RangeKey, 'first' | 'custom'>; label: string; days: number }[] = [
+  { key: '7d', label: '7 أيام', days: 7 },
+  { key: '30d', label: '30 يوم', days: 30 },
+  { key: '3m', label: '3 أشهر', days: 90 },
+  { key: '1y', label: 'سنة', days: 365 },
 ]
+
+function todayIso(): string {
+  return new Date().toISOString().split('T')[0]
+}
 
 const PALETTE = ['#C4121A', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16']
 
@@ -74,47 +76,51 @@ function niceMaximum(value: number): number {
   return nice * magnitude
 }
 
-interface RevenueChartProps {
-  data: RevenueChartData
+interface SalesExpensesChartProps {
+  data: SalesExpensesChartData
 }
 
-function RevenueAreaChart({ data }: RevenueChartProps) {
+function SalesExpensesChart({ data }: SalesExpensesChartProps) {
   const [activeDayIndex, setActiveDayIndex] = useState<number | null>(null)
   useEffect(() => { setActiveDayIndex(null) }, [data])
   const labels = data.labels || []
-  const values = (data.values || []).map((value) => Number(value) || 0)
+  const sales = (data.sales || []).map((value) => Number(value) || 0)
+  const expenses = (data.expenses || []).map((value) => Number(value) || 0)
   const fullLabels = data.fullLabels || labels
   const dailyDetails = data.daily && data.daily.length > 0
     ? data.daily
-    : labels.map((label, index) => ({ label, fullLabel: fullLabels[index], value: values[index] || 0 }))
-  const hasData = labels.length > 0
-  const total = values.reduce((sum, value) => sum + value, 0)
-  const average = values.length > 0 ? total / values.length : 0
-  const bestValue = Math.max(...values, 0)
-  const bestIndex = values.findIndex((value) => value === bestValue)
-  const maxY = niceMaximum(Math.max(...values, 0))
+    : labels.map((label, index) => ({ label, fullLabel: fullLabels[index], sales: sales[index] || 0, expenses: expenses[index] || 0 }))
+  const totalSales = sales.reduce((sum, value) => sum + value, 0)
+  const totalExpenses = expenses.reduce((sum, value) => sum + value, 0)
+  const net = totalSales - totalExpenses
+  const hasData = labels.length > 0 && (totalSales > 0 || totalExpenses > 0)
+  const maxY = niceMaximum(Math.max(...sales, ...expenses, 0))
 
   const width = 720
-  const height = 230
+  const height = 240
   const padding = { top: 18, right: 18, bottom: 38, left: 54 }
   const chartWidth = width - padding.left - padding.right
   const chartHeight = height - padding.top - padding.bottom
   const bottom = padding.top + chartHeight
 
-  const points = values.map((value, index) => ({
+  const makePoints = (series: number[]) => series.map((value, index) => ({
     x: labels.length === 1 ? padding.left + chartWidth / 2 : padding.left + (index / Math.max(1, labels.length - 1)) * chartWidth,
     y: padding.top + chartHeight - (value / maxY) * chartHeight,
   }))
-
-  const linePath = points.map((point, index) => {
+  const makePath = (points: { x: number; y: number }[]) => points.map((point, index) => {
     if (index === 0) return `M ${point.x} ${point.y}`
     const previous = points[index - 1]
     const middle = (previous.x + point.x) / 2
     return `C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`
   }).join(' ')
-  const areaPath = points.length > 0
-    ? `${linePath} L ${points[points.length - 1].x} ${bottom} L ${points[0].x} ${bottom} Z`
+
+  const salesPoints = makePoints(sales)
+  const expensesPoints = makePoints(expenses)
+  const salesPath = makePath(salesPoints)
+  const salesAreaPath = salesPoints.length > 0
+    ? `${salesPath} L ${salesPoints[salesPoints.length - 1].x} ${bottom} L ${salesPoints[0].x} ${bottom} Z`
     : ''
+  const expensesPath = makePath(expensesPoints)
   const yTicks = [0, 1, 2, 3, 4].map((tick) => ({
     value: (maxY / 4) * tick,
     y: padding.top + chartHeight - (tick / 4) * chartHeight,
@@ -122,9 +128,9 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
   const labelStep = Math.max(1, Math.ceil(labels.length / 6))
   const granularityLabel = data.granularity === 'month' ? 'شهري' : data.granularity === 'week' ? 'أسبوعي' : 'يومي'
   const activeDay = activeDayIndex !== null ? dailyDetails[activeDayIndex] : null
-  const activePointIndex = activeDayIndex === null || points.length === 0
+  const activeSalesPointIndex = activeDayIndex === null || salesPoints.length === 0
     ? null
-    : Math.min(points.length - 1, Math.round((activeDayIndex / Math.max(1, dailyDetails.length - 1)) * (points.length - 1)))
+    : Math.min(salesPoints.length - 1, Math.round((activeDayIndex / Math.max(1, dailyDetails.length - 1)) * (salesPoints.length - 1)))
   const activeX = activeDayIndex === null
     ? null
     : padding.left + (activeDayIndex / Math.max(1, dailyDetails.length - 1)) * chartWidth
@@ -140,45 +146,60 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
 
   return (
     <div className="card-light p-5 sm:p-6 lg:col-span-2 relative overflow-hidden">
-      <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-l from-[#C4121A] via-[#E83540] to-transparent" />
+      <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-l from-[#3B82F6] via-[#C4121A] to-transparent" />
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
               <FaChartLine className="text-sm" />
             </span>
             <div>
-              <h3 className="text-[#111214] font-black text-base">حركة الإيرادات</h3>
-              <p className="text-[#9CA3AF] text-xs mt-1">المبالغ المحصّلة خلال الفترة، بتجميع {granularityLabel}</p>
+              <h3 className="text-[#111214] font-black text-base">حركة المبيعات والمصاريف</h3>
+              <p className="text-[#9CA3AF] text-xs mt-1">المبيعات والمصروفات خلال الفترة، بتجميع {granularityLabel}</p>
+              {data.firstBookingDate && (
+                <p className="text-[10px] font-bold text-[#62666D] mt-1.5 flex items-center gap-1.5">
+                  <FaBuilding className="text-[10px] text-[#DC2626]" />
+                  بداية التسجيل من أول حجز: {new Date(`${data.firstBookingDate}T00:00:00`).toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory' })}
+                </p>
+              )}
             </div>
           </div>
         </div>
         <div className="grid grid-cols-3 gap-2 w-full lg:w-auto">
-          <div className="rounded-xl bg-[#FBFBFA] border border-[#E7E8EA] px-3 py-2.5 min-w-0">
-            <div className="flex items-center gap-1.5 text-[#9A9DA3] mb-1">
-              <FaCoins className="text-[10px] text-[#DC2626]" />
-              <span className="text-[10px] font-bold">الإجمالي</span>
+          <div className="rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2.5 min-w-0">
+            <div className="flex items-center gap-1.5 text-[#2563EB] mb-1">
+              <FaCoins className="text-[10px]" />
+              <span className="text-[10px] font-bold">المبيعات</span>
             </div>
-            <p className="text-sm font-black text-[#111214] truncate">{formatMoney(total)}</p>
+            <p className="text-sm font-black text-[#1D4ED8] truncate">{formatMoney(totalSales)}</p>
           </div>
-          <div className="rounded-xl bg-[#FBFBFA] border border-[#E7E8EA] px-3 py-2.5 min-w-0">
-            <div className="flex items-center gap-1.5 text-[#9A9DA3] mb-1">
-              <FaChartBar className="text-[10px] text-[#3B82F6]" />
-              <span className="text-[10px] font-bold">المتوسط</span>
+          <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3 py-2.5 min-w-0">
+            <div className="flex items-center gap-1.5 text-[#DC2626] mb-1">
+              <FaReceipt className="text-[10px]" />
+              <span className="text-[10px] font-bold">المصاريف</span>
             </div>
-            <p className="text-sm font-black text-[#111214] truncate">{formatMoney(average)}</p>
+            <p className="text-sm font-black text-[#B91C1C] truncate">{formatMoney(totalExpenses)}</p>
           </div>
-          <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-2.5 min-w-0">
-            <div className="flex items-center gap-1.5 text-[#047857] mb-1">
-              <FaTrophy className="text-[10px]" />
-              <span className="text-[10px] font-bold">الأعلى</span>
+          <div className={`rounded-xl border px-3 py-2.5 min-w-0 ${net >= 0 ? 'bg-[#ECFDF5] border-[#A7F3D0]' : 'bg-[#FEF2F2] border-[#FECACA]'}`}>
+            <div className={`flex items-center gap-1.5 mb-1 ${net >= 0 ? 'text-[#047857]' : 'text-[#DC2626]'}`}>
+              {net >= 0 ? <FaArrowUp className="text-[10px]" /> : <FaArrowDown className="text-[10px]" />}
+              <span className="text-[10px] font-bold">الصافي</span>
             </div>
-            <p className="text-sm font-black text-[#065F46] truncate">{formatMoney(bestValue)}</p>
+            <p className={`text-sm font-black truncate ${net >= 0 ? 'text-[#065F46]' : 'text-[#B91C1C]'}`}>{formatMoney(net)}</p>
           </div>
         </div>
       </div>
 
-      {!hasData || total === 0 ? (
+      <div className="flex items-center gap-4 mb-4">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#4B4F55]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#3B82F6]" /> المبيعات
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#4B4F55]">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#C4121A]" /> المصاريف
+        </span>
+      </div>
+
+      {!hasData ? (
         <EmptyChart />
       ) : (
         <>
@@ -193,19 +214,25 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
           >
             {activeDay && activeX !== null && (
               <div
-                className="absolute top-0 z-10 rounded-xl bg-[#111214] text-white px-3 py-2 shadow-xl pointer-events-none"
-                style={{ left: `${Math.min(68, Math.max(0, (activeX / width) * 100 - 12))}%` }}
+                className="absolute top-0 z-10 rounded-xl bg-[#111214] text-white px-3 py-2 shadow-xl pointer-events-none min-w-40"
+                style={{ left: `${Math.min(65, Math.max(0, (activeX / width) * 100 - 14))}%` }}
               >
-                <p className="text-[10px] font-bold text-white/70">الإيرادات اليومية</p>
-                <p className="text-[10px] font-bold text-white/70 mt-0.5">{activeDay.fullLabel}</p>
-                <p className="text-sm font-black mt-1">{formatMoney(activeDay.value)}</p>
+                <p className="text-[10px] font-bold text-white/70">{activeDay.fullLabel}</p>
+                <div className="flex items-center justify-between gap-4 mt-1.5">
+                  <span className="text-[10px] text-blue-200">المبيعات</span>
+                  <span className="text-xs font-black text-white">{formatMoney(activeDay.sales)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4 mt-1">
+                  <span className="text-[10px] text-red-200">المصاريف</span>
+                  <span className="text-xs font-black text-white">{formatMoney(activeDay.expenses)}</span>
+                </div>
               </div>
             )}
-            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible" role="img" aria-label="رسم الإيرادات خلال الفترة المختارة">
+            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible" role="img" aria-label="رسم المبيعات والمصاريف خلال الفترة المختارة">
               <defs>
-                <linearGradient id="revenueAreaGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#C4121A" stopOpacity="0.24" />
-                  <stop offset="100%" stopColor="#C4121A" stopOpacity="0.01" />
+                <linearGradient id="salesAreaGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -218,8 +245,9 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
                 </g>
               ))}
 
-              <path d={areaPath} fill="url(#revenueAreaGradient)" />
-              <path d={linePath} fill="none" stroke="#C4121A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={salesAreaPath} fill="url(#salesAreaGradient)" />
+              <path d={salesPath} fill="none" stroke="#3B82F6" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={expensesPath} fill="none" stroke="#C4121A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
 
               {activeX !== null && (
                 <line
@@ -227,20 +255,20 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
                   x2={activeX}
                   y1={padding.top}
                   y2={bottom}
-                  stroke="#C4121A"
-                  strokeOpacity="0.35"
+                  stroke="#111214"
+                  strokeOpacity="0.2"
                   strokeDasharray="4 4"
                 />
               )}
 
-              {points.map((point, index) => (
+              {salesPoints.map((point, index) => (
                 <g key={index}>
                   <circle
                     cx={point.x}
                     cy={point.y}
-                    r={activePointIndex === index ? 6 : index === bestIndex ? 5 : 3.5}
-                    fill={activePointIndex === index || index === bestIndex ? '#C4121A' : '#FFFFFF'}
-                    stroke="#C4121A"
+                    r={activeSalesPointIndex === index ? 5.5 : 3}
+                    fill="#FFFFFF"
+                    stroke="#3B82F6"
                     strokeWidth="2.5"
                   />
                   {index % labelStep === 0 && (
@@ -252,24 +280,23 @@ function RevenueAreaChart({ data }: RevenueChartProps) {
               ))}
             </svg>
           </div>
-          <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t border-[#F1F2F3]">
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-[#F1F2F3]">
             {activeDay ? (
               <>
                 <p className="text-[11px] text-[#9CA3AF]">
-                  إيرادات <b className="text-[#4B4F55]">{activeDay.fullLabel}</b>
+                  يوم <b className="text-[#4B4F55]">{activeDay.fullLabel}</b>
                 </p>
-                <span className="text-[11px] font-black text-[#DC2626]">{formatMoney(activeDay.value)}</span>
+                <div className="flex items-center gap-4 text-[11px] font-black">
+                  <span className="text-[#2563EB]">مبيعات {formatMoney(activeDay.sales)}</span>
+                  <span className="text-[#DC2626]">مصاريف {formatMoney(activeDay.expenses)}</span>
+                </div>
               </>
             ) : (
-              <>
-                <p className="text-[11px] text-[#9CA3AF]">
-                  أعلى فترة: <b className="text-[#4B4F55]">{bestIndex >= 0 ? fullLabels[bestIndex] : 'غير محددة'}</b>
-                </p>
-                <span className="text-[11px] font-bold text-[#059669] inline-flex items-center gap-1">
-                  <FaArrowUp className="text-[10px]" />
-                  {formatMoney(bestValue)}
-                </span>
-              </>
+              <p className="text-[11px] text-[#9CA3AF]">
+                إجمالي الفترة: <b className="text-[#2563EB]">مبيعات {formatMoney(totalSales)}</b>
+                <span className="mx-1 text-[#D4D6DA]">·</span>
+                <b className="text-[#DC2626]">مصاريف {formatMoney(totalExpenses)}</b>
+              </p>
             )}
           </div>
         </>
@@ -430,7 +457,7 @@ function InventoryComparisonChart({ labels, series1, series2, label1, label2, ti
 }
 
 interface ChartBundle {
-  revenue: RevenueChartData | null
+  salesExpenses: SalesExpensesChartData | null
   bookings: BookingsChartData | null
   services: ServicesChartData | null
   dealerPerf: DealerPerformanceData | null
@@ -461,7 +488,11 @@ function ChartsSkeleton() {
 }
 
 export default function DashboardCharts({ permissions, initialBundle }: DashboardChartsProps) {
-  const [rangeIdx, setRangeIdx] = useState(1)
+  const [rangeKey, setRangeKey] = useState<RangeKey>('30d')
+  const [customFrom, setCustomFrom] = useState(new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0])
+  const [customTo, setCustomTo] = useState(todayIso())
+  const [appliedCustomRange, setAppliedCustomRange] = useState({ from: customFrom, to: customTo })
+  const [rangeError, setRangeError] = useState('')
   const [tab, setTab] = useState<'all' | 'money' | 'bookings' | 'stock'>('all')
   const [bundle, setBundle] = useState<ChartBundle | null>(initialBundle ?? null)
   const [isPending, setIsPending] = useState(false)
@@ -469,36 +500,66 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
 
   const canViewBookings = permissions.includes('bookings:read')
   const canViewInvoices = permissions.includes('invoices:read')
+  const canViewExpenses = permissions.includes('expenses:read')
+  const canViewSalesExpenses = canViewInvoices && canViewExpenses
   const canViewReferrals = permissions.includes('referrals:read')
   const canViewMaterials = permissions.includes('materials:read')
-  const range = DATE_RANGES[rangeIdx]
+
+  const selectedRange = useMemo(() => {
+    if (rangeKey === 'first') return { from: 'first', to: todayIso() }
+    if (rangeKey === 'custom') return appliedCustomRange
+    const preset = RANGE_PRESETS.find((item) => item.key === rangeKey) || RANGE_PRESETS[1]
+    return {
+      from: new Date(Date.now() - preset.days * 86400000).toISOString().split('T')[0],
+      to: todayIso(),
+    }
+  }, [rangeKey, appliedCustomRange])
 
   const load = useCallback(async (from: string, to: string) => {
     setIsPending(true)
     const results = await Promise.all([
-      canViewInvoices ? getRevenueChartData(from, to) : null,
+      canViewSalesExpenses ? getSalesExpensesChartData(from, to) : null,
       canViewBookings ? getBookingsChartData(from, to) : null,
       canViewBookings ? getServicesChartData(from, to) : null,
       canViewReferrals ? getDealerPerformanceData() : null,
       canViewMaterials ? getInventoryChartData() : null,
     ])
     setBundle({
-      revenue: results[0]?.success ? results[0]!.data! : null,
+      salesExpenses: results[0]?.success ? results[0]!.data! : null,
       bookings: results[1]?.success ? results[1]!.data! : null,
       services: results[2]?.success ? results[2]!.data! : null,
       dealerPerf: results[3]?.success ? results[3]!.data! : null,
       inventory: results[4]?.success ? results[4]!.data! : null,
     })
     setIsPending(false)
-  }, [canViewBookings, canViewInvoices, canViewReferrals, canViewMaterials])
+  }, [canViewBookings, canViewSalesExpenses, canViewReferrals, canViewMaterials])
 
   useEffect(() => {
     if (skipInitialLoad.current) {
       skipInitialLoad.current = false
       return
     }
-    load(range.from, range.to)
-  }, [load, range.from, range.to])
+    load(selectedRange.from, selectedRange.to)
+  }, [load, selectedRange.from, selectedRange.to])
+
+  const applyCustomRange = () => {
+    const today = todayIso()
+    if (!customFrom || !customTo) {
+      setRangeError('اختر تاريخ البداية والنهاية')
+      return
+    }
+    if (customFrom > customTo) {
+      setRangeError('تاريخ البداية يجب أن يكون قبل تاريخ النهاية')
+      return
+    }
+    if (customFrom > today || customTo > today) {
+      setRangeError('لا يمكن اختيار تاريخ بعد اليوم')
+      return
+    }
+    setAppliedCustomRange({ from: customFrom, to: customTo })
+    setRangeError('')
+    setRangeKey('custom')
+  }
 
   return (
     <section className="mb-2" aria-label="الرسوم البيانية">
@@ -528,24 +589,68 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl p-1" role="radiogroup" aria-label="نطاق التاريخ">
+          <div className="flex items-center gap-1 bg-[#F1F2F3] border border-[#E7E8EA] rounded-xl p-1 flex-wrap" role="radiogroup" aria-label="نطاق التاريخ">
             <FaCalendarAlt className="text-[#9CA3AF] text-xs mr-1 ml-1" />
-            {DATE_RANGES.map((dateRange, index) => (
+            {RANGE_PRESETS.map((preset) => (
               <button
-                key={dateRange.label}
-                onClick={() => setRangeIdx(index)}
+                key={preset.key}
+                onClick={() => { setRangeKey(preset.key); setRangeError('') }}
                 role="radio"
-                aria-checked={index === rangeIdx}
+                aria-checked={rangeKey === preset.key}
                 className={`px-3 py-2 rounded-lg text-xs font-bold transition-all flex-1 sm:flex-none ${
-                  index === rangeIdx ? 'bg-[#DC2626] text-white shadow-sm' : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
+                  rangeKey === preset.key ? 'bg-[#DC2626] text-white shadow-sm' : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
                 }`}
               >
-                {dateRange.label}
+                {preset.label}
               </button>
             ))}
+            <button
+              onClick={() => { setRangeKey('first'); setRangeError('') }}
+              role="radio"
+              aria-checked={rangeKey === 'first'}
+              className={`px-3 py-2 rounded-lg text-xs font-bold transition-all flex-1 sm:flex-none ${
+                rangeKey === 'first' ? 'bg-[#DC2626] text-white shadow-sm' : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
+              }`}
+            >
+              من أول حجز
+            </button>
+            <button
+              onClick={() => { setRangeKey('custom'); setRangeError('') }}
+              role="radio"
+              aria-checked={rangeKey === 'custom'}
+              className={`px-3 py-2 rounded-lg text-xs font-bold transition-all flex-1 sm:flex-none ${
+                rangeKey === 'custom' ? 'bg-[#DC2626] text-white shadow-sm' : 'text-[#62666D] hover:text-[#111214] hover:bg-white'
+              }`}
+            >
+              تاريخ مخصص
+            </button>
           </div>
         </div>
       </div>
+
+      {rangeKey === 'custom' && (
+        <div className="card-light p-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <DatePicker
+              label="من تاريخ"
+              value={customFrom}
+              onChange={(value) => { setCustomFrom(value); setRangeError('') }}
+            />
+            <DatePicker
+              label="إلى تاريخ"
+              value={customTo}
+              onChange={(value) => { setCustomTo(value); setRangeError('') }}
+            />
+            <button
+              onClick={applyCustomRange}
+              className="min-h-11 px-5 rounded-xl bg-[#111214] hover:bg-[#DC2626] text-white text-sm font-bold transition-colors"
+            >
+              تطبيق
+            </button>
+          </div>
+          {rangeError && <p className="text-[#DC2626] text-xs font-bold mt-3">{rangeError}</p>}
+        </div>
+      )}
 
       {isPending && (
         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white border border-[#E7E8EA] px-3 py-1.5 text-[11px] font-bold text-[#62666D] shadow-sm">
@@ -558,8 +663,8 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
         <ChartsSkeleton />
       ) : (
         <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 transition-opacity ${isPending ? 'opacity-50 pointer-events-none' : ''}`}>
-          {canViewInvoices && bundle.revenue && (tab === 'all' || tab === 'money') && (
-            <RevenueAreaChart data={bundle.revenue} />
+          {canViewSalesExpenses && bundle.salesExpenses && (tab === 'all' || tab === 'money') && (
+            <SalesExpensesChart data={bundle.salesExpenses} />
           )}
 
           {canViewBookings && bundle.bookings && (tab === 'all' || tab === 'bookings') && (

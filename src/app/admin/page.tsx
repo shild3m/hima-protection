@@ -12,7 +12,7 @@ import TodayBookings from '@/components/admin/TodayBookings'
 import {
   getDashboardKPIs,
   getRecentActivity,
-  getRevenueChartData,
+  getSalesExpensesChartData,
   getBookingsChartData,
   getServicesChartData,
   getDealerPerformanceData,
@@ -32,19 +32,19 @@ export default async function AdminDashboardPage() {
   const perms = user.permissions
   const can = (perm: string) => perms.includes(perm)
 
-  // Same default range as DashboardCharts (index 1 = last 30 days), computed
-  // on the server so the first paint already has data.
+  // Same default range as DashboardCharts (last 30 days), computed on the
+  // server so the first paint already has data.
   const to = new Date().toISOString().split('T')[0]
   const from = new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0]
 
   // Each chart action enforces its own permission with requirePermission(),
   // which redirects. Only prefetch what the user is actually allowed to see.
-  const [kpisRes, activityRes, bookingsRes, revenueRes, bookingsChartRes, servicesChartRes, dealerRes, inventoryRes] =
+  const [kpisRes, activityRes, bookingsRes, salesExpensesRes, bookingsChartRes, servicesChartRes, dealerRes, inventoryRes] =
     await Promise.all([
       getDashboardKPIs(),
       getRecentActivity(8),
       can('bookings:read') ? getDashboardBookings() : null,
-      can('invoices:read') ? getRevenueChartData(from, to) : null,
+      can('invoices:read') && can('expenses:read') ? getSalesExpensesChartData(from, to) : null,
       can('bookings:read') ? getBookingsChartData(from, to) : null,
       can('bookings:read') ? getServicesChartData(from, to) : null,
       can('dealers:read') ? getDealerPerformanceData() : null,
@@ -52,7 +52,7 @@ export default async function AdminDashboardPage() {
     ])
 
   const initialBundle = {
-    revenue: revenueRes?.success ? revenueRes.data! : null,
+    salesExpenses: salesExpensesRes?.success ? salesExpensesRes.data! : null,
     bookings: bookingsChartRes?.success ? bookingsChartRes.data! : null,
     services: servicesChartRes?.success ? servicesChartRes.data! : null,
     dealerPerf: dealerRes?.success ? dealerRes.data! : null,

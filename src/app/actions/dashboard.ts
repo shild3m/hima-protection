@@ -19,7 +19,7 @@ function hasPerm(userPerms: string[], perm: string): boolean {
 // ============================================================
 // DATE VALIDATION
 // ============================================================
-function validateDateRange(from: string, to: string): { valid: boolean; error?: string } {
+function validateDateRange(from: string, to: string, maxDays = 366): { valid: boolean; error?: string } {
   const fromDate = new Date(from)
   const toDate = new Date(to)
   if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
@@ -28,7 +28,6 @@ function validateDateRange(from: string, to: string): { valid: boolean; error?: 
   if (fromDate > toDate) {
     return { valid: false, error: 'from date must be before to date' }
   }
-  const maxDays = 366
   const diffMs = toDate.getTime() - fromDate.getTime()
   if (diffMs > maxDays * 86400000) {
     return { valid: false, error: `Date range exceeds ${maxDays} days` }
@@ -66,6 +65,23 @@ export interface RevenueChartData {
     fullLabel: string
     value: number
   }[]
+}
+
+export interface SalesExpensesChartData {
+  labels: string[]
+  fullLabels: string[]
+  sales: number[]
+  expenses: number[]
+  daily: {
+    label: string
+    fullLabel: string
+    sales: number
+    expenses: number
+  }[]
+  granularity: 'day' | 'week' | 'month'
+  firstBookingDate: string | null
+  from: string
+  to: string
 }
 
 export interface BookingsChartData {
@@ -549,7 +565,150 @@ export async function getRevenueChartData(
 }
 
 // ============================================================
-// 3. getBookingsChartData
+// 3. getSalesExpensesChartData
+// Sales from live invoices, expenses from the expenses register.
+// ============================================================
+export async function getSalesExpensesChartData(
+  from: string,
+  to: string,
+): Promise<{ success: boolean; data?: SalesExpensesChartData; error?: string }> {
+  try {
+    await requirePermission('invoices', 'read')
+    await requirePermission('expenses', 'read')
+
+    const user = await resolveUser()
+    const branchId = branchScope(user)
+    const admin = getSupabaseAdmin()
+
+    let firstBookingQuery = admin
+      .from('bookings')
+      .select('created_at')
+      .order('created_at', { ascending: true })
+      .limit(1)
+    if (branchId) firstBookingQuery = firstBookingQuery.eq('branch_id', branchId)
+    const { data: firstBookingRows } = await firstBookingQuery
+    const firstBookingDate = firstBookingRows?.[0]?.created_at
+      ? firstBookingRows[0].created_at.slice(0, 10)
+      : null
+
+    const actualFrom = from === 'first' ? (firstBookingDate || to) : from
+    const dv = validateDateRange(actualFrom, to, 5000)
+    if (!dv.valid) return { success: false, error: dv.error }
+
+    let invoicesQuery = admin
+      .from('invoices')
+      .select('total, created_at, status')
+      .in('status', ['draft', 'issued', 'partially_paid', 'paid'])
+      .gte('created_at', actualFrom)
+      .lte('created_at', to + 'T23:59:59.999Z')
+    if (branchId) invoicesQuery = invoicesQuery.eq('branch_id', branchId)
+
+    let expensesQuery = admin
+      .from('expenses')
+      .select('amount, expense_date')
+      .gte('expense_date', actualFrom)
+      .lte('expense_date', to)
+    if (branchId) expensesQuery = expensesQuery.eq('branch_id', branchId)
+
+    const [invoicesResult, expensesResult] = await Promise.all([invoicesQuery, expensesQuery])
+    if (invoicesResult.error || expensesResult.error) {
+      return { success: false, error: 'تعذر جلب بيانات المبيعات والمصاريف' }
+    }
+
+    const daily: Record<string, { sales: number; expenses: number }> = {}
+    const start = new Date(actualFrom)
+    const end = new Date(to)
+    for (let date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+      daily[date.toISOString().split('T')[0]] = { sales: 0, expenses: 0 }
+    }
+
+    for (const invoice of invoicesResult.data || []) {
+      const day = invoice.created_at.slice(0, 10)
+      if (day in daily) daily[day].sales += Number(invoice.total) || 0
+    }
+    for (const expense of expensesResult.data || []) {
+      const day = expense.expense_date
+      if (day in daily) daily[day].expenses += Number(expense.amount) || 0
+    }
+
+    const entries = Object.entries(daily)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([day, values]) => ({ date: new Date(`${day}T00:00:00`), ...values }))
+
+    const arabicDay = new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'short', calendar: 'gregory' })
+    const arabicFullDay = new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory' })
+    const arabicMonth = new Intl.DateTimeFormat('ar-SA', { month: 'long', year: 'numeric', calendar: 'gregory' })
+
+    const labels: string[] = []
+    const fullLabels: string[] = []
+    const sales: number[] = []
+    const expenses: number[] = []
+    let granularity: 'day' | 'week' | 'month' = 'day'
+
+    if (entries.length > 60) {
+      granularity = 'month'
+      const months = new Map<string, { label: string; sales: number; expenses: number }>()
+      for (const entry of entries) {
+        const key = `${entry.date.getFullYear()}-${entry.date.getMonth() + 1}`
+        const current = months.get(key) || { label: arabicMonth.format(entry.date), sales: 0, expenses: 0 }
+        current.sales += entry.sales
+        current.expenses += entry.expenses
+        months.set(key, current)
+      }
+      for (const month of months.values()) {
+        labels.push(month.label)
+        fullLabels.push(month.label)
+        sales.push(month.sales)
+        expenses.push(month.expenses)
+      }
+    } else if (entries.length > 14) {
+      granularity = 'week'
+      for (let index = 0; index < entries.length; index += 7) {
+        const chunk = entries.slice(index, index + 7)
+        const first = chunk[0].date
+        const last = chunk[chunk.length - 1].date
+        labels.push(arabicDay.format(first))
+        fullLabels.push(`${arabicDay.format(first)} إلى ${arabicDay.format(last)}`)
+        sales.push(chunk.reduce((sum, entry) => sum + entry.sales, 0))
+        expenses.push(chunk.reduce((sum, entry) => sum + entry.expenses, 0))
+      }
+    } else {
+      for (const entry of entries) {
+        labels.push(arabicDay.format(entry.date))
+        fullLabels.push(arabicFullDay.format(entry.date))
+        sales.push(entry.sales)
+        expenses.push(entry.expenses)
+      }
+    }
+
+    const dailyDetails = entries.map((entry) => ({
+      label: arabicDay.format(entry.date),
+      fullLabel: arabicFullDay.format(entry.date),
+      sales: entry.sales,
+      expenses: entry.expenses,
+    }))
+
+    return {
+      success: true,
+      data: {
+        labels,
+        fullLabels,
+        sales,
+        expenses,
+        daily: dailyDetails,
+        granularity,
+        firstBookingDate,
+        from: actualFrom,
+        to,
+      },
+    }
+  } catch {
+    return { success: false, error: 'حدث خطأ غير متوقع' }
+  }
+}
+
+// ============================================================
+// 4. getBookingsChartData
 // GROUP BY status via RPC, bounded fallback
 // ============================================================
 export async function getBookingsChartData(
