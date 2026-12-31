@@ -40,8 +40,14 @@ function first<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value
 }
 
-/** Total estimated minutes: main service + every extra service. */
+/** Total estimated minutes: the saved appointment window when present,
+ * otherwise the main service + every extra service. */
 function durationOf(row: Row): number {
+  const marker = parseWorkshopMarker(row.admin_notes)
+  if (marker) {
+    const fromMarker = Math.round((marker.end.getTime() - marker.start.getTime()) / 60000)
+    if (fromMarker > 0) return fromMarker
+  }
   const main = first(row.service)?.duration_minutes || 0
   const extras = (row.booking_items || []).reduce(
     (sum, item) => sum + (first(item.service)?.duration_minutes || 0),
