@@ -6,6 +6,7 @@ import PageHeader from '@/components/admin/PageHeader'
 import PageToolbar from '@/components/admin/PageToolbar'
 import DateDisplay from '@/components/ui/DateDisplay'
 import DatePicker from '@/components/ui/DatePicker'
+import SelectList from '@/components/ui/SelectList'
 import {
  FaReceipt,
  FaSearch,
@@ -21,6 +22,7 @@ import {
  FaChevronLeft,
  FaCheckCircle,
  FaPlus,
+ FaBuilding,
 } from 'react-icons/fa'
 
 interface Expense {
@@ -31,6 +33,20 @@ interface Expense {
  notes: string | null
  created_by: string | null
  created_at: string
+ branch_id: string | null
+ branch_name?: string | null
+}
+
+interface Branch {
+ id: string
+ name: string
+}
+
+interface BranchSummary {
+ branch_id: string | null
+ branch_name: string
+ count: number
+ total_amount: number
 }
 
 interface Pagination {
@@ -46,13 +62,24 @@ function formatCurrency(amount: number): string {
  return new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)
 }
 
-export default function ExpensesManager({ initialExpenses, initialPagination }: {
+export default function ExpensesManager({
+ initialExpenses,
+ initialPagination,
+ initialBranches,
+ initialBranchSummaries,
+}: {
  initialExpenses?: Expense[]
  initialPagination?: Pagination
+ initialBranches?: Branch[]
+ initialBranchSummaries?: BranchSummary[]
 } = {}) {
- const { hasPermission } = useAuth()
+ const { hasPermission, staffInfo } = useAuth()
+ const isSuperAdmin = staffInfo?.role === 'super_admin'
  const skipInitialFetch = useRef(initialExpenses !== undefined)
  const [expenses, setExpenses] = useState<Expense[]>(initialExpenses ?? [])
+ const [branches, setBranches] = useState<Branch[]>(initialBranches ?? [])
+ const [branchSummaries, setBranchSummaries] = useState<BranchSummary[]>(initialBranchSummaries ?? [])
+ const [branchFilter, setBranchFilter] = useState('all')
  const [loading, setLoading] = useState(initialExpenses === undefined)
  const [search, setSearch] = useState('')
  const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -74,6 +101,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  const [formAmount, setFormAmount] = useState('')
  const [formDate, setFormDate] = useState('')
  const [formNotes, setFormNotes] = useState('')
+ const [formBranchId, setFormBranchId] = useState('')
 
  useEffect(() => {
  if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -90,10 +118,12 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  try {
  setLoading(true)
  const { getExpenses } = await import('@/app/actions/expenses')
- const result = await getExpenses(debouncedSearch, page)
+ const result = await getExpenses(debouncedSearch, page, undefined, isSuperAdmin ? branchFilter : undefined)
  if (result.success) {
- setExpenses(result.data)
- if (result.pagination) setPagination(result.pagination)
+ setExpenses(result.data as Expense[])
+ setPagination(result.pagination ?? null)
+ setBranches((result.branches || []) as Branch[])
+ setBranchSummaries((result.branchSummaries || []) as BranchSummary[])
  } else {
  setNotification({ type: 'error', message: result.error })
  }
@@ -102,7 +132,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  } finally {
  setLoading(false)
  }
- }, [debouncedSearch, page])
+ }, [debouncedSearch, page, branchFilter, isSuperAdmin])
 
  useEffect(() => {
  if (skipInitialFetch.current) {
@@ -122,6 +152,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  setFormAmount('')
  setFormDate('')
  setFormNotes('')
+ setFormBranchId('')
  setEditingExpense(null)
  setShowForm(false)
  }
@@ -139,12 +170,17 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  setFormAmount(String(expense.amount))
  setFormDate(expense.expense_date)
  setFormNotes(expense.notes || '')
+ setFormBranchId(expense.branch_id || '')
  setShowForm(true)
  }
 
  const handleSave = async () => {
  if (!formTitle.trim() || !formAmount || !formDate) {
  setNotification({ type: 'error', message: 'يرجى ملء جميع الحقول المطلوبة' })
+ return
+ }
+ if (isSuperAdmin && !formBranchId) {
+ setNotification({ type: 'error', message: 'حدد الفرع أولاً' })
  return
  }
 
@@ -162,6 +198,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  amount,
  expense_date: formDate,
  notes: formNotes.trim() || null,
+ ...(isSuperAdmin ? { branch_id: formBranchId } : {}),
  }
 
  if (editingExpense) {
@@ -208,6 +245,74 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  }
  }
 
+ const renderExpense = (expense: Expense) => (
+ <div key={expense.id} className="px-4 sm:px-5 py-3.5 transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0 group">
+ <div className="flex items-start justify-between gap-3">
+ <div className="flex-1 min-w-0">
+ <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+ <FaReceipt className="text-[#D97706] text-xs" />
+ <span className="text-sm font-bold text-[#111214]">{expense.title}</span>
+ {isSuperAdmin && expense.branch_name && (
+ <span className="inline-flex items-center rounded-md bg-[#F7F7F5] border border-[#E7E8EA] px-2 py-0.5 text-[10px] font-bold text-[#62666D]">
+ {expense.branch_name}
+ </span>
+ )}
+ </div>
+ <div className="flex items-center gap-3 text-xs text-[#62666D] flex-wrap">
+ <span className="text-[#111214] font-bold">{formatCurrency(expense.amount)} ر.س</span>
+ <span className="flex items-center gap-1">
+ <FaCalendarAlt className="text-[8px]" />
+ <DateDisplay date={expense.expense_date} />
+ </span>
+ </div>
+ {expense.notes && (
+ <p className="text-xs text-[#62666D] mt-1.5 truncate">{expense.notes}</p>
+ )}
+ </div>
+ <div className="flex items-center gap-1.5 shrink-0">
+ {canUpdate && (
+ <button
+ onClick={() => openEdit(expense)}
+ className="p-2 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] hover:text-[#111214] rounded-lg transition-all"
+ >
+ <FaPen className="text-[10px]" />
+ </button>
+ )}
+ {canDelete && (
+ <button
+ onClick={() => handleDelete(expense.id)}
+ className="p-2 bg-[#F7F7F5] hover:bg-[#FEF2F2] border border-[#E7E8EA] text-[#111214] hover:text-[#DC2626] rounded-lg transition-all"
+ >
+ <FaTrash className="text-[10px]" />
+ </button>
+ )}
+ </div>
+ </div>
+ </div>
+ )
+
+ const expenseGroups = isSuperAdmin && branchFilter === 'all'
+ ? [
+ ...branches.map((branch) => ({
+ id: branch.id,
+ name: branch.name,
+ items: expenses.filter((expense) => expense.branch_id === branch.id),
+ summary: branchSummaries.find((summary) => summary.branch_id === branch.id),
+ })),
+ {
+ id: 'unassigned',
+ name: 'بدون فرع',
+ items: expenses.filter((expense) => !expense.branch_id),
+ summary: branchSummaries.find((summary) => !summary.branch_id),
+ },
+ ].filter((group) => group.items.length > 0 || (!search.trim() && group.id !== 'unassigned'))
+ : [{
+ id: 'single',
+ name: isSuperAdmin ? (branchFilter === 'unassigned' ? 'بدون فرع' : branches.find((branch) => branch.id === branchFilter)?.name || '') : '',
+ items: expenses,
+ summary: branchSummaries.find((summary) => (summary.branch_id || 'unassigned') === branchFilter),
+ }]
+
  return (
  <div className="space-y-4 sm:space-y-6">
  {notification && (
@@ -224,7 +329,7 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  <PageHeader
  breadcrumb="الرئيسية › المصروفات"
  title="المصروفات"
- description="تسجيل ومتابعة مصروفات الشركة"
+ description={isSuperAdmin ? 'مصروفات الفروع مفصلة حسب كل فرع' : 'تسجيل ومتابعة مصروفات فرعك'}
  icon={<FaReceipt className="text-white text-lg" />}
  action={
  canCreate && (
@@ -237,6 +342,34 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  </button>
  )
  } />
+
+ {isSuperAdmin && branchSummaries.length > 0 && (
+ <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+ {branchSummaries.map((summary) => (
+ <button
+ key={summary.branch_id || 'unassigned'}
+ type="button"
+ onClick={() => { setBranchFilter(summary.branch_id || 'unassigned'); setPage(1) }}
+ className={`text-right rounded-2xl border p-4 transition-all ${
+ branchFilter === (summary.branch_id || 'unassigned')
+ ? 'border-[#DC2626] bg-[#FFF7F7] shadow-sm shadow-red-500/5'
+ : 'border-[#E7E8EA] bg-white hover:border-[#DC2626]/40'
+ }`}
+ >
+ <div className="flex items-center justify-between gap-3">
+ <span className="flex items-center gap-2 text-sm font-black text-[#111214]">
+ <span className="w-8 h-8 rounded-lg bg-[#F7F7F5] text-[#DC2626] flex items-center justify-center">
+ <FaBuilding className="text-xs" />
+ </span>
+ {summary.branch_name}
+ </span>
+ <span className="text-[11px] font-bold text-[#62666D]">{summary.count} مصروف</span>
+ </div>
+ <p className="text-xl font-black text-[#111214] mt-3">{formatCurrency(summary.total_amount)} <span className="text-xs text-[#62666D]">ر.س</span></p>
+ </button>
+ ))}
+ </div>
+ )}
 
  {showForm && (
  <div className="bg-white border border-[#E7E8EA] shadow-sm rounded-xl p-4 sm:p-5">
@@ -271,6 +404,20 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  placeholder="0.00"
   autoComplete="off"/>
  </div>
+ {isSuperAdmin && (
+ <div>
+ <label className="block text-xs font-bold text-[#62666D] mb-1.5">الفرع *</label>
+ <SelectList
+ value={formBranchId}
+ onChange={setFormBranchId}
+ options={branches.map(branch => ({ value: branch.id, label: branch.name }))}
+ placeholder="اختر الفرع"
+ icon={<FaBuilding className="text-xs" />}
+ ariaLabel="الفرع"
+ portal
+ />
+ </div>
+ )}
  <DatePicker
  label="التاريخ"
  required
@@ -316,6 +463,21 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  onClear={() => { setSearch(''); setPage(1) }}
 >
 <div className="flex flex-col sm:flex-row gap-3">
+ {isSuperAdmin && (
+ <div className="w-full sm:w-48">
+ <SelectList
+ value={branchFilter}
+ onChange={(value) => { setBranchFilter(value); setPage(1) }}
+ options={[
+ { value: 'all', label: 'كل الفروع' },
+ ...branches.map(branch => ({ value: branch.id, label: branch.name })),
+ ...(branchSummaries.some(summary => !summary.branch_id) ? [{ value: 'unassigned', label: 'بدون فرع' }] : []),
+ ]}
+ placeholder="كل الفروع"
+ ariaLabel="فلتر حسب الفرع"
+ />
+ </div>
+ )}
  <div className="relative flex-1">
  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-[#62666D] text-sm" />
  <input
@@ -335,6 +497,59 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  <div className="flex items-center justify-center py-16">
  <div className="w-10 h-10 border-2 border-[#FECACA] border-t-red-500 rounded-full animate-spin"></div>
  </div>
+ ) : isSuperAdmin ? (
+ <>
+ <div className="divide-y divide-[#E7E8EA]">
+ {expenseGroups.map((group) => (
+ <div key={group.id}>
+ {group.name && (
+ <div className="px-4 sm:px-5 py-3 bg-[#FBFBFA] flex items-center justify-between gap-3">
+ <span className="flex items-center gap-2 text-sm font-black text-[#111214]">
+ <FaBuilding className="text-[#DC2626] text-xs" />
+ {group.name}
+ </span>
+ <span className="text-[11px] font-bold text-[#62666D]">
+ {group.summary ? `${group.summary.count} مصروف · ${formatCurrency(group.summary.total_amount)} ر.س` : `${group.items.length} مصروف`}
+ </span>
+ </div>
+ )}
+ {group.items.length === 0 ? (
+ <div className="px-4 py-6 text-center">
+ <FaBoxOpen className="text-[#9A9DA3] text-2xl mx-auto mb-2" />
+ <p className="text-[#62666D] text-xs font-bold">لا توجد مصروفات في هذا الفرع</p>
+ </div>
+ ) : (
+ <div>{group.items.map(renderExpense)}</div>
+ )}
+ </div>
+ ))}
+ </div>
+ {pagination && pagination.total > 0 && (
+ <div className="flex items-center justify-between mt-6 px-1 pb-4">
+ <span className="text-xs text-[#62666D]">
+ {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
+ </span>
+ <div className="flex items-center gap-2">
+ <button
+ onClick={() => setPage(p => Math.max(1, p - 1))}
+ disabled={page <= 1}
+ className="px-3 py-1.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-lg text-xs font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
+ >
+ <FaChevronRight className="text-[10px]" />
+ السابق
+ </button>
+ <button
+ onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+ disabled={page >= totalPages}
+ className="px-3 py-1.5 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] rounded-lg text-xs font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1"
+ >
+ التالي
+ <FaChevronLeft className="text-[10px]" />
+ </button>
+ </div>
+ </div>
+ )}
+ </>
  ) : expenses.length === 0 ? (
  <div className="text-center py-16">
  <FaBoxOpen className="text-5xl text-[#62666D] mx-auto mb-4" />
@@ -342,51 +557,9 @@ export default function ExpensesManager({ initialExpenses, initialPagination }: 
  </div>
  ) : (
  <>
- <div>
- {expenses.map(expense => (
- <div key={expense.id} className="px-4 sm:px-5 py-3.5 transition-colors hover:bg-[#FCFCFB] border-b border-[#F0F0EE] last:border-b-0 group">
- <div className="flex items-start justify-between gap-3">
- <div className="flex-1 min-w-0">
- <div className="flex items-center gap-2 mb-1.5 flex-wrap">
- <FaReceipt className="text-[#D97706] text-xs" />
- <span className="text-sm font-bold text-[#111214]">{expense.title}</span>
- </div>
- <div className="flex items-center gap-3 text-xs text-[#62666D] flex-wrap">
- <span className="text-[#111214] font-bold">{formatCurrency(expense.amount)} ر.س</span>
- <span className="flex items-center gap-1">
- <FaCalendarAlt className="text-[8px]" />
- <DateDisplay date={expense.expense_date} />
- </span>
- </div>
- {expense.notes && (
- <p className="text-xs text-[#62666D] mt-1.5 truncate">{expense.notes}</p>
- )}
- </div>
- <div className="flex items-center gap-1.5 shrink-0">
- {canUpdate && (
- <button
- onClick={() => openEdit(expense)}
- className="p-2 bg-[#F7F7F5] hover:bg-[#F1F2F3] border border-[#E7E8EA] text-[#111214] hover:text-[#111214] rounded-lg transition-all"
- >
- <FaPen className="text-[10px]" />
- </button>
- )}
- {canDelete && (
- <button
- onClick={() => handleDelete(expense.id)}
- className="p-2 bg-[#F7F7F5] hover:bg-[#FEF2F2] border border-[#E7E8EA] text-[#111214] hover:text-[#DC2626] rounded-lg transition-all"
- >
- <FaTrash className="text-[10px]" />
- </button>
- )}
- </div>
- </div>
- </div>
- ))}
- </div>
-
+ <div>{expenses.map(renderExpense)}</div>
  {pagination && pagination.total > 0 && (
- <div className="flex items-center justify-between mt-6 px-1">
+ <div className="flex items-center justify-between mt-6 px-1 pb-4">
  <span className="text-xs text-[#62666D]">
  {pagination.total} نتيجة · صفحة {pagination.page} من {pagination.totalPages}
  </span>

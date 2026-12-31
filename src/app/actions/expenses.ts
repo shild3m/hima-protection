@@ -47,6 +47,7 @@ const ExpenseSchema = z.object({
     return !isNaN(d.getTime())
   }, 'التاريخ غير صحيح'),
   notes: z.string().max(1000).optional().nullable(),
+  branch_id: z.string().uuid('الفرع غير صحيح').optional().nullable(),
 })
 
 type ExpenseInput = z.infer<typeof ExpenseSchema>
@@ -55,6 +56,7 @@ export async function getExpenses(
   search?: string,
   page?: number,
   pageSize?: number,
+  branchFilter?: string,
 ) {
   const user = await requireAuth()
   if (!user.permissions.includes('expenses:read')) {
@@ -66,21 +68,27 @@ export async function getExpenses(
   const from = (currentPage - 1) * size
   const to = from + size - 1
   const branchId = branchScope(user)
+  const isSuperAdmin = user.role_name === 'super_admin'
+  const unassignedOnly = isSuperAdmin && branchFilter === 'unassigned'
+  const selectedBranchId = branchId || (isSuperAdmin && branchFilter && branchFilter !== 'all' && branchFilter !== 'unassigned' ? branchFilter : null)
+  const loadAllSuperAdmin = isSuperAdmin && !selectedBranchId && !unassignedOnly
 
   try {
     const supabase = await createClient()
     let query = supabase
       .from('expenses')
-      .select('*', { count: 'exact' })
+      .select('*, branch:branches(id, name)', { count: 'exact' })
       .order('expense_date', { ascending: false })
-      .range(from, to)
 
-    if (branchId) query = query.eq('branch_id', branchId)
+    if (unassignedOnly) query = query.is('branch_id', null)
+    else if (selectedBranchId) query = query.eq('branch_id', selectedBranchId)
 
     if (search && search.trim()) {
       const sanitized = sanitizeSearch(search)
       query = query.or(`title.ilike.%${sanitized}%,notes.ilike.%${sanitized}%`)
     }
+
+    query = loadAllSuperAdmin ? query.limit(1000) : query.range(from, to)
 
     const { data, error, count } = await query
 
@@ -89,15 +97,66 @@ export async function getExpenses(
       return { success: false as const, error: 'تعذر جلب المصروفات' }
     }
 
+    let branches: { id: string; name: string }[] = []
+    let branchSummaries: { branch_id: string | null; branch_name: string; count: number; total_amount: number }[] = []
+
+    if (isSuperAdmin) {
+      const { data: branchRows } = await supabase
+        .from('branches')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('created_at', { ascending: true })
+      branches = (branchRows || []) as { id: string; name: string }[]
+
+      let summaryQuery = supabase
+        .from('expenses')
+        .select('branch_id, amount')
+      if (unassignedOnly) summaryQuery = summaryQuery.is('branch_id', null)
+      else if (selectedBranchId) summaryQuery = summaryQuery.eq('branch_id', selectedBranchId)
+      if (search && search.trim()) {
+        const sanitized = sanitizeSearch(search)
+        summaryQuery = summaryQuery.or(`title.ilike.%${sanitized}%,notes.ilike.%${sanitized}%`)
+      }
+      const { data: summaryRows } = await summaryQuery
+      const rows = (summaryRows || []) as { branch_id: string | null; amount: number }[]
+      branchSummaries = branches.map((branch) => {
+        const branchExpenses = rows.filter((row) => row.branch_id === branch.id)
+        return {
+          branch_id: branch.id,
+          branch_name: branch.name,
+          count: branchExpenses.length,
+          total_amount: branchExpenses.reduce((sum, row) => sum + (Number(row.amount) || 0), 0),
+        }
+      })
+      const unassigned = rows.filter((row) => !row.branch_id)
+      if (unassigned.length > 0) {
+        branchSummaries.push({
+          branch_id: null,
+          branch_name: 'بدون فرع',
+          count: unassigned.length,
+          total_amount: unassigned.reduce((sum, row) => sum + (Number(row.amount) || 0), 0),
+        })
+      }
+    }
+
+    const expenses = ((data || []) as (Record<string, unknown> & { branch?: { id: string; name: string } | null })[]).map((expense) => ({
+      ...expense,
+      branch_name: expense.branch?.name || null,
+    }))
+
     return {
       success: true as const,
-      data: data || [],
-      pagination: {
-        page: currentPage,
-        pageSize: size,
-        total: count || 0,
-        totalPages: Math.ceil((count || 0) / size),
-      },
+      data: expenses,
+      branches,
+      branchSummaries,
+      pagination: loadAllSuperAdmin
+        ? null
+        : {
+            page: currentPage,
+            pageSize: size,
+            total: count || 0,
+            totalPages: Math.ceil((count || 0) / size),
+          },
     }
   } catch {
     return { success: false as const, error: 'حدث خطأ غير متوقع' }
@@ -140,6 +199,22 @@ export async function createExpense(input: ExpenseInput) {
   try {
     const validated = ExpenseSchema.parse(input)
     const supabase = await createClient()
+    const userBranchId = branchScope(user)
+    let targetBranchId = userBranchId
+
+    if (user.role_name === 'super_admin') {
+      targetBranchId = validated.branch_id || null
+      if (!targetBranchId) {
+        return { success: false as const, error: 'حدد الفرع أولاً' }
+      }
+      const { data: branch } = await supabase
+        .from('branches')
+        .select('id')
+        .eq('id', targetBranchId)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (!branch) return { success: false as const, error: 'الفرع غير موجود' }
+    }
 
     const { data, error } = await supabase
       .from('expenses')
@@ -149,7 +224,7 @@ export async function createExpense(input: ExpenseInput) {
         expense_date: validated.expense_date,
         notes: validated.notes || null,
         created_by: user.auth_user_id,
-        branch_id: branchScope(user),
+        branch_id: targetBranchId,
       })
       .select()
       .single()
@@ -164,7 +239,8 @@ export async function createExpense(input: ExpenseInput) {
       action: 'expense_created',
       resourceType: 'expenses',
       resourceId: data.id,
-      newValues: { title: data.title, amount: data.amount },
+      newValues: { title: data.title, amount: data.amount, branch_id: data.branch_id },
+      branchId: data.branch_id,
     })
 
     return { success: true as const, data }
@@ -199,6 +275,17 @@ export async function updateExpense(id: string, input: Partial<ExpenseInput>) {
     if (input.amount !== undefined) updateData.amount = input.amount
     if (input.expense_date !== undefined) updateData.expense_date = input.expense_date
     if (input.notes !== undefined) updateData.notes = input.notes || null
+    if (input.branch_id !== undefined && user.role_name === 'super_admin') {
+      if (!input.branch_id) return { success: false as const, error: 'حدد الفرع' }
+      const { data: branch } = await supabase
+        .from('branches')
+        .select('id')
+        .eq('id', input.branch_id)
+        .eq('is_active', true)
+        .maybeSingle()
+      if (!branch) return { success: false as const, error: 'الفرع غير موجود' }
+      updateData.branch_id = input.branch_id
+    }
 
     if (Object.keys(updateData).length === 0) {
       return { success: false as const, error: 'لا توجد تغييرات للحفظ' }
@@ -221,6 +308,7 @@ export async function updateExpense(id: string, input: Partial<ExpenseInput>) {
       action: 'expense_updated',
       resourceType: 'expenses',
       resourceId: id,
+      branchId: typeof updateData.branch_id === 'string' ? updateData.branch_id : branchId,
     })
 
     return { success: true as const, data }

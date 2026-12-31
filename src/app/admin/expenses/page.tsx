@@ -15,6 +15,8 @@ export default async function AdminExpensesPage() {
       <ExpensesManager
         initialExpenses={expensesResult?.success ? expensesResult.data : undefined}
         initialPagination={expensesResult?.success ? expensesResult.pagination : undefined}
+        initialBranches={expensesResult?.success ? expensesResult.branches : undefined}
+        initialBranchSummaries={expensesResult?.success ? expensesResult.branchSummaries : undefined}
       />
     </AdminPageGuard>
   )
