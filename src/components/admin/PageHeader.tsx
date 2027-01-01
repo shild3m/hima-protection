@@ -30,7 +30,7 @@ export default function PageHeader({ title, description, icon, breadcrumb, actio
             {breadcrumb && (
               <p className="text-[11px] font-bold text-[#9A9DA3] mb-1">{breadcrumb}</p>
             )}
-            <h1 className={`${compact ? 'text-base' : 'text-xl sm:text-2xl'} font-black text-[#111214] tracking-tight truncate`}>{title}</h1>
+            <h1 className={`${compact ? 'text-base' : 'text-xl'} font-black text-[#111214] tracking-tight truncate`}>{title}</h1>
             {description && (
               <p className={`${compact ? 'text-xs' : 'text-sm'} text-[#62666D] mt-1`}>{description}</p>
             )}

@@ -1355,3 +1355,106 @@ body:not(:has(.admin-main)) .text-\[\#6B6B80\] { color: var(--site-ink-muted); }
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* ═══════════════════════════════════════════════
+   ADMIN TYPOGRAPHY — consistent 90% desktop scale
+   ═══════════════════════════════════════════════ */
+
+html:has(.admin-main) {
+  font-size: 18px;
+}
+
+body:has(.admin-main) {
+  font-size: var(--admin-font-base);
+  --admin-font-xs: 13px;
+  --admin-font-sm: 15px;
+  --admin-font-base: 17px;
+  --admin-font-lg: 19px;
+  --admin-font-xl: 22px;
+  --admin-font-2xl: 26px;
+  --admin-font-3xl: 30px;
+  --admin-font-4xl: 34px;
+}
+
+body:has(.admin-main) .text-xs {
+  font-size: var(--admin-font-xs) !important;
+}
+body:has(.admin-main) .text-sm {
+  font-size: var(--admin-font-sm) !important;
+}
+body:has(.admin-main) .text-base {
+  font-size: var(--admin-font-base) !important;
+}
+body:has(.admin-main) .text-lg {
+  font-size: var(--admin-font-lg) !important;
+}
+body:has(.admin-main) .text-xl {
+  font-size: var(--admin-font-xl) !important;
+}
+body:has(.admin-main) .text-2xl {
+  font-size: var(--admin-font-2xl) !important;
+}
+body:has(.admin-main) .text-3xl {
+  font-size: var(--admin-font-3xl) !important;
+}
+body:has(.admin-main) .text-4xl {
+  font-size: var(--admin-font-4xl) !important;
+}
+
+/* Micro-labels share one readable size instead of 8/9/10/11px variants. */
+body:has(.admin-main) [class*="text-[8px]"],
+body:has(.admin-main) [class*="text-[9px]"],
+body:has(.admin-main) [class*="text-[10px]"],
+body:has(.admin-main) [class*="text-[11px]"] {
+  font-size: 12px !important;
+}
+
+/* Normalize fixed pixel fonts used by admin forms, pickers and cards. */
+body:has(.admin-main) [class*="text-[12px]"] {
+  font-size: var(--admin-font-xs) !important;
+}
+body:has(.admin-main) [class*="text-[13px]"],
+body:has(.admin-main) [class*="text-[14px]"] {
+  font-size: var(--admin-font-sm) !important;
+}
+body:has(.admin-main) [class*="text-[15px]"],
+body:has(.admin-main) [class*="text-[16px]"] {
+  font-size: var(--admin-font-base) !important;
+}
+body:has(.admin-main) [class*="text-[18px]"] {
+  font-size: var(--admin-font-lg) !important;
+}
+body:has(.admin-main) [class*="text-[20px]"] {
+  font-size: var(--admin-font-xl) !important;
+}
+body:has(.admin-main) [class*="text-[24px]"],
+body:has(.admin-main) [class*="text-[28px]"] {
+  font-size: var(--admin-font-2xl) !important;
+}
+body:has(.admin-main) [class*="text-[32px]"] {
+  font-size: var(--admin-font-3xl) !important;
+}
+
+@media (max-width: 767px) {
+  html:has(.admin-main) {
+    font-size: 14.4px;
+  }
+
+  body:has(.admin-main) {
+    --admin-font-xs: 12px;
+    --admin-font-sm: 13px;
+    --admin-font-base: 14px;
+    --admin-font-lg: 16px;
+    --admin-font-xl: 18px;
+    --admin-font-2xl: 21px;
+    --admin-font-3xl: 24px;
+    --admin-font-4xl: 28px;
+  }
+
+  body:has(.admin-main) [class*="text-[8px]"],
+  body:has(.admin-main) [class*="text-[9px]"],
+  body:has(.admin-main) [class*="text-[10px]"],
+  body:has(.admin-main) [class*="text-[11px]"] {
+    font-size: 12px !important;
+  }
+}

@@ -377,7 +377,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  </div>
  ) : (
  <div className="overflow-x-auto">
- <table className="w-full text-sm">
+ <table className="w-full text-xs">
  <thead>
  <tr className="bg-[#991B1B] border-b border-[#991B1B]">
  <th className="text-right px-4 py-3 text-white font-bold text-xs">الاسم</th>
@@ -480,7 +480,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
  <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-hidden">
  <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
- <h3 className="text-[#111214] font-black">{editingStaff ? 'تعديل الموظف' : 'موظف جديد'}</h3>
+ <h3 className="text-base text-[#111214] font-black">{editingStaff ? 'تعديل الموظف' : 'موظف جديد'}</h3>
  <button onClick={() => setShowForm(false)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
  </div>
  <form onSubmit={handleFormSubmit} className="p-6 space-y-4 overflow-y-auto max-h-[60vh]" autoComplete="off">
@@ -601,7 +601,7 @@ export default function UsersManager({ initialStaff, initialTotal, initialBranch
    <div className="bg-white border border-[#E7E8EA] rounded-2xl w-full max-w-md">
      <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E8EA]">
        <div>
-         <h3 className="text-[#111214] font-black">تغيير كلمة المرور</h3>
+         <h3 className="text-base text-[#111214] font-black">تغيير كلمة المرور</h3>
          <p className="text-[#62666D] text-xs mt-0.5" dir="ltr">{passwordStaff.email}</p>
        </div>
        <button onClick={() => setPasswordStaff(null)} className="p-1.5 rounded-lg hover:bg-[#F1F2F3] text-[#62666D]"><FaTimes className="text-sm" /></button>
