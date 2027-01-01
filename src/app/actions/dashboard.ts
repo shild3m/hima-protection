@@ -591,9 +591,25 @@ export async function getSalesExpensesChartData(
       ? firstBookingRows[0].created_at.slice(0, 10)
       : null
 
-    const actualFrom = from === 'first' ? (firstBookingDate || to) : from
-    if (firstBookingDate && (actualFrom < firstBookingDate || to < firstBookingDate)) {
-      return { success: false, error: 'لا يمكن اختيار تاريخ قبل أول حجز' }
+    const requestedFrom = from === 'first' ? (firstBookingDate || to) : from
+    const actualFrom = firstBookingDate && requestedFrom < firstBookingDate
+      ? firstBookingDate
+      : requestedFrom
+    if (firstBookingDate && to < firstBookingDate) {
+      return {
+        success: true,
+        data: {
+          labels: [],
+          fullLabels: [],
+          sales: [],
+          expenses: [],
+          daily: [],
+          granularity: 'day' as const,
+          firstBookingDate,
+          from: firstBookingDate,
+          to,
+        },
+      }
     }
     const dv = validateDateRange(actualFrom, to, 5000)
     if (!dv.valid) return { success: false, error: dv.error }

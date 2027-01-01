@@ -68,6 +68,14 @@ function EmptyChart() {
   )
 }
 
+function SalesEmptyNotice() {
+  return (
+    <div className="mb-4 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5 text-sm font-bold text-[#B45309]">
+      لا يوجد سجل مبيعات خلال هذه الفترة
+    </div>
+  )
+}
+
 function niceMaximum(value: number): number {
   if (value <= 0) return 1
   const magnitude = Math.pow(10, Math.floor(Math.log10(value)))
@@ -505,6 +513,8 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
   const canViewReferrals = permissions.includes('referrals:read')
   const canViewMaterials = permissions.includes('materials:read')
   const firstBookingDate = bundle?.salesExpenses?.firstBookingDate || null
+  const salesHasRecords = !!bundle?.salesExpenses && bundle.salesExpenses.sales.some((value) => Number(value) > 0)
+  const showSalesEmptyNotice = canViewSalesExpenses && !isPending && (!bundle?.salesExpenses || !salesHasRecords)
 
   useEffect(() => {
     if (!firstBookingDate) return
@@ -515,11 +525,12 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
     if (rangeKey === 'first') return { from: 'first', to: todayIso() }
     if (rangeKey === 'custom') return appliedCustomRange
     const preset = RANGE_PRESETS.find((item) => item.key === rangeKey) || RANGE_PRESETS[1]
+    const presetFrom = new Date(Date.now() - preset.days * 86400000).toISOString().split('T')[0]
     return {
-      from: new Date(Date.now() - preset.days * 86400000).toISOString().split('T')[0],
+      from: firstBookingDate && presetFrom < firstBookingDate ? firstBookingDate : presetFrom,
       to: todayIso(),
     }
-  }, [rangeKey, appliedCustomRange])
+  }, [rangeKey, appliedCustomRange, firstBookingDate])
 
   const load = useCallback(async (from: string, to: string) => {
     setIsPending(true)
@@ -530,13 +541,13 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
       canViewReferrals ? getDealerPerformanceData() : null,
       canViewMaterials ? getInventoryChartData() : null,
     ])
-    setBundle({
-      salesExpenses: results[0]?.success ? results[0]!.data! : null,
-      bookings: results[1]?.success ? results[1]!.data! : null,
-      services: results[2]?.success ? results[2]!.data! : null,
-      dealerPerf: results[3]?.success ? results[3]!.data! : null,
-      inventory: results[4]?.success ? results[4]!.data! : null,
-    })
+    setBundle((current) => ({
+      salesExpenses: results[0]?.success ? results[0]!.data! : current?.salesExpenses ?? null,
+      bookings: results[1]?.success ? results[1]!.data! : current?.bookings ?? null,
+      services: results[2]?.success ? results[2]!.data! : current?.services ?? null,
+      dealerPerf: results[3]?.success ? results[3]!.data! : current?.dealerPerf ?? null,
+      inventory: results[4]?.success ? results[4]!.data! : current?.inventory ?? null,
+    }))
     setIsPending(false)
   }, [canViewBookings, canViewSalesExpenses, canViewReferrals, canViewMaterials])
 
@@ -678,12 +689,21 @@ export default function DashboardCharts({ permissions, initialBundle }: Dashboar
         </div>
       )}
 
+      {showSalesEmptyNotice && <SalesEmptyNotice />}
+
       {!bundle ? (
         <ChartsSkeleton />
       ) : (
         <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 transition-opacity ${isPending ? 'opacity-50 pointer-events-none' : ''}`}>
-          {canViewSalesExpenses && bundle.salesExpenses && (tab === 'all' || tab === 'money') && (
-            <SalesExpensesChart data={bundle.salesExpenses} />
+          {canViewSalesExpenses && (tab === 'all' || tab === 'money') && (
+            bundle.salesExpenses ? (
+              <SalesExpensesChart data={bundle.salesExpenses} />
+            ) : (
+              <div className="card-light p-5 sm:p-6 lg:col-span-2">
+                <ChartHeader title="حركة المبيعات والمصاريف" subtitle="المبيعات والمصروفات خلال الفترة المختارة" />
+                <EmptyChart />
+              </div>
+            )
           )}
 
           {canViewBookings && bundle.bookings && (tab === 'all' || tab === 'bookings') && (
