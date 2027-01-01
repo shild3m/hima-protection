@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { FaCalendarCheck, FaMoneyBillWave, FaHandshake, FaUsers, FaFileInvoiceDollar, FaSync, FaInbox, FaArrowLeft } from 'react-icons/fa'
 import { getRecentActivity, type RecentActivityItem } from '@/app/actions/dashboard'
+import { formatElapsedDuration } from '@/lib/duration-format'
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   calendar: <FaCalendarCheck />,
@@ -22,19 +23,8 @@ const COLOR_MAP: Record<string, string> = {
 }
 
 function timeAgo(ts: string) {
-  const now = Date.now()
-  const diff = now - new Date(ts).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'الآن'
-  if (mins === 1) return 'منذ دقيقة'
-  if (mins < 60) return `منذ ${mins} دقيقة`
-  const hrs = Math.floor(mins / 60)
-  if (hrs === 1) return 'منذ ساعة'
-  if (hrs < 24) return `منذ ${hrs} ساعة`
-  const days = Math.floor(hrs / 24)
-  if (days === 1) return 'أمس'
-  if (days < 7) return `منذ ${days} أيام`
-  return new Date(ts).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })
+  const diff = Date.now() - new Date(ts).getTime()
+  return formatElapsedDuration(Math.floor(diff / 60000))
 }
 
 function ActivitySkeleton() {

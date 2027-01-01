@@ -3,16 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FaSync } from 'react-icons/fa'
+import { formatElapsedDuration } from '@/lib/duration-format'
 
 function sinceText(ts: number): string {
-  const mins = Math.floor((Date.now() - ts) / 60000)
-  if (mins < 1) return 'الآن'
-  if (mins === 1) return 'منذ دقيقة'
-  if (mins < 60) return `منذ ${mins} دقيقة`
-  const hrs = Math.floor(mins / 60)
-  if (hrs === 1) return 'منذ ساعة'
-  if (hrs < 24) return `منذ ${hrs} ساعة`
-  return `منذ ${Math.floor(hrs / 24)} يوم`
+  return formatElapsedDuration(Math.floor((Date.now() - ts) / 60000))
 }
 
 /** Global refresh control for the dashboard sections rendered on the server. */

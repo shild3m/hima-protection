@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { FaCar, FaExclamationTriangle, FaUserClock, FaSync, FaArrowLeft } from 'react-icons/fa'
 import { getWorkshopStatus, type WorkshopBranchStatus } from '@/app/actions/workshop'
+import { formatArabicDuration } from '@/lib/duration-format'
 
 interface StatusData {
   branches: WorkshopBranchStatus[]
@@ -181,11 +182,11 @@ export default function WorkshopStatusCard() {
                 {branch.noShows.map((item) => (
                   <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-[#111214] font-bold truncate">{item.customerName}</span>
-                    <span className="text-[#DC2626] font-bold shrink-0">تأخر {item.minutesLate} دقيقة</span>
+                    <span className="text-[#DC2626] font-bold shrink-0">تأخر منذ {formatArabicDuration(item.minutesLate)}</span>
                   </li>
                 ))}
               </ul>
-              <p className="text-[#DC2626]/70 text-[10px] mt-2">تم تحرير أماكنهم تلقائياً بعد انتهاء المهلة ({data.graceMinutes} دقيقة)</p>
+              <p className="text-[#DC2626]/70 text-[10px] mt-2">تم تحرير أماكنهم تلقائياً بعد انتهاء المهلة ({formatArabicDuration(data.graceMinutes)})</p>
             </div>
           ))}
         </div>
