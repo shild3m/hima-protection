@@ -45,6 +45,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   materials: 'المواد',
   inventory: 'المخزون',
   expenses: 'المصاريف',
+  accounting: 'المحاسبة',
   reports: 'التقارير',
   staff: 'الموظفون',
   roles: 'الأدوار',
@@ -63,6 +64,7 @@ const RESOURCE_ORDER = [
   'inventory',
   'materials',
   'expenses',
+  'accounting',
   'offers',
   'dealers',
   'referrals',
@@ -89,6 +91,10 @@ const ACTION_LABELS: Record<string, string> = {
   purchase: 'شراء',
   usage: 'استهلاك',
   financial: 'مالي',
+  close: 'إقفال',
+  reopen: 'إعادة فتح',
+  reports: 'إصدار التقارير',
+  settings: 'إعدادات',
 }
 
 export default function RolesManager({ initialRoles, initialPermissions }: {
@@ -117,7 +123,10 @@ export default function RolesManager({ initialRoles, initialPermissions }: {
     results.forEach((res, i) => {
       if (res.success) {
         next[roleList[i].id] = (res.data || []).map(
-          (rp: any) => `${rp.permissions?.resource}:${rp.permissions?.action}`
+          (rp: { permissions: { resource: string; action: string } | { resource: string; action: string }[] | null }) => {
+            const permission = Array.isArray(rp.permissions) ? rp.permissions[0] : rp.permissions
+            return `${permission?.resource}:${permission?.action}`
+          }
         )
       }
     })

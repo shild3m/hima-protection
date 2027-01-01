@@ -30,6 +30,7 @@ import {
   FaMapMarkerAlt,
   FaUser,
   FaEnvelope,
+  FaBalanceScale,
 } from 'react-icons/fa'
 import { useAuth } from '@/components/AuthProvider'
 
@@ -51,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/admin/payments', label: 'المدفوعات', icon: <FaMoneyBillWave />, resource: 'payments', action: 'read' },
   { href: '/admin/materials', label: 'المواد', icon: <FaCubes />, resource: 'materials', action: 'read' },
   { href: '/admin/expenses', label: 'المصروفات', icon: <FaReceipt />, resource: 'expenses', action: 'read' },
+  { href: '/admin/accounting', label: 'المحاسبة', icon: <FaBalanceScale />, resource: 'accounting', action: 'read' },
   { href: '/admin/inventory', label: 'المخزون', icon: <FaWarehouse />, resource: 'inventory', action: 'read' },
   { href: '/admin/dealers', label: 'الوكلاء', icon: <FaHandshake />, resource: 'dealers', action: 'read' },
   { href: '/admin/referrals', label: 'الإحالات', icon: <FaHandshake />, resource: 'referrals', action: 'read' },
@@ -248,7 +250,7 @@ export default function AdminSidebar({ userName, email, roleName, branchName, pe
     <>
       <button
         onClick={() => setMobileOpen(true)}
-        className="fixed top-4 left-4 z-50 lg:hidden w-11 h-11 rounded-xl bg-[#111214] border border-white/[0.08] flex items-center justify-center text-white shadow-lg active:scale-95 transition-transform"
+        className="admin-print-hide fixed top-4 left-4 z-50 lg:hidden w-11 h-11 rounded-xl bg-[#111214] border border-white/[0.08] flex items-center justify-center text-white shadow-lg active:scale-95 transition-transform"
         aria-label="فتح القائمة"
       >
         <FaBars className="text-sm" />

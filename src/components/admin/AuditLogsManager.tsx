@@ -42,6 +42,9 @@ interface AuditLog {
 }
 
 const ACTION_LABELS: Record<string, string> = {
+  accounting_period_closed: 'إقفال نهائي لفترة محاسبية',
+  accounting_period_reopened: 'إعادة فتح فترة محاسبية',
+  accounting_period_soft_closed: 'إقفال مبدئي لفترة محاسبية',
   admin_booking_created: 'إضافة حجز (من لوحة التحكم)',
   admin_booking_deleted: 'حذف حجز',
   admin_delete_token_changed: 'تغيير رمز تأكيد الحذف',
@@ -105,6 +108,7 @@ const ACTION_LABELS: Record<string, string> = {
 }
 
 const RESOURCE_LABELS: Record<string, string> = {
+  accounting_periods: 'الفترات المحاسبية',
   audit_logs: 'سجل التدقيق',
   bookings: 'الحجوزات',
   commissions: 'العمولات',
@@ -317,6 +321,7 @@ function branchLabel(log: AuditLog): string {
 }
 
 const RESOURCE_EVENT_NAMES: Record<string, string> = {
+  accounting_periods: 'الفترة المحاسبية',
   audit_logs: 'سجل التدقيق',
   bookings: 'الحجز',
   commissions: 'العمولة',
