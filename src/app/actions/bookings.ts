@@ -725,6 +725,7 @@ type VehicleSerialMatch = {
   is_active: boolean
   make: string
   model: string
+  size: string | null
   vin: string
 }
 
@@ -741,7 +742,7 @@ async function findVehicleBySerial(serial: string, branchId: string | null): Pro
     if (row) return row as VehicleSerialMatch
     return null
   } catch {
-    let query = admin.from('vehicles').select('id, vin, plate_number, customer_id, branch_id, is_active, make, model').limit(1000)
+    let query = admin.from('vehicles').select('id, vin, plate_number, customer_id, branch_id, is_active, make, model, size').limit(1000)
     if (branchId) query = query.eq('branch_id', branchId)
     const { data } = await query
     const target = serial.trim().replace(/[\s-]/g, '').toLowerCase()
@@ -803,7 +804,7 @@ export async function updateBookingStatus(
 
     let existingQuery = supabase
       .from('bookings')
-      .select('id, status, customer_id, vehicle_id, branch_id, warranty_start_date, warranty_end_date, admin_notes, vehicle:vehicles(id, vin, make, model, is_active, branch_id, customer_id)')
+      .select('id, status, customer_id, vehicle_id, branch_id, warranty_start_date, warranty_end_date, admin_notes, vehicle:vehicles(id, vin, make, model, size, year, color, plate_number, status, is_active, branch_id, customer_id)')
       .eq('id', id)
     if (branchId) existingQuery = existingQuery.eq('branch_id', branchId)
     const { data: existing } = await existingQuery.maybeSingle()
@@ -859,7 +860,7 @@ export async function updateBookingStatus(
     }
 
     const entersService = newStatus === 'in_progress' || newStatus === 'completed'
-    const needsVehicleRegistration = newStatus === 'in_progress'
+    let needsVehicleRegistration = newStatus === 'in_progress'
       || (newStatus === 'completed' && existing.status !== 'in_progress')
 
     if (newStatus === 'completed' && paymentInput?.method && paymentInput.type === 'deposit') {
@@ -868,6 +869,75 @@ export async function updateBookingStatus(
 
     if (paymentInput?.type === 'remaining' && !entersService) {
       return { success: false as const, error: 'دفع المبلغ المتبقي متاح عند التنفيذ أو الإكمال فقط' }
+    }
+
+    let autoRepairVehicleLink = false
+    const linkedVehicleBranchMismatch = entersService
+      && !!targetVehicleId
+      && !!effectiveBranchId
+      && !!existingVehicle?.branch_id
+      && existingVehicle.branch_id !== effectiveBranchId
+
+    if (linkedVehicleBranchMismatch) {
+      const admin = getAdmin()
+      const serial = String(vehicleInput?.vin || existingVehicle?.vin || '').trim()
+      if (!serial) {
+        await releaseOwnReservation()
+        return { success: false as const, error: 'الرقم التسلسلي للسيارة مطلوب' }
+      }
+
+      let currentBranchVehicle = await findBySerial(serial, effectiveBranchId)
+      if (currentBranchVehicle && currentBranchVehicle.branch_id !== effectiveBranchId) {
+        currentBranchVehicle = null
+      }
+
+      if (currentBranchVehicle) {
+        if (!currentBranchVehicle.is_active) {
+          await releaseOwnReservation()
+          return { success: false as const, error: 'السيارة موجودة لكنها غير مفعّلة' }
+        }
+        targetVehicleId = currentBranchVehicle.id
+      } else {
+        const vehicleData = {
+          customer_id: existing.customer_id,
+          branch_id: effectiveBranchId,
+          make: String(vehicleInput?.make || existingVehicle?.make || '').trim(),
+          model: String(vehicleInput?.model || existingVehicle?.model || '').trim(),
+          size: vehicleInput?.size || existingVehicle?.size || 'medium',
+          year: vehicleInput?.year ?? existingVehicle?.year ?? null,
+          color: vehicleInput ? vehicleInput.color?.trim() || null : existingVehicle?.color || null,
+          plate_number: vehicleInput ? vehicleInput.plate_number?.trim() || null : existingVehicle?.plate_number || null,
+          vin: serial,
+          status: existingVehicle?.status || 'confirmed',
+          is_active: true,
+        }
+        const { data: created, error: createError } = await admin
+          .from('vehicles')
+          .insert(vehicleData)
+          .select('id')
+          .single()
+
+        if (createError?.code === '23505') {
+          currentBranchVehicle = await findBySerial(serial, effectiveBranchId)
+          const duplicateMatch = currentBranchVehicle
+          if (duplicateMatch && effectiveBranchId && duplicateMatch.branch_id === effectiveBranchId && duplicateMatch.is_active) {
+            targetVehicleId = duplicateMatch.id
+          } else {
+            await releaseOwnReservation()
+            return { success: false as const, error: 'هذا الرقم التسلسلي مسجّل لسيارة أخرى' }
+          }
+        } else if (createError || !created) {
+          console.error('Create branch vehicle copy for booking error:', createError)
+          await releaseOwnReservation()
+          return { success: false as const, error: 'تعذر إنشاء سجل السيارة في الفرع الحالي' }
+        } else {
+          registeredVehicleId = created.id
+          targetVehicleId = created.id
+        }
+      }
+
+      autoRepairVehicleLink = true
+      needsVehicleRegistration = false
     }
 
     if (needsVehicleRegistration) {
@@ -996,7 +1066,7 @@ export async function updateBookingStatus(
     // on the vehicle's size. The actual registration/link happens only here,
     // after the user has confirmed the final status.
     const linkedVehicleForTransition =
-      needsVehicleRegistration && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
+      (needsVehicleRegistration || autoRepairVehicleLink) && !!targetVehicleId && targetVehicleId !== existing.vehicle_id
 
     const restoreVehicleLink = async () => {
       if (!linkedVehicleForTransition) return
@@ -1868,11 +1938,13 @@ export async function checkBookingInventory(
       return { success: false, error: 'الحجز غير موجود' }
     }
 
+    const linkedVehicle = Array.isArray(existing.vehicle) ? existing.vehicle[0] : existing.vehicle
+    let vehicleForCheck = linkedVehicle
+
     if (vehicleInput) {
       const validationError = validateVehicleCompletionInput(vehicleInput)
       if (validationError) return { success: false, error: validationError }
     } else {
-      const linkedVehicle = Array.isArray(existing.vehicle) ? existing.vehicle[0] : existing.vehicle
       if (
         !existing.vehicle_id
         || !String(linkedVehicle?.vin || '').trim()
@@ -1885,12 +1957,14 @@ export async function checkBookingInventory(
         return { success: false, error: 'السيارة غير مفعّلة' }
       }
       if (existing.branch_id && linkedVehicle?.branch_id && linkedVehicle.branch_id !== existing.branch_id) {
-        return { success: false, error: 'السيارة مسجلة في فرع آخر' }
+        const currentBranchVehicle = await findVehicleBySerial(String(linkedVehicle.vin), existing.branch_id)
+        if (currentBranchVehicle && currentBranchVehicle.branch_id === existing.branch_id && currentBranchVehicle.is_active) {
+          vehicleForCheck = currentBranchVehicle
+        }
       }
     }
 
-    const linkedVehicle = Array.isArray(existing.vehicle) ? existing.vehicle[0] : existing.vehicle
-    const vehicleSize = vehicleInput?.size || linkedVehicle?.size || 'medium'
+    const vehicleSize = vehicleInput?.size || vehicleForCheck?.size || 'medium'
     const requestedServices: { serviceId: string; quantity: number }[] = []
     if (existing.service_id) requestedServices.push({ serviceId: existing.service_id, quantity: 1 })
     for (const item of existing.booking_items || []) {
